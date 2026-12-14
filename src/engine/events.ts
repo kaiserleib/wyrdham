@@ -1,4 +1,15 @@
-import type { FallerKind } from '../sim/types';
+import type {
+  BuildingKind,
+  DoomId,
+  EndCause,
+  EntityId,
+  FactionId,
+  FoeKind,
+  HeroKind,
+  LairKind,
+  RejectReason,
+  Season,
+} from '../sim/types';
 
 type Listener<P> = (payload: P) => void;
 type ListenerMap<E> = { [K in keyof E]?: Listener<E[K]>[] };
@@ -42,19 +53,14 @@ export type NoPayload = Record<string, never>;
 
 /**
  * Everything modules say to each other. Add events at the end; never change a payload.
- * Positions are playfield px.
+ * Positions are playfield px; `tx, ty` are plots.
  */
 export interface GameEvents {
-  // --- PLACEHOLDER GAME (the first build wave replaces these with the real game's events) ---
-  /** The player touched a good faller. */
-  fallerCaught: { kind: FallerKind; x: number; y: number };
-  /** The player touched a bad faller and was not invulnerable. */
-  playerHit: { x: number; y: number };
   // --- Run flow ---
-  /** A run began (or was skipped to `time` seconds by a dev flag). */
+  /** A reign began (or was skipped to `time` seconds by a dev flag). */
   runStarted: { time: number };
+  /** Renown was recounted and changed. `x, y` are unused (0). */
   scoreChanged: { score: number; delta: number; x: number; y: number };
-  lifeLost: { livesLeft: number };
   runOver: { victory: boolean };
   // --- Presentation ---
   songRequested: { id: string };
@@ -65,4 +71,55 @@ export interface GameEvents {
   haptic: { kind: 'light' | 'medium' | 'heavy' };
   toast: { text: string };
   pauseRequested: NoPayload;
+  // --- Calendar (calendar module) ---
+  /** A new day began. Daily rules (production, eating, mood, houses) run on this. */
+  dayPassed: { year: number; season: Season; day: number };
+  /** A new season began (also emitted for spring of year 1 at the start of the reign). */
+  seasonChanged: { year: number; season: Season };
+  // --- Building (commands / works modules) ---
+  buildingPlaced: { id: EntityId; kind: BuildingKind; tx: number; ty: number };
+  buildingFinished: { id: EntityId; kind: BuildingKind; tx: number; ty: number };
+  buildingRazed: { id: EntityId; kind: BuildingKind; tx: number; ty: number };
+  /** A command did nothing. `tx, ty` are -1 when it had no plot. */
+  commandRejected: { reason: RejectReason; tx: number; ty: number };
+  // --- Folk (folk module) ---
+  /** A house bettered itself (to > from) or slid back. */
+  houseChanged: { id: EntityId; tx: number; ty: number; from: number; to: number };
+  folkArrived: { count: number };
+  folkLeft: { count: number; cause: 'mood' | 'hunger' | 'slain' };
+  tithePaid: { silver: number };
+  /** Silent help: the abbey's grain cart. */
+  almsArrived: { food: number };
+  // --- Moot (moot module) ---
+  petitionRaised: { id: string; faction: FactionId };
+  petitionAnswered: { id: string; faction: FactionId; choice: 0 | 1 };
+  promiseJudged: { id: string; faction: FactionId; kept: boolean };
+  doomProclaimed: { id: DoomId };
+  // --- Harm (sim/combat.ts, foes, heroes, towers) ---
+  foeSpawned: { id: EntityId; kind: FoeKind; x: number; y: number };
+  /** `byHero` is the killer's id, or 0 for a tower. */
+  foeDied: { id: EntityId; kind: FoeKind; x: number; y: number; byHero: EntityId; xp: number };
+  /** A foe left the map alive, carrying `loot`. */
+  foeFled: { id: EntityId; kind: FoeKind; loot: number };
+  /** A foe did its harm at a plot: a wolf stole, a wight haunted, a raider looted. */
+  foeStruck: { kind: FoeKind; tx: number; ty: number; what: 'steal' | 'haunt' | 'loot' | 'smash' };
+  hit: { x: number; y: number; dmg: number; on: 'foe' | 'hero' };
+  /** An arrow or a frost breath from (x0, y0) to (x1, y1). Presentation only. */
+  shot: { x0: number; y0: number; x1: number; y1: number; kind: 'arrow' | 'frost' };
+  buildingDamaged: { id: EntityId; kind: BuildingKind; tx: number; ty: number; hp: number };
+  buildingDestroyed: { id: EntityId; kind: BuildingKind; tx: number; ty: number };
+  lairCleared: { id: EntityId; kind: LairKind; tx: number; ty: number; byHero: EntityId };
+  heroArrived: { id: EntityId; kind: HeroKind; name: string };
+  heroLeveled: { id: EntityId; kind: HeroKind; name: string; level: number };
+  heroDied: { id: EntityId; kind: HeroKind; name: string; x: number; y: number };
+  bountyPosted: { target: 'lair' | 'foe'; targetId: EntityId; silver: number };
+  bountyPaid: { heroId: EntityId; name: string; silver: number };
+  terrorArrived: { id: EntityId; kind: FoeKind };
+  terrorSlain: { kind: FoeKind; byHero: EntityId };
+  // --- Rules ---
+  charterGoalMet: { index: number };
+  /** The reign ended; `runOver` follows. */
+  reignEnded: { cause: EndCause; victory: boolean; renown: number };
+  /** A line for the chronicle strip. `tone` picks its colour and sound. */
+  chronicle: { text: string; tone: 'good' | 'bad' | 'plain' };
 }

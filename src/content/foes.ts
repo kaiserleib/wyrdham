@@ -1,0 +1,86 @@
+import type { FoeKind, LairKind } from '../sim/types';
+
+export interface FoeDef {
+  name: string;
+  sprite: string;
+  hp: number;
+  /** Damage per blow to heroes and (if it attacks them) buildings. */
+  dmg: number;
+  /** Seconds between blows. */
+  attackEvery: number;
+  /** px/s */
+  speed: number;
+  r: number;
+  /** Fear added (0..15 scale) each time it does its harm. */
+  fear: number;
+  /** Hero xp for the kill. */
+  xp: number;
+  terror?: boolean;
+}
+
+export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
+  wolf: { name: 'Wolf', sprite: 'foe_wolf', hp: 12, dmg: 2, attackEvery: 0.8, speed: 36, r: 5, fear: 1, xp: 1 },
+  wight: { name: 'Barrow-wight', sprite: 'foe_wight', hp: 20, dmg: 4, attackEvery: 1.2, speed: 16, r: 5, fear: 3, xp: 2 },
+  raider: { name: 'Sea-wolf', sprite: 'foe_raider', hp: 25, dmg: 5, attackEvery: 1, speed: 24, r: 5, fear: 2, xp: 2 },
+  ettin: { name: 'Ettin', sprite: 'foe_ettin', hp: 120, dmg: 15, attackEvery: 1.5, speed: 12, r: 8, fear: 4, xp: 5 },
+  greyback: { name: 'Greyback', sprite: 'foe_greyback', hp: 150, dmg: 8, attackEvery: 0.8, speed: 30, r: 8, fear: 5, xp: 10, terror: true },
+  barrowking: { name: 'The Barrow-King', sprite: 'foe_barrowking', hp: 220, dmg: 10, attackEvery: 1.2, speed: 14, r: 8, fear: 5, xp: 10, terror: true },
+  skarde: { name: 'Skarde Redsail', sprite: 'foe_skarde', hp: 200, dmg: 12, attackEvery: 1, speed: 22, r: 8, fear: 5, xp: 10, terror: true },
+  grumgrim: { name: 'Grum-and-Grim', sprite: 'foe_grumgrim', hp: 450, dmg: 25, attackEvery: 1.5, speed: 12, r: 11, fear: 5, xp: 10, terror: true },
+  hrimfang: { name: 'Hrimfang', sprite: 'foe_hrimfang', hp: 500, dmg: 12, attackEvery: 1, speed: 40, r: 12, fear: 5, xp: 10, terror: true },
+};
+
+/** How each ordinary foe does its harm. Rules: design.md → "Foes". */
+export const FOE_RULES = {
+  wolf: {
+    /** Seconds harrying a work building, food stolen, seconds its workers stay away. */
+    harrySeconds: 5,
+    steal: 5,
+    scareSeconds: 10,
+  },
+  wight: {
+    hauntSeconds: 8,
+    /** How long the house stays haunted afterwards. */
+    hauntedFor: 20,
+    /** Won't enter plots this close to a staffed minster. */
+    wardRange: 3,
+  },
+  raider: {
+    /** Silver taken from the hoard when a raider wrecks a building or reaches the hall or a market. */
+    loot: 15,
+    /** The party leaves after this long ashore, or once half of it is dead. */
+    ashoreSeconds: 25,
+  },
+  ettin: {
+    /** Leaves after wrecking this many buildings. */
+    wrecks: 1,
+  },
+  /** A foe turns on a hero that comes within this many px. */
+  aggroPx: 14,
+} as const;
+
+/** The terrors' extras. Rules: design.md → "Terrors". */
+export const TERROR_RULES = {
+  /** Arrives on this day of the last winter. */
+  day: 2,
+  greyback: { pack: 6, folkEvery: 6 },
+  barrowking: { summonEvery: 6 },
+  skarde: { boats: 3, perBoat: 4 },
+  grumgrim: {},
+  hrimfang: { perchSeconds: 6, airSeconds: 5, breathPerSec: 12 },
+} as const;
+
+export interface LairDef {
+  name: string;
+  sprite: string;
+  hp: number;
+  spawns: FoeKind;
+}
+
+export const LAIRS: Readonly<Record<LairKind, LairDef>> = {
+  den: { name: 'Wolf Den', sprite: 'lair_den', hp: 60, spawns: 'wolf' },
+  barrow: { name: 'Barrow', sprite: 'lair_barrow', hp: 90, spawns: 'wight' },
+  cave: { name: 'Ettin Cave', sprite: 'lair_cave', hp: 120, spawns: 'ettin' },
+};
+
+export const MAX_FOES = 32;

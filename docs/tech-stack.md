@@ -44,7 +44,7 @@ In a fresh git worktree there is no `node_modules`: run `npm ci` there (or symli
 
 ## Display & resolution
 
-- **Playfield:** fixed **240 × 400 logical px** (`WORLD_W`, `WORLD_H`). All gameplay happens in this space, so every device sees the same field.
+- **Playfield:** fixed **240 × 400 logical px** (`WORLD_W`, `WORLD_H`). Top bar y 0..30, the map (10 × 12 plots of 24 px) y 30..318, chronicle strip and bottom bar y 318..400. Everything the player needs is inside it, so every device sees the same town.
 - **HUD bands:** the logical buffer is 240 wide and **400..520** tall (`engine/display.ts`). Extra height on tall phones becomes bands above and below the playfield; with no room, the HUD overlays the playfield's top and bottom edges (`game/hud/layout.ts` decides).
 - **Scaling:** the frame is drawn to an offscreen canvas at logical resolution, then blitted with smoothing off: an integer scale if it fills ≥ 85% of the width, otherwise fractional nearest-neighbor, letterboxed.
 - **Coordinates:** origin at the playfield's top-left, +y down. `Renderer` primitives take playfield coordinates and add `offsetY` (the top band) and the shake; menus and the HUD zero both and draw in buffer coordinates.
@@ -91,29 +91,77 @@ The contracts are `src/sim/types.ts`, `src/sim/world.ts`, `src/engine/events.ts`
 - Change contracts only additively: new optional fields, new events at the end, new functions. Never change an existing payload or constant. Record every change in your ticket's "Contract changes" section.
 - The coordinator may land a contracts-first commit before a wave, so that every ticket in the wave codes against the same shapes.
 
-### `Intent` (`sim/types.ts`)
-One tick of player intent: `x`, `y` (stick/keys vector), `targetX`, `targetY` (mouse: the playfield point to move toward, or null) and `action` (true on the tick of a tap, click or confirm key). The input module writes it; bots and tests write it directly.
+### The town is played by commands (`sim/types.ts`, `sim/commands.ts`)
+Wyrdham has no avatar. The scaffold's `Intent` is still filled by the input module but **nothing in the sim reads it**. Everything the player does is a `Command` (`build`, `raze`, `doom`, `bounty`, `petition`) pushed with `issue(world, cmd)` (`sim/world.ts`). The play UI pushes them from taps; bots push them directly. Each module registers a handler for the command types it owns in its `init` with `onCommand(world, type, fn)`; the commands system runs first every tick and drains the queue (`drainCommands`). A command that can't be done emits `commandRejected` and changes nothing.
 
 ### `World` (`sim/world.ts`)
-`tick`, `time`, `rng` (the only randomness in the sim), `events`, `input`, `phase`, `god`, `run` (`seed`, `score`, `lives`, `time`), `nextId()`, plus the game's entities (pools and singletons). `run.time` is the clock that pacing and scripts read, so that the "jump to moment" hook can set it.
+`tick`, `time`, `rng` (the only randomness in the sim), `events`, `phase`, `god`, `run` (`seed`, `shire`, `score` = renown, `time`, `victory`, `cause`), `nextId()`, and the town:
+
+| Field | What it is |
+|---|---|
+| `cal` | `year` 1..5, `season` 0..3, `day` 0..14, `dayCount`: derived from `run.time` by the calendar system |
+| `map` | `terrain[]`, `building[]`, `lair[]` per plot (index with `tileIndex(tx, ty)`, `sim/grid.ts`), `landings[]` |
+| `town` | `food`, `wood`, `silver`, `folk`, `beds`, `jobs`, `working`, `mood`, `moodTarget`, `fear`, `hungry`, `cold`, `mods[]`, `favor{ceorls,thegns,monks}`, `almsGiven` |
+| `moot` | `pending` petition id, `promises[]`, `asked[]`, doom `cooldown{}`, `fyrdT` |
+| `buildings[]` | every `Building`, oldest first (`map.building[]` points at the same objects) |
+| `lairs[]`, `foes` (pool), `heroes` (pool), `bounties[]` | the fighting |
+| `commands[]`, `perks`, `charterMet[]`, `terror`, `lairsCleared` | orders, heirlooms in force, goals, the terror |
+
+`createWorld({ seed, god, shire, heirlooms })` loads the shire's map (`content/shires.ts`), places the hall and the lairs and sets the starting stores. `placeBuilding` and `removeBuilding` are the only ways a building enters or leaves the map.
+
+**The clock.** `run.time` is the reign's clock: `REIGN_SECONDS` (300) from first spring to last Yule. It stops while `moot.pending` is set: `game.step` then runs only systems marked `whileFrozen` (commands, moot). The scene also stops stepping while a sheet is open and steps twice per frame at 2× (`playUi.modal`, `playUi.speed`).
+
+**Shared sim helpers** (import freely, they are contracts):
+- `sim/grid.ts`: `tileIndex`, `tileTx/Ty`, `tileCx/Cy` (plot centre px), `tileAtPx`, `plotDist` (Chebyshev), `countNear`.
+- `sim/queries.ts`: `canBuild`, `isWorking`, `rangeOf`, `covered`, `countBuildings`, `countHouses`, `countHeroes`, `needMet`, `canDoom`, `doomSilver`, `smithyMul`, `heroPrice`.
+- `sim/combat.ts`: `damageFoe`, `damageHero`, `damageBuilding`, `damageLair`, `addFear`, `findFoe`, `findHero`, `findLair`. All harm goes through these; they emit the events and release the dead.
 
 ### Modules (`game/module.ts`, `game/modules.ts`)
-Every feature is a `GameModule` exported from its folder's `index.ts`: an optional `init(world)` to subscribe to events, `systems` that run each tick, and `layers` that draw. `SIM_MODULES` is the simulation in system order; headless runs use exactly these. `MODULES` adds input in front and presentation (fx, HUD) behind. `createGame()` (`game/game.ts`) is the only place the order is applied and pools are compacted.
+Every feature is a `GameModule` exported from its folder's `index.ts`: an optional `init(world)` to subscribe to events and register command handlers, `systems` that run each tick, and `layers` that draw. `SIM_MODULES` is the simulation in system order; headless runs use exactly these. `MODULES` adds input in front and presentation behind. `createGame()` (`game/game.ts`) is the only place the order is applied and pools are compacted.
 
-**System order** (= module order), as it stands: input → *placeholder (player → spawn → fallers)* → fx → hud. Replace the middle with the real game's order and write it here.
+**System order** (= module order):
 
-**Draw z:** fx shake −1, background 0, entities 40, player 60, fx 70, stick 90, fx overlay (toasts) 95, HUD 100.
+| # | Module (`src/game/…`) | Owns |
+|---|---|---|
+| 1 | `commands` | draining the queue (`whileFrozen`) |
+| 2 | `calendar` | `run.time`, `cal`, `dayPassed`, `seasonChanged` |
+| 3 | `works` | `build` / `raze` commands, construction, staffing, production, repair |
+| 4 | `folk` | eating, hearths, beds, mood, arrivals and departures, houses, tithe, alms |
+| 5 | `moot` | petitions, promises, dooms, favor (`whileFrozen`) |
+| 6 | `director` | sending ordinary threats per the shire's `threats` |
+| 7 | `foes` | wolf, wight, raider, ettin behaviour; lairs |
+| 8 | `terrors` | the five terrors |
+| 9 | `heroes` | lodges and hides, hero behaviour, levels, bounties, the fyrd |
+| 10 | `towers` | watchtower arrows |
+| 11 | `rules` | charter goals, renown, how a reign ends |
+
+Presentation, after the sim: `land` (terrain, z 0), `townview` (buildings, walkers, foes, heroes, z 40–50), `gfx/fx` (z 70, 95), `playui` (top bar, bottom bar, plot cursor, build drawer, z 100), `sheets` (dooms, charter, petition, bounty, chronicle, z 110).
+
+**Draw z:** playui slide −2, fx shake −1, land 0, town 40, walkers 50, fx 70, fx overlay 95, slide restore 99, play UI 100, sheets 110.
+
+**The map slide.** When a sheet covers the lower map, the play UI shifts everything drawn between z −2 and z 99 upward by changing `r.offsetY` (the same trick as the fx shake), so the selected plot stays visible. Layers in that band just draw in playfield coordinates.
+
+**View state** (`game/view.ts`): presentation state more than one module needs: `viewOf(world)` → `{ selected, preview, slideY }`. `selected` is the chosen plot (-1 none); `preview` is the building kind whose reach should be drawn around `selected`. The play UI writes it; `land` and `townview` read it.
 
 ### Who owns which state
 | State | Writer |
 |---|---|
-| `world.input` | input module (or the bot / test) |
-| `world.run.time`, `world.phase` | *placeholder; the director in a real game* |
-| `world.run.score`, `world.run.lives` | *placeholder; the rules module in a real game* |
-| *each pool* | *its module; others spawn through an exported function* |
+| `world.commands` | anyone, through `issue()`; drained by `commands` |
+| `run.time`, `cal` | `calendar` |
+| `map.building`, `buildings[]` | `works` (through `placeBuilding` / `removeBuilding`), and `sim/combat.ts` on destruction |
+| `Building.staff`, `buildT`, `carry`, `scaredT` decay, `sinceHit`, repair | `works` (wolves set `scaredT`) |
+| `Building.level`, `okDays`, `badDays`, `hauntT` decay | `folk` (wights set `hauntT`) |
+| `town.food/wood/silver` | whoever earns or spends, directly; never let them go below 0 |
+| `town.folk`, `beds`, `mood`, `moodTarget`, `fear` decay, `hungry`, `cold`, `almsGiven` | `folk` (anything may `addFear`; terrors may take folk and must emit `folkLeft`) |
+| `town.jobs`, `working` | `works` |
+| `town.mods`, `town.favor`, `moot.*` | `moot` (apply an `Effect` with its exported `applyEffect`) |
+| `foes` pool | `director`, `foes`, `terrors` spawn; `sim/combat.ts` releases |
+| `heroes` pool, `bounties`, `Building.heroId/heroT` | `heroes` |
+| `run.score`, `charterMet`, `phase`, `run.victory`, `run.cause` | `rules` |
+| `terror` | `terrors` |
 
 ### `GameEvents` (`engine/events.ts`)
-Modules talk through `world.events`. Generic events in the scaffold: `runStarted`, `scoreChanged`, `lifeLost`, `runOver`, `songRequested`, `sfx { id, x?, pitch? }`, `shake`, `hitstop`, `haptic`, `toast`, `pauseRequested`. The placeholder adds `fallerCaught` and `playerHit`. Dispatch is **synchronous**; release pooled objects with `pool.release()` (compaction happens at the end of the tick). `tests/ids.test.ts` checks every event has an emitter and a listener, and `tests/sim/harness.ts` lists them all (`EVENT_TYPES`): add new events to both.
+Modules talk through `world.events`. The file is commented event by event; read it. Dispatch is **synchronous**. `tests/sim/harness.ts` lists every event (`EVENT_TYPES`): add new ones to both. Until the integration ticket, `tests/ids.test.ts` does not require every event to have an emitter and a listener, because features land in waves.
 
 ### `Renderer` (`gfx/renderer.ts`)
 `sprite(id, x, y, opts?)`, `rect`, `text(str, x, y, { color, align, shadow, font })`, `circle`, plus `offsetY`, `shakeX/Y`, `width`, `height` and the raw `ctx`. Sprite positions are centers, rounded to whole pixels at draw time. A missing sprite id draws nothing.
@@ -163,7 +211,7 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 | `__game.pause()` | `{ cssX, cssY }`: centre of the HUD pause button |
 | `__perf()` | With `?perf` or `?debug`: the last one-second window (`fps`, `tps`, `sim`, `render`, `frame` ms and maxima), `entities`, `particles`, and `run` (totals since `__perf.reset()`) |
 
-**Bot contract** (`tests/sim/bots.ts`, also loaded in the browser by `tools/autopilot.mjs` via `import('/tests/sim/bots.ts')`, so it must not import Node or Vitest): `Bot { name, god, start(w), decide(w) }`, `idleBot()`, `dodgerBot(skill?)`, `godBot(skill?)`, `SKILLS { novice, typical, expert }`. A bot writes `world.input` in `decide` and draws randomness only from its own rng. The autopilot replaces `input.writeIntent` with a function that calls `bot.decide(world)`.
+**Bot contract** (`tests/sim/bots.ts`, also loaded in the browser by `tools/autopilot.mjs` via `import('/tests/sim/bots.ts')`, so it must not import Node or Vitest): `Bot { name, god, start(w), decide(w) }`, `idleBot()`, `reeveBot(skill?)`, `godBot(skill?)`, `SKILLS { novice, typical, expert }`. A bot plays by calling `issue(world, cmd)` in `decide` and draws randomness only from its own rng. The autopilot replaces `input.writeIntent` with a function that calls `bot.decide(world)`.
 
 ## Testing
 
