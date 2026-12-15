@@ -161,8 +161,8 @@ describe('results', () => {
 
 describe('debug saves', () => {
   it('fresh is a new player; all has progress', () => {
-    expect(debugSave('fresh').progress.highScore).toBe(0);
-    expect(debugSave('all').progress.highScore).toBeGreaterThan(0);
+    expect(debugSave('fresh').stats.reigns).toBe(0);
+    expect(debugSave('all').stats.reigns).toBeGreaterThan(0);
   });
 });
 
