@@ -20,13 +20,16 @@ const SIZES = {
 
 /**
  * [name, query, seconds the bot plays before the shot | null for a menu].
- * TODO(T-ship): `t=` jumps to a point in the run ("jump to moment"); the store
- * ticket lists the real game's photogenic ones (`level=`, `t=`, `save=all`).
+ * `shire=&t=` is the dev jump: the expert bot has played the reign up to that second.
+ * These are the Dev moments of docs/design.md (the store ticket may pick among them).
  */
 const SHOTS = [
-  ['1-play', 't=40&god&save=all&seed=shot1', 6],
-  ['2-late', 't=110&god&save=all&seed=shot2', 6],
-  ['3-title', 'save=all', null],
+  ['1-street', 'shire=meadowham&t=200&god&save=all', 3],
+  ['2-raid', 'shire=saltmere&t=140&god&save=all', 5],
+  ['3-skarde', 'shire=saltmere&t=276&god&save=all', 4],
+  ['4-wyrm', 'shire=wyrmfell&t=276&god&save=all', 6],
+  ['5-winter', 'shire=meadowham&t=44&god&save=all', 4],
+  ['6-title', 'save=all', null],
 ];
 
 const browser = await chromium.launch();
