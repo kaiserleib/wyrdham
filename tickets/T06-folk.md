@@ -79,6 +79,6 @@ No contract file changed. One edit outside **Owns**:
 ### Follow-ups
 - T07: delete `UNMADE_SFX` in `tests/ids.test.ts`.
 - T11 / T17: use `houseStatus`, `houseNeeds`, `moodParts`, `titheNow` from `src/game/folk`.
-- T12: Double Tithe pays `titheNow(w) * DOOMS.tithe.titheTimes`.
+- T12: Double Tithe pays `titheNow(w) * DOOM_RULES.titheTimes`.
 - T15 / T20: `abandoned` can't happen through this module (the floor holds while the hall stands); only a terror taking folk can reach 0.
 - T20: `startRun`'s skip (`?t=`) leaves the town as at day 0; folk, houses and stores are not fast-forwarded.
