@@ -134,6 +134,33 @@ export const UI = ramp({
   shadow: '#000000',
 });
 
+// --- Wyrdham's materials (docs/art-direction.md → Palette) ---
+export const MEADOW = ramp5('#285018', '#488828', '#6cb040', '#98d060', '#c8e890');
+export const FOREST = ramp5('#0c3018', '#185828', '#2c7838', '#48a050', '#78c870');
+export const WATER = ramp5('#103060', '#2060a0', '#3890d0', '#70b8e8', '#b8e0f8');
+export const ROCK = ramp5('#383430', '#605850', '#8c8478', '#b0a898', '#d8d0c0');
+export const THATCH = ramp5('#604010', '#a87820', '#e0b040', '#f0d070', '#f8e8a8');
+export const OAK = ramp5('#301808', '#583010', '#885028', '#b07840', '#d0a068');
+export const WATTLE = ramp5('#585038', '#a09070', '#d8c8a0', '#e8dcc0', '#f8f0e0');
+export const MADDER = ramp5('#480c08', '#881c10', '#c03828', '#e06850', '#f8a890');
+export const WOAD = ramp5('#101c48', '#203878', '#3858a8', '#6888d0', '#a8c0f0');
+export const IRON = ramp5('#282c38', '#586070', '#98a0b0', '#c0c8d8', '#e8f0f8');
+export const GOLDLEAF = ramp5('#584008', '#a87810', '#f0c030', '#f8e070', '#f8f8c0');
+export const SNOW = ramp5('#506888', '#88a8c8', '#b0c8e0', '#e8f0f8', '#f8f8f8');
+export const WIGHT = ramp5('#104838', '#289870', '#70e0b0', '#a8f8d0', '#e0f8f0');
+export const FROST = ramp5('#184868', '#4898c0', '#a0e0f8', '#d0f0f8', '#f8f8f8');
+export const FLAME = ramp5('#681808', '#c04010', '#f87820', '#f8b040', '#f8e888');
+export const SKIN = ramp5('#683828', '#b87858', '#f0b890', '#f8d0b0', '#f8e8d8');
+/** UI vellum: edge, shade, base, light. */
+export const VELLUM = ramp({
+  edge: '#a08858',
+  shade: '#d8c898',
+  base: '#f0e4c0',
+  light: '#f8f0d8',
+});
+/** UI ink: text and frames. Never pure black. */
+export const INK = snes('#382818');
+
 /** Every named ramp, for the gallery and the quantization test. Append new ramps here. */
 export const RAMPS: Readonly<Record<string, Ramp>> = {
   PINK,
@@ -150,4 +177,21 @@ export const RAMPS: Readonly<Record<string, Ramp>> = {
   HUES,
   UI,
   MISC: { OUTLINE, WHITE, BLACK },
+  MEADOW,
+  FOREST,
+  WATER,
+  ROCK,
+  THATCH,
+  OAK,
+  WATTLE,
+  MADDER,
+  WOAD,
+  IRON,
+  GOLDLEAF,
+  SNOW,
+  WIGHT,
+  FROST,
+  FLAME,
+  SKIN,
+  VELLUM,
 };
