@@ -40,6 +40,7 @@ export interface ShireDef {
   terror: FoeKind;
 }
 
+// Each shire offers everything the one before it did.
 const BASICS: readonly BuildingKind[] = [
   'cot',
   'farm',
@@ -50,9 +51,54 @@ const BASICS: readonly BuildingKind[] = [
   'market',
   'hide',
 ];
+const DOWNS: readonly BuildingKind[] = [...BASICS, 'minster', 'lodge', 'runestone'];
+const ALL: readonly BuildingKind[] = [...DOWNS, 'tower', 'smithy'];
 
-/** T10 writes the other four shires and tunes this one. */
+// The starting threat rules. Later shires copy them and turn a number or two.
+const WOLVES: ThreatRule = {
+  kind: 'wolf',
+  fromYear: 1,
+  seasons: [3],
+  every: 8,
+  party: 2,
+  perYear: 1,
+  max: 5,
+};
+/** `perYear` 0.5: the director rounds the party down, so wights go 1, 1, 2, 2. */
+const WIGHTS: ThreatRule = {
+  kind: 'wight',
+  fromYear: 2,
+  seasons: [2, 3],
+  every: 12,
+  party: 1,
+  perYear: 0.5,
+  max: 3,
+};
+const RAIDERS: ThreatRule = {
+  kind: 'raider',
+  fromYear: 2,
+  seasons: [1],
+  every: 14,
+  party: 2,
+  perYear: 1,
+  max: 6,
+};
+const ETTINS: ThreatRule = {
+  kind: 'ettin',
+  fromYear: 2,
+  seasons: [0, 2],
+  every: 30,
+  party: 1,
+  perYear: 0,
+  max: 1,
+};
+
+/**
+ * The five shires. Each map sets one problem: where the food, the wood and the houses
+ * all want the same strip of meadow. `goldRenown` is an estimate; the balance pass tunes it.
+ */
 export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
+  // The river meadow is the best farmland and the only fishing; the wood is by the den.
   meadowham: {
     name: 'Meadowham',
     blurb: 'Good river land. Wolves in winter.',
@@ -77,38 +123,130 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
       { text: '3 crofts', need: { houses: { level: 2, count: 3 } } },
     ],
     goldRenown: 700,
-    threats: [{ kind: 'wolf', fromYear: 1, seasons: [3], every: 8, party: 2, perYear: 1, max: 5 }],
+    threats: [WOLVES],
     terror: 'greyback',
   },
-  barrowdown: placeholderShire('Barrowdown', 'barrowking'),
-  saltmere: placeholderShire('Saltmere', 'skarde'),
-  ettinmoor: placeholderShire('Ettinmoor', 'grumgrim'),
-  wyrmfell: placeholderShire('Wyrmfell', 'hrimfang'),
-};
-
-function placeholderShire(name: string, terror: FoeKind): ShireDef {
-  return {
-    name,
-    blurb: 'Unwritten.',
+  // One pond, and the barrow looks straight at it: watered farms sit where wights walk.
+  barrowdown: {
+    name: 'Barrowdown',
+    blurb: 'Dry chalk. Something under it.',
     map: [
+      'fffffff...',
+      'ffDfff....',
+      '.ff.....^.',
+      '.......^^.',
       '..........',
-      '..........',
-      '..........',
-      '..........',
-      '..........',
-      '....HH....',
-      '....HH....',
-      '..........',
-      '..........',
-      '..........',
-      '..........',
-      '..........',
+      '.......B..',
+      '..HH......',
+      '..HH...~..',
+      '......~~..',
+      '.^........',
+      '^^....ffff',
+      '^....fffff',
     ],
-    start: { food: 40, wood: 40, silver: 30, folk: 6 },
-    buildings: BASICS,
-    charter: [{ text: '20 folk', need: { folk: 20 } }],
-    goldRenown: 700,
-    threats: [],
-    terror,
-  };
-}
+    start: { food: 50, wood: 40, silver: 40, folk: 6 },
+    buildings: DOWNS,
+    charter: [
+      { text: '28 folk', need: { folk: 28 } },
+      { text: 'A minster', need: { building: { kind: 'minster', count: 1 } } },
+      { text: '2 longhouses', need: { houses: { level: 3, count: 2 } } },
+    ],
+    goldRenown: 900,
+    threats: [WOLVES, WIGHTS],
+    terror: 'barrowking',
+  },
+  // The river bank feeds the burh and the shore is where the boats come in.
+  saltmere: {
+    name: 'Saltmere',
+    blurb: 'Fat fishing. Sails in summer.',
+    map: [
+      'fff....~..',
+      'fDf....~..',
+      'fff....~~.',
+      'f.......~.',
+      '........~.',
+      '...HH...~.',
+      '...HH..~~.',
+      '.......~..',
+      '^......~..',
+      '^^..~~~~..',
+      '~~L~~~~~L~',
+      '~~~~~~~~~~',
+    ],
+    start: { food: 40, wood: 40, silver: 20, folk: 6 },
+    buildings: ALL,
+    charter: [
+      { text: '30 folk', need: { folk: 30 } },
+      { text: '150 silver in the hoard', need: { silver: 150 } },
+      { text: '2 heroes', need: { heroes: 2 } },
+    ],
+    goldRenown: 1050,
+    threats: [RAIDERS, WOLVES],
+    terror: 'skarde',
+  },
+  // Five trees in the whole shire, beside the barrow road. Wood is the thing to hoard.
+  ettinmoor: {
+    name: 'Ettinmoor',
+    blurb: 'Rock, wind and heavy footsteps.',
+    map: [
+      '^^^C^^..^^',
+      '^^^^.....^',
+      '^^...^...^',
+      '^....~~...',
+      '.....~~...',
+      '..^.......',
+      '....HH....',
+      '....HH..ff',
+      '..^....fff',
+      'B........^',
+      '^......^^^',
+      '^^^..^^^^^',
+    ],
+    start: { food: 40, wood: 60, silver: 30, folk: 6 },
+    buildings: ALL,
+    charter: [
+      { text: '30 folk', need: { folk: 30 } },
+      { text: '4 longhouses', need: { houses: { level: 3, count: 4 } } },
+      { text: 'A rune stone', need: { building: { kind: 'runestone', count: 1 } } },
+    ],
+    goldRenown: 1200,
+    threats: [
+      { ...ETTINS, every: 28 },
+      { ...WIGHTS, every: 11 },
+    ],
+    terror: 'grumgrim',
+  },
+  // Everything at once, each trouble from its own corner, and less in the store to meet it.
+  wyrmfell: {
+    name: 'Wyrmfell',
+    blurb: 'Every trouble, and then the wyrm.',
+    map: [
+      'ffff...^^^',
+      'fDf.....^^',
+      'ff.......^',
+      '.........B',
+      '..........',
+      '....HH....',
+      '....HH..~~',
+      '.......~~.',
+      '^.....~~..',
+      '^...~~~..f',
+      '~L~~~~..ff',
+      '~~~~~...ff',
+    ],
+    start: { food: 40, wood: 30, silver: 40, folk: 6 },
+    buildings: ALL,
+    charter: [
+      { text: '40 folk', need: { folk: 40 } },
+      { text: '300 silver in the hoard', need: { silver: 300 } },
+      { text: 'A lair cleared', need: { lairsCleared: 1 } },
+    ],
+    goldRenown: 1400,
+    threats: [
+      { ...WOLVES, every: 7, max: 6 },
+      { ...WIGHTS, every: 11 },
+      { ...RAIDERS, every: 13 },
+    ],
+    terror: 'hrimfang',
+  },
+};
