@@ -30,7 +30,7 @@ export const SKILLS = {
   },
   typical: {
     name: 'typical',
-    reactTicks: 90,
+    reactTicks: 150,
     place: 'few',
     forgetsWood: false,
     plans: true,

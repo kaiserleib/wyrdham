@@ -133,6 +133,9 @@ function setLevel(w: World, b: Building, to: 1 | 2 | 3): void {
 }
 
 function houseDay(w: World, b: Building): void {
+  // While the fyrd is out nobody pours ale or rings the bell: houses neither better
+  // themselves nor slide back for it, or the doom would cost a street its longhouses.
+  if (w.moot.fyrdT > 0) return;
   const level = b.level;
   if (level < 3 && holds(fillNeeds(w, b, level + 1, scratchNeeds))) b.okDays++;
   else b.okDays = 0;

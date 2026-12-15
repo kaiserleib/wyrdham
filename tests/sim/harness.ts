@@ -4,6 +4,7 @@ import { SHIRES } from '../../src/content/shires';
 import type { GameEvents } from '../../src/engine/events';
 import { createHeadlessGame, type Game } from '../../src/game/game';
 import { startRun } from '../../src/game/rules';
+import { countHeroes, countHouses } from '../../src/sim/queries';
 import type { ShireId } from '../../src/sim/types';
 import type { World } from '../../src/sim/world';
 import type { Bot } from './bots';
@@ -111,6 +112,11 @@ export interface RunStats {
   terrorAt: number;
   /** A store went negative or NaN at some tick. */
   badStores: boolean;
+  /** Houses at level 2 or better, and at level 3, at the end. */
+  crofts: number;
+  longhouses: number;
+  heroes: number;
+  lairsCleared: number;
 }
 
 export interface SimRun {
@@ -178,6 +184,10 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
     terrorSlain: false,
     terrorAt: -1,
     badStores: false,
+    crofts: 0,
+    longhouses: 0,
+    heroes: 0,
+    lairsCleared: 0,
   };
   let hash = FNV_OFFSET;
   let over = false;
@@ -226,6 +236,10 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
   stats.goals = w.charterMet.length;
   stats.goalsMet = w.charterMet.filter(Boolean).length;
   stats.cause = w.run.cause;
+  stats.crofts = countHouses(w, 2);
+  stats.longhouses = countHouses(w, 3);
+  stats.heroes = countHeroes(w);
+  stats.lairsCleared = w.lairsCleared;
   stats.terrorSlain = w.terror.slain;
   if (w.run.victory) {
     const all = stats.goalsMet === stats.goals;

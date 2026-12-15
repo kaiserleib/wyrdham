@@ -173,7 +173,7 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
       '~~L~~~~~L~',
       '~~~~~~~~~~',
     ],
-    start: { food: 40, wood: 40, silver: 20, folk: 6 },
+    start: { food: 40, wood: 40, silver: 40, folk: 6 },
     buildings: ALL,
     charter: [
       { text: '30 folk', need: { folk: 30 } },

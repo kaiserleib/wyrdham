@@ -358,7 +358,8 @@ function act(w: World, f: Foe, ex: FoeExtra): void {
       const wrecked = blow(w, f, b);
       const rich = b.kind === 'hall' || b.kind === 'market';
       if (!wrecked && !(rich && f.stateT >= FOE_RULES.raider.lootSeconds)) return;
-      const take = Math.min(FOE_RULES.raider.loot, Math.floor(w.town.silver));
+      // Skarde's crew came to burn, not to carry: only raiders who go home take silver.
+      const take = ex.relentless ? 0 : Math.min(FOE_RULES.raider.loot, Math.floor(w.town.silver));
       w.town.silver -= take;
       f.loot += take;
       struck(w, f, b, 'loot');

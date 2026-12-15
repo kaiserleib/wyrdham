@@ -225,7 +225,7 @@ function score(w: World, kind: BuildingKind, tx: number, ty: number): number {
   const forest = countNear(w.map, tx, ty, 'forest', true);
   // Don't waste the plots only a farm, a fisher or a woodcutter can use well.
   const waste = (water8 > 0 ? 3 : 0) + (forest >= 2 ? 2 : 0);
-  const shy = trouble <= 2 ? 3 : 0;
+  const shy = trouble <= 2 ? 4 : trouble === 3 ? 1.5 : 0;
   switch (kind) {
     case 'cot':
       return (
@@ -248,6 +248,14 @@ function score(w: World, kind: BuildingKind, tx: number, ty: number): number {
       return 3 * unserved(w, 'well', tx, ty) + 0.4 * freeMeadow(w, tx, ty, 2) - waste - 0.2 * d;
     case 'alehouse':
     case 'minster':
+      // A longhouse needs both, so each goes where the other already reaches.
+      return (
+        3 * unserved(w, kind, tx, ty) +
+        1.5 * near(w, kind === 'alehouse' ? 'minster' : 'alehouse', tx, ty, 2) +
+        0.2 * freeMeadow(w, tx, ty, rangeOf(w, kind)) -
+        waste -
+        0.2 * d
+      );
     case 'market':
       return (
         3 * unserved(w, kind, tx, ty) +
@@ -285,14 +293,17 @@ function pick(w: World, skill: BotSkill, rng: Rng, kind: BuildingKind): number {
   }
   if (spots.length === 0) return -1;
   // A typical player weighs a handful of plots near where they are looking, not the map.
-  const looks = skill.place === 'few' ? Math.min(6, spots.length) : spots.length;
+  // What has a reach is drawn on the map before RAISE, so those are placed with more care.
+  const reach = BUILDINGS[kind].range > 0;
+  const looks = skill.place === 'few' ? Math.min(reach ? 14 : 6, spots.length) : spots.length;
   let best = -1;
   let bestScore = -Infinity;
   for (let n = 0; n < looks; n++) {
     const i = (
       skill.place === 'few' ? spots[rng.int(0, spots.length - 1)] : spots[n]
     ) as number;
-    const s = score(w, kind, tileTx(i), tileTy(i));
+    // No two players pick quite the same plot.
+    const s = score(w, kind, tileTx(i), tileTy(i)) + rng.next() * 0.8;
     if (s > bestScore) {
       best = i;
       bestScore = s;
@@ -392,7 +403,9 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     const hx = tileCx(hall.tx) + TILE / 2;
     const hy = tileCy(hall.ty) + TILE / 2;
     // The fyrd: something dangerous at the hall and no hero beside it.
-    if (town.dangers > 0 && canDoom(w, 'fyrd') === null && t.folk >= 6) {
+    // A planner keeps the fyrd for the terror once the last year has come.
+    const saved = skill.plans && w.cal.year >= CAL.years && !w.terror.arrived;
+    if (town.dangers > 0 && !saved && canDoom(w, 'fyrd') === null && t.folk >= 6) {
       let atHall = false;
       for (let i = 0; i < w.foes.count && !atHall; i++) {
         const f = w.foes.items[i] as Foe;
@@ -400,7 +413,15 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
         if (f.state === 'air') continue;
         const dx = f.x - hx;
         const dy = f.y - hy;
-        atHall = dx * dx + dy * dy < 44 * 44;
+        // A terror anywhere near; the others only once they are on the hall itself.
+        if (FOES[f.kind].terror) atHall = dx * dx + dy * dy < 44 * 44;
+        else {
+          atHall =
+            hall.hp < hall.maxHp * 0.5 &&
+            f.targetTile >= 0 &&
+            w.map.building[f.targetTile] === hall &&
+            f.state === 'act';
+        }
       }
       let guarded = false;
       for (let i = 0; i < w.heroes.count && !guarded; i++) {
@@ -463,6 +484,8 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
       }
     }
     if (!skill.clearsLairs || town.dangers > 0) return false;
+    // Silver that could be a market is better spent on one: it pays every season after.
+    if (town.n.market < 1 && offers(w, 'market') && w.run.time < 200) return false;
     // A typical player gets to it once the town has silver to spare.
     if (!skill.tricks && spare < 60 && charterNeed(w, 'lairsCleared') === undefined) return false;
     // One lair at a time: the nearest to the hall.
@@ -486,7 +509,7 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
         on = b.silver;
       }
     }
-    if (on >= price) return false;
+    if (on >= price || spare < price - on) return false;
     issue(w, { type: 'bounty', target: 'lair', targetId: lair.id });
     return true;
   }
@@ -544,11 +567,23 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     const careful = skill.place !== 'first';
     if (dry >= (careful ? 3 : 5)) want('well', w);
 
-    // Defence, before the trouble the shire is known for.
+    const longhouses = charterNeed(w, 'houses');
+    const minsterGoal = charterNeed(w, 'building');
     const heroGoal = charterNeed(w, 'heroes') ?? 0;
+    // A market pays for itself: every house beside it tithes double.
+    if (careful && town.houses >= 4 && n.market < 1 && spareHands >= 1) want('market', w);
+
+    // Defence, before the trouble the shire is known for.
     if (time >= skill.defenceFrom) {
       if (hasThreat(w, 'raider') && n.tower < 1 && spareHands >= 1) want('tower', w);
       if (n.hide < 1) want('hide', w);
+    }
+    if (careful) {
+      if (town.houses >= 5 && n.alehouse < 1 && spareHands >= 1) want('alehouse', w);
+      const sworn = skill.plans && (minsterGoal?.kind === 'minster' || longhouses?.level === 3);
+      if (n.minster < 1 && spareHands >= 1 && (town.houses >= 7 || (sworn && time >= 90))) {
+        want('minster', w);
+      }
     }
     if (time >= skill.defenceFrom + 50) {
       if (n.lodge < 1) want('lodge', w);
@@ -556,21 +591,6 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     }
     if (skill.plans && n.hide + n.lodge < heroGoal && time >= 100) {
       want(n.lodge < 1 ? 'lodge' : 'hide', w);
-    }
-
-    const longhouses = charterNeed(w, 'houses');
-    const minsterGoal = charterNeed(w, 'building');
-    if (careful) {
-      if (town.houses >= 5 && n.alehouse < 1 && spareHands >= 1) want('alehouse', w);
-      if (town.houses >= 6 && n.market < 1 && spareHands >= 1) want('market', w);
-      if (
-        n.minster < 1 &&
-        spareHands >= 1 &&
-        (town.houses >= 7 ||
-          (skill.plans && time >= 90 && (minsterGoal?.kind === 'minster' || longhouses?.level === 3)))
-      ) {
-        want('minster', w);
-      }
     }
     if (skill.plans && minsterGoal && n[minsterGoal.kind] < minsterGoal.count && time >= 120) {
       want(minsterGoal.kind, w);
@@ -645,8 +665,8 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
         }
         continue;
       }
-      // Only hold what the want is short of something else for: a want with no plot holds nothing.
-      woodHeld += def.wood;
+      // A want waiting only for silver doesn't sit on the wood: houses are where silver comes from.
+      if (silver >= def.silver) woodHeld += def.wood;
       silverHeld += def.silver;
     }
   }
