@@ -1,5 +1,5 @@
 # T09 — Content: the five shires, eighteen petitions, names and lines
-Status: todo
+Status: done
 Wave: 1 · Depends on: T00 · Blocks: T12, T13, T17, T20
 
 ## Goal
@@ -28,10 +28,10 @@ The written and drawn content: five hand-made shire maps with charters and threa
 `content.test.ts`: every map obeys the rules in requirement 1 (sizes, one hall block, distances, minimum meadow, lairs and landings present for every threat kind listed, landing touches land); every charter text ≤ 24 chars; 18 petitions, 6 per faction, unique ids, text and label lengths, option effects in the typical ranges, every promise has a set `Need`; every line ≤ 38 chars; `createWorld({ shire })` succeeds for all five.
 
 ## Acceptance criteria
-- [ ] Five maps load with `createWorld` and pass the map rules
-- [ ] 18 petitions in the house voice; none is a real historical person or text
-- [ ] Every line table the design names exists and fits its width
-- [ ] build, test, lint pass; committed
+- [x] Five maps load with `createWorld` and pass the map rules
+- [x] 18 petitions in the house voice; none is a real historical person or text
+- [x] Every line table the design names exists and fits its width
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 Balance tuning by bots (T20). Showing any of it (T17, T19).
@@ -40,7 +40,42 @@ Balance tuning by bots (T20). Showing any of it (T17, T19).
 Adds optional `needsBuilding` to `PetitionDef` (content type, additive).
 
 ## Contract changes
-*(Filled in by the implementer.)*
+- `PetitionDef.needsBuilding?: BuildingKind` (`src/content/moot.ts`, additive, as the ticket asked). **T12 must skip a petition whose `needsBuilding` is not in `SHIRES[shire].buildings`.** Only `monks_minster` sets it today.
+- New `src/content/lines.ts`, exported from `src/content/index.ts`. Nothing else outside the Owns paths was touched.
 
 ## Notes
-*(Filled in by the implementer.)*
+
+### Shires (`SHIRES`)
+- All five maps are written; `tools/gallery.html` → "Shires" draws them with charter, trouble (with the party size per year), start stores and land counts. Open meadow: Meadowham 82, Barrowdown 81, Saltmere 68, Ettinmoor 73, Wyrmfell 73.
+- Meadowham's map is unchanged.
+- "Meadow" in the 55-plot rule is counted as open `.` plots only (not the hall or a barrow).
+- A landing "touches land" when an orthogonal neighbour is not water. All three landings touch meadow.
+- Threat numbers: the ticket's starting values, with Ettinmoor (ettins every 28, wights every 11) and Wyrmfell (wolves every 7 and max 6, wights every 11, raiders every 13) turned slightly harsher. Saltmere's wolves and raiders are the base values.
+- **For T13 (director):** the wight rule has `perYear: 0.5`. Use `Math.floor(party + perYear * (year - fromYear))` before the `max` clamp, or the party is fractional.
+- Start stores: Barrowdown 50/40/40 (little water, and a minster to pay for), Saltmere 40/40/20 (silver is the charter's problem), Ettinmoor 40/60/30, Wyrmfell 40/30/40. Six folk everywhere.
+- `goldRenown` 700 / 900 / 1050 / 1200 / 1400 are guesses for T20 to tune.
+- Barrowdown's barrow is 4 plots from the hall and 2 from the pond on purpose: the watered farmland is where the wights walk.
+
+### Petitions (`PETITIONS`)
+- Eighteen, six per faction; per faction two promises, two pay-now trades, two dilemmas. Option 0 always raises the asking faction's favor and option 1 always lowers it; only option 0 ever carries a promise.
+- Promises and why each can be kept anywhere it is asked: `monks_minster` (minster, 5 seasons; `needsBuilding: 'minster'`, so not in Meadowham), `monks_granary` (60 food, 3 seasons), `thegns_champions` (2 heroes, 4 seasons, `fromYear: 3`; two hides do it and every shire has the hide), `thegns_hoard` (80 silver, 4 seasons), `ceorls_wells` (2 wells, 3 seasons), `ceorls_crofts` (4 crofts, 4 seasons).
+- The petition texts name when the promise falls due ("by midsummer" = 3 seasons, "by next autumn" = 4, "before next Yule" = 5), assuming T12 counts `seasonsLeft` down at each season change after an autumn petition. If T12 judges differently, the wording wants a look.
+- `monks_brawl` *pays* 15 silver on yes (a fine); every other store change is a cost.
+- No petition quotes a historical text. The six speakers are the cast the ticket names; they are invented people with ordinary Old English names.
+
+### Names
+- 12 huscarl + 12 hunter names (no name in both lists, each ≤ 10 characters), 8 bynames (≤ 13 characters).
+
+### Lines (`src/content/lines.ts`), the API for T10–T19
+- `fill(line, vars)` replaces `{key}`; unknown keys are left. `variant(lines, n)` picks variant `n` (wrapping), so sim code can pass `world.rng` output or a day count and stay deterministic. Every table entry of type `Lines` is a list of variants.
+- Tables: `SEASON_LINES[season]` (`{year}`), `THREAT_LINES[kind]`, `TERROR_LINES[kind]` (`title` ≤ 16, `subtitle` ≤ 34, `arrived`, `slain` with `{name}`), `FOE_DEED_LINES[what]`, `FOE_GONE_LINES[kind]`, `LAIR_LINES[kind]` (`{name}`), `HERO_LINES.{arrived,slew,leveled,named,died,paid}` (`{name}`, `{foe}`, `{level}`, `{byname}`, `{silver}`), `HOUSE_LINES.up[2|3]` / `.down[1|2]` (keyed by the new level), `TITHE_LINES` (`{silver}`), `FOLK_ARRIVED_LINES`, `FOLK_LEFT_LINES[cause]`, `ALMS_LINE`, `PROMISE_LINES[faction].kept/.broken`, `DOOM_LINES[id]`, `GOAL_LINES` (`{goal}` = the charter goal's text), `HINT_IDS` / `HINTS[id]` / `HINT_SPEAKER`, `JUDGEMENT_LINES[id]` (three each) with `judgementId(cause, torc)`, `REJECT_LINES[reason]` and `COST_LINES.{wood,silver,food}`.
+- `FOE_WORDS[kind]` gives a foe mid-sentence ("an ettin", "the Barrow-King") for `{foe}`; `LAIR_WORDS[kind]` likewise. `WATCH_NAME` ("The watch") is the `{name}` for a kill by a tower.
+- **Widths are tested with a hero's short name.** Pass the name without its byname to `{name}`; "Sunngifu the Unhurried" would overflow some lines. The byname gets its own line (`HERO_LINES.named`).
+- The alms line is "A grain cart from the abbey. No note." The design's wording ("A cart of grain from the abbey. No note.") is 40 characters, over the 38 limit. `docs/design.md` still quotes the long one; I did not edit docs.
+- `REJECT_LINES.cost` is generic ("Not enough in the stores") because `RejectReason` has only `cost`; a UI that knows which store is short should use `COST_LINES`.
+- Extras beyond the ticket's list, added because a neighbour will want them: `FOE_GONE_LINES`, `FOLK_ARRIVED_LINES`, `HERO_LINES.named`, terror `slain` lines.
+- The UI font is proportional, so the character limits are the ticket's rule of thumb, not a pixel guarantee. The widest chronicle line measures 178 px of the 240 px strip.
+
+### Not verified
+- Nothing here is played: no module reads the petitions, lines or the four new shires yet, and the threat numbers, start stores and `goldRenown` are untested guesses until T20's bots run.
+- The gallery section was checked by eye in Chromium at 2× only. `npm run e2e` was not run (nothing in this ticket reaches the app's runtime path beyond `createWorld`, which the unit tests cover).

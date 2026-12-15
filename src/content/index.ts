@@ -4,6 +4,7 @@ export * from './economy';
 export * from './foes';
 export * from './heirlooms';
 export * from './heroes';
+export * from './lines';
 export * from './moot';
 export * from './names';
 export * from './shires';
