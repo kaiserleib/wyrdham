@@ -31,7 +31,8 @@ describe('headless runs', () => {
   });
 
   it('an idle reign runs its 300 seconds and ends in victory at Yule', () => {
-    const run = runSim('smoke', idleBot(), REIGN_SECONDS + 10);
+    // Four unanswered petitions each hold the clock for 20 s before the moot answers itself.
+    const run = runSim('smoke', idleBot(), REIGN_SECONDS + 90);
     expect(run.result.outcome).toBe('victory');
     expect(run.result.endT).toBe(REIGN_SECONDS);
     expect(run.events.filter((e) => e.type === 'seasonChanged')).toHaveLength(20);
