@@ -24,6 +24,7 @@ Unlike `design.md` and `art-direction.md`, this document describes what **alread
 npm run dev        # vite --host (reachable from phones on the LAN)
 npm run build      # tsc --noEmit && vite build
 npm run test       # vitest run
+npm run test:sim   # vitest run tests/sim (the playthroughs: every shire × 10 seeds × 4 players, about 4 s)
 npm run lint       # eslint + prettier --check
 npm run format     # prettier --write
 npm run e2e        # playwright smoke (starts its own dev server; E2E_PORT overrides the port)
@@ -66,7 +67,8 @@ src/
     module.ts             CONTRACT: GameModule
     modules.ts            the ordered module list (SIM_MODULES, MODULES)
     game.ts               createGame / createHeadlessGame: wires modules, owns the tick
-    <feature>/            one folder per module in the order table below (most are stubs until their ticket)
+    <feature>/            one folder per module in the order table below
+    bots/                 the reeve bot (not a module): tests, the dev jump and the tools play through it
     playui/               top bar, pause button, `playUi` (what GameScene and the dev hooks call)
   gfx/                    renderer (CONTRACT: renderer.ts), sprites, sprite cache, fonts, palette, ui widgets
     fx/                   particles, popups, toasts, shake, hitstop: reacts to events only
@@ -111,6 +113,8 @@ Wyrdham has no avatar. The scaffold's `Intent` is still filled by the input modu
 
 **The clock.** `run.time` is the reign's clock: `REIGN_SECONDS` (300) from first spring to last Yule. It stops while `moot.pending` is set: `game.step` then runs only systems marked `whileFrozen` (commands, moot). The scene also stops stepping while a sheet is open and steps twice per frame at 2× (`playUi.modal`, `playUi.speed`).
 
+**Stepping a world you don't own** (`sim/stepper.ts`): `createGame` registers its tick with `setStepper(world, fn)`; `stepSim(world, dt)` runs one tick of the simulation systems only (the modules in `SIM_MODULES`: no input, no presentation systems; event listeners still hear everything). `startRun`'s fast-forward is the one user.
+
 **Shared sim helpers** (import freely, they are contracts):
 - `sim/grid.ts`: `tileIndex`, `tileTx/Ty`, `tileCx/Cy` (plot centre px), `tileAtPx`, `plotDist` (Chebyshev), `countNear`.
 - `sim/queries.ts`: `canBuild`, `isWorking`, `rangeOf`, `covered`, `countBuildings`, `countHouses`, `countHeroes`, `needMet`, `canDoom`, `doomSilver`, `smithyMul`, `heroPrice`.
@@ -135,9 +139,9 @@ Every feature is a `GameModule` exported from its folder's `index.ts`: an option
 | 10 | `towers` | watchtower arrows |
 | 11 | `rules` | charter goals, renown, how a reign ends |
 
-Presentation, after the sim: `land` (terrain, z 0), `townview` (buildings, walkers, foes, heroes, z 40–50), `gfx/fx` (z 70, 95), `playui` (top bar, bottom bar, plot cursor, build drawer, z 100), `sheets` (dooms, charter, petition, bounty, chronicle, z 110).
+Presentation, after the sim: `land` (terrain, z 0), `townview` (buildings, walkers, foes, heroes, z 40; it also has a system, which walks the folk and times the building pop and flash), `gfx/fx` (z 70, 95; the sky and weather at 65), `playui` (top bar, bottom bar, plot cursor, build drawer and the sheet host that draws every sheet, z 100), `sheets` (dooms, charter, petition and bounty sheets, which the play UI's host draws, and the chronicle strip, z 105).
 
-**Draw z:** playui slide −2, fx shake −1, land 0, town 40, walkers 50, fx 70, fx overlay 95, slide restore 99, play UI 100, sheets 110.
+**Draw z:** playui slide −2, fx shake −1, land 0, town 40, sky 65, fx 70, fx overlay 95, slide restore 99, play UI and every sheet 100, chronicle strip 105.
 
 **The map slide.** When a sheet covers the lower map, the play UI shifts everything drawn between z −2 and z 99 upward by changing `r.offsetY` (the same trick as the fx shake), so the selected plot stays visible. Layers in that band just draw in playfield coordinates.
 
@@ -161,7 +165,7 @@ Presentation, after the sim: `land` (terrain, z 0), `townview` (buildings, walke
 | `terror` | `terrors` |
 
 ### `GameEvents` (`engine/events.ts`)
-Modules talk through `world.events`. The file is commented event by event; read it. Dispatch is **synchronous**. `tests/sim/harness.ts` lists every event (`EVENT_TYPES`): add new ones to both. Until the integration ticket, `tests/ids.test.ts` does not require every event to have an emitter and a listener, because features land in waves.
+Modules talk through `world.events`. The file is commented event by event; read it. Dispatch is **synchronous**. `tests/sim/harness.ts` lists every event (`EVENT_TYPES`): add new ones to both. `tests/ids.test.ts` requires every event to have an emitter and a listener in `src`, or a line in its allowlist saying why not.
 
 ### `Renderer` (`gfx/renderer.ts`)
 `sprite(id, x, y, opts?)`, `rect`, `text(str, x, y, { color, align, shadow, font, scale })` (`scale` is an integer upscale for banners), `circle`, plus `offsetY`, `shakeX/Y`, `width`, `height` and the raw `ctx`. Sprite positions are centers, rounded to whole pixels at draw time. A missing sprite id draws nothing.
@@ -192,7 +196,8 @@ Parsed in `src/debug/flags.ts`. Dev builds only, except `?seed`.
 | `?perf` | `window.__perf` without drawing anything extra (`?debug` implies it) |
 | `?god` | The hall can't be hurt and the folk never leave (`world.god`) |
 | `?seed=XXXX` | Seed for the run's RNG (works in production builds too) |
-| `?t=N` | **Jump to moment:** boot straight into a run, `N` seconds in (`flow.launch({ startT })` → `startRun(world, startT)`). Store screenshots and ad capture depend on it; a game with levels adds `?level=` beside it and makes the skip restore whatever a level script would have done by then |
+| `?t=N` | **Jump to moment:** boot straight into a reign, `N` seconds in, with the expert bot having played it up to there (`flow.launch({ startT })` → `fastForward(world, startT)` then `startRun`; `src/game/rules`). Combine with `?shire=`. With no `?seed=` the seed is `moment` (`MOMENT_SEED`), so the town is the same on every load. Presentation is told by `runStarted { time > 0 }`: fx drops what the skip queued, the strip keeps only the last line, the music cues ask for their song again. Store screenshots and ad capture depend on it; the five moments are in design.md → Dev moments |
+| `?shire=<id>` | The shire a reign starts in when the scene is not told one |
 | `?sandbox` | Boot straight into a run with the feature tickets' test keys live (none yet: `bindSandboxKeys` in `GameScene.ts` is the hook) |
 | `?save=fresh` / `?save=all` | A throwaway in-memory save: a new player, or one who has everything (`src/ui/debugSaves.ts`). The stored save is untouched |
 | `?mute` | Start with audio muted |
@@ -212,14 +217,15 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 | `__game.pause()` | `{ cssX, cssY }`: centre of the play UI's pause button (`playUi.pausePoint()`) |
 | `__perf()` | With `?perf` or `?debug`: the last one-second window (`fps`, `tps`, `sim`, `render`, `frame` ms and maxima), `entities`, `particles`, and `run` (totals since `__perf.reset()`) |
 
-**Bot contract** (`tests/sim/bots.ts`, also loaded in the browser by `tools/autopilot.mjs` via `import('/tests/sim/bots.ts')`, so it must not import Node or Vitest): `Bot { name, god, start(w), decide(w) }`, `idleBot()`, `reeveBot(skill?)`, `godBot(skill?)`, `SKILLS { novice, typical, expert }`. A bot plays by calling `issue(world, cmd)` in `decide` and draws randomness only from its own rng. The autopilot replaces `input.writeIntent` with a function that calls `bot.decide(world)`.
+**Bot contract** (`src/game/bots`, re-exported by `tests/sim/bots.ts`, which `tools/autopilot.mjs` loads in the browser via `import('/tests/sim/bots.ts')`; no Node, Vitest or DOM imports anywhere on that path): `Bot { name, god, start(w), decide(w) }`, `idleBot()`, `reeveBot(skill?)`, `godBot(skill?)`, `SKILLS { novice, typical, expert }` (`BotSkill`: `reactTicks`, `place`, `forgetsWood`, `plans`, `defenceFrom`, `clearsLairs`, `tricks`). A bot plays by calling `issue(world, cmd)` in `decide` (called every tick, also while a petition holds the clock: that is when it answers) and draws randomness only from its own rng. It reads the world as a player reads the screen. The autopilot replaces `input.writeIntent` with a function that calls `bot.decide(world)`, and answers petitions from `petitionRaised`.
 
 ## Testing
 
 - Pure logic gets Vitest unit tests beside the source.
 - `createHeadlessGame()` (`src/game/game.ts`) builds a DOM-free game: `issue()` commands, call `game.step(1/60)`, assert on state and events. To test one module alone, `createGame({ modules: [yourModule] })` (`src/game/calendar/calendar.test.ts` and `src/game/rules/rules.test.ts` are the pattern).
-- `tests/sim/harness.ts`: `runSim(seed, bot, seconds, opts?)` plays a run and returns the event log, a determinism hash, the outcome and stats; `createSimGame(seed, { shire?, startT? })` / `createSimWorld` build the game as GameScene does. Stats are the town at the end (`folk`, `food`, `wood`, `silver`, `mood`, `buildings`, `renown`). Balance and playthrough tests build on these.
-- `tests/ids.test.ts` audits event, sfx, song and sprite ids across the source. Sprite families named by content but not drawn yet are listed in its `UNDRAWN_PREFIXES`; the art ticket that draws one removes it.
+- `tests/sim/harness.ts`: `runSim(seed, bot, seconds, opts?)` plays a run and returns the event log, a determinism hash, the outcome and stats; `createSimGame(seed, { shire?, startT? })` / `createSimWorld` build the game as GameScene does. Stats are the town at the end (`folk`, `food`, `wood`, `silver`, `mood`, `buildings`, `renown`, `goalsMet`, `torc`, `cause`, `crofts`, `longhouses`, `heroes`, `lairsCleared`) and what happened on the way (`buildingsLost`, `heroesLost`, `terrorAt`, `terrorSlain`, `droppedSpawns`, `badStores`).
+- `tests/sim/table.ts`: `rowOf(shire, player)` / `allRows()` / `formatRows()`: the balance table (every shire × 10 seeds × idle, novice, typical, expert). `tests/sim/playthrough.test.ts` asserts the design's difficulty targets on it; `tests/sim/jump.test.ts` covers the dev jump. `TABLE=1 npx vitest run tests/sim/table.probe.test.ts --reporter=verbose` prints the table (`DETAIL=1` adds a line per seed; `TABLE_SHIRES`, `TABLE_PLAYERS` narrow it) and `TRACE=<shire>:<seed>:<player> npx vitest run tests/sim/trace.probe.test.ts --reporter=verbose` prints one reign every `EVERY` seconds with the `EVENTS` named. Use these when tuning; a full table takes 3 s.
+- `tests/ids.test.ts` audits event, sfx, song and sprite ids across the source: every event has an emitter and a listener (the deliberate exceptions are named in `NO_LISTENER`), every sfx preset is used, every id asked for exists.
 - `e2e/smoke.spec.ts`: boots, reaches the title, starts a reign by touch, pauses and resumes, reaches results at the last Yule (`?t=295`), with no console errors.
 
 ## Tools
@@ -228,7 +234,7 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 - `tools/audio.html`: mixer, every sfx preset with a pitch slider, songs, a voice-limiter stress test.
 - `tools/pwa/`: icons rendered from sprites, the service worker and the Vite plugin that emits both.
 - `tools/release/`: store screenshots, feature graphic, App Store Connect scripts, `ios.sh`, `android.sh`. All read the game's identity from `game.config.json` (`config.mjs`).
-- `tools/ads/`: `capture.mjs <clip>` films a clip from the dev server on a virtual clock (every frame exactly one 60 Hz frame; audio rendered through an `OfflineAudioContext` on the same clock), with the bot playing; clips are in `clips.mjs`. `edit.mjs` cuts clips to the beat of a music bed and exports 9:16, 1:1 and 16:9 (needs `ffmpeg`); `stills.mjs` composes image ads. Run against `npx vite --port 5141` (or set `SHOT_URL`).
+- `tools/ads/`: `capture.mjs <clip>` films a clip from the dev server on a virtual clock (every frame exactly one 60 Hz frame; audio rendered through an `OfflineAudioContext` on the same clock), with the bot playing; clips are in `clips.mjs` (five game clips, one per Dev moment: `winter`, `street`, `raid`, `skarde`, `wyrm`). `edit.mjs` cuts clips to the beat of a music bed and exports 9:16, 1:1 and 16:9 (needs `ffmpeg`); `stills.mjs` composes image ads. Run against `npx vite --port 5141` (or set `SHOT_URL`).
 
 ## Deploy
 
