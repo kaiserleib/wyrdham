@@ -140,6 +140,7 @@ export class Fx {
       ev.on('shake', this.onShake),
       ev.on('hitstop', this.onHitstop),
       ev.on('haptic', this.onHaptic),
+      ev.on('runStarted', this.onStarted),
       ev.on('toast', this.onToast),
       // The rows of art-direction.md → "Motion and juice", in its order.
       ev.on('buildingPlaced', this.onPlaced),
@@ -357,6 +358,15 @@ export class Fx {
 
   private readonly onShake = (p: GameEvents['shake']): void => this.shake.add(p.mag, p.dur);
   private readonly onHitstop = (p: GameEvents['hitstop']): void => this.hitstop(p.dur);
+  /** A reign joined part-way (`?t=`): what the skipped years queued up is not news any more. */
+  private readonly onStarted = (e: GameEvents['runStarted']): void => {
+    if (e.time <= 0) return;
+    this.toasts.clear();
+    this.popups.clear();
+    this.particles.clear();
+    this.shots.clear();
+  };
+
   private readonly onHaptic = (p: GameEvents['haptic']): void => this.haptic(p.kind);
   private readonly onToast = (p: GameEvents['toast']): void => this.toasts.push(p.text);
 

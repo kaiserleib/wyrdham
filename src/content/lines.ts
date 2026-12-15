@@ -125,7 +125,7 @@ export const TERROR_LINES: Readonly<Record<TerrorKind, TerrorLines>> = {
   hrimfang: {
     title: 'HRIMFANG',
     subtitle: 'The frost-wyrm of the fell',
-    arrived: 'A shadow on the snow. Hrimfang!',
+    arrived: 'A shadow on the stubble. Hrimfang!',
     slain: 'Hrimfang falls! {name} did that.',
   },
 };

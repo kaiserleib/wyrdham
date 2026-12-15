@@ -157,7 +157,16 @@ function init(w: World): void {
   // The charter is read before the reign begins. A reign entered part-way (`?t=`, the
   // store shots and the ad capture) is already running: nothing opens over it.
   w.events.on('runStarted', (e) => {
-    if (e.time > 0) return;
+    if (e.time > 0) {
+      // The skipped years' lines are old news: keep only the latest.
+      const last = st.strip.queue.pop();
+      st.strip.queue.length = 0;
+      if (last) {
+        st.strip.cur = last;
+        st.strip.age = 0;
+      }
+      return;
+    }
     st.charter.refresh(true);
     openPlain(w, st.charter.sheet);
   });
