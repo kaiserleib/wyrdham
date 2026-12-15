@@ -146,5 +146,5 @@ or out of reach (Wyrmfell: 300 silver), and gold was all or nothing.
 - **Gold marks** sit inside a narrow band of expert renown (Meadowham experts score
   1,220–1,530); the terror's 200 renown decides most golds. Retune `goldRenown` after any
   economy change.
-- The expert bot kills Greyback less often than the typical bot (2 against 6 of 10): its
-  bigger town keeps him further from the hunters. Not chased down.
+- The expert bot kills Greyback less often than the typical bot (2 against 6 of 10). Why was not
+  investigated; it only costs the expert renown.
