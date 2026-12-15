@@ -1,5 +1,5 @@
 # T14 — Heroes, bounties, the fyrd and watchtowers
-Status: todo
+Status: done
 Wave: 2 · Depends on: T05, T06, T09 · Blocks: T17, T18, T20
 
 ## Goal
@@ -30,10 +30,10 @@ The Majesty layer: lodges and hides bring named heroes who defend, level up, res
 Headless, spawning foes by hand into `w.foes` (fill every field): a lodge brings a hero after 4 s and a replacement 30 s after a death; names don't repeat; a huscarl kills a wolf near a farm and gains xp; three kills → level 2 with more hp; a hunter shoots from range and backs off; a hurt hero goes home and heals; a hero ignores a bounty below its price and takes one at or above it; clearing a lair pays out; a bounty refunds if a tower gets the kill; fyrd count from folk and vanishing after 20 s; tower range and rate; the Old Sword perk; smithy and thegn multipliers in `heroDamage`.
 
 ## Acceptance criteria
-- [ ] A headless test town with a lodge, a hide and a tower beats a party of 4 wolves without losing a hero
-- [ ] Bounty silver is conserved: posted = paid + refunded in every test
-- [ ] The heroes pool never overflows (fyrd 8 + heroes ≤ 16)
-- [ ] build, test, lint pass; committed
+- [x] A headless test town with a lodge, a hide and a tower beats a party of 4 wolves without losing a hero
+- [x] Bounty silver is conserved: posted = paid + refunded in every test
+- [x] The heroes pool never overflows (fyrd 8 + heroes ≤ 16)
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 Foe behaviour (T13), terrors (T18), drawing and cards (T10, T17).
@@ -42,7 +42,48 @@ Foe behaviour (T13), terrors (T18), drawing and cards (T10, T17).
 Writes the `heroes` pool, `bounties`, `Building.heroId/heroT`, `town.silver`; emits `heroArrived`, `heroLeveled`, `bountyPosted`, `bountyPaid`, `shot`, `chronicle`, `commandRejected`.
 
 ## Contract changes
-*(Filled in by the implementer.)*
+None. No contract file, content table or doc outside `src/game/heroes/**` and `src/game/towers/**` was touched.
+
+One reading of a contract worth knowing: `Building.heroT` is kept as `sim/types.ts` documents it, **seconds until the next hero arrives** (it counts down from `arriveSeconds` or `replaceSeconds` to 0), not counted up as requirement 2 words it. A card can show it directly. It stays at 0 while a hero is waiting for room (see the cap below).
 
 ## Notes
-*(Filled in by the implementer.)*
+
+### API (`src/game/heroes/index.ts`)
+- `heroesModule`, and from `src/game/towers`: `towersModule`.
+- `heroDamage(w, h)`: base × (1 + 0.3 × (level − 1)) × `smithyMul(w)` × the thegns' boon. It is exactly the `dmg` of the `hit` event a blow or arrow produces.
+- `heroStatus(h)`: one line ≤ `HERO_STATUS_MAX` (34). "Hurt. Resting at home." / "Defending the burh." / "Out after a bounty." / "Out to clear a lair, for silver." / "Loafing between home and hall." / "Standing ready at the hall." (fyrd).
+- `bountyOn(w, target, id)`: silver posted on that foe or lair, 0 if none.
+- `reignRecords(w)`: `readonly ReignRecord[]`, `{ id, name, kind, kills, year }` for every hero that reached level 3 this reign, living or dead, in the order they did. `name` has the byname; `kills` keeps counting while the hero lives; `year` is the year level 3 was reached. `id` is extra (the hero's entity id, stale after its death). T19 can map these straight into `recordReign`.
+- `shortName(h)`: the name without the byname, for `{name}` in `lines.ts`.
+
+### What it emits
+- `heroArrived` + a `chronicle` line (`HERO_LINES.arrived`, good). No sfx: the design lists none for an arrival.
+- `heroLeveled` + `sfx level_up` + a `chronicle` line (`leveled` at level 2, `named` at level 3). At level 3 `Hero.name` and the event's `name` already carry the byname.
+- `bountyPosted { silver }` carries the **total** now on that target, + `sfx coins`.
+- `bountyPaid` + `sfx coins` + a `chronicle` line (`HERO_LINES.paid`, plain).
+- `shot` + `sfx arrow` for every hunter arrow (at foes and at lairs) and every tower arrow. Melee blows emit only what `damageFoe` emits (`hit`); the fx module plays the `hit` sound.
+- `commandRejected` + `sfx reject` for a refused bounty, with `tx, ty` = −1.
+- **Not emitted here** (T17's chronicle should make them from the events): `HERO_LINES.slew` on `foeDied`, `HERO_LINES.died` on `heroDied`, `LAIR_LINES` on `lairCleared`. So the modules-that-speak-for-themselves list for heroes is: arrived, leveled, named, paid.
+- Chronicle variants are chosen from the hero's id, not `world.rng`, so narration never shifts the sim's random stream. `world.rng` is used only for names and bynames.
+
+### Decisions made while the user was away
+- **Hero cap.** Lodges and hides together house at most `MAX_HEROES − DOOM_RULES.fyrdMax` = 8 heroes; a ninth building waits with `heroT` 0 until there is room. That is what guarantees "fyrd 8 + heroes ≤ 16". Nothing tells the player; if the build drawer should refuse a ninth lodge, that is T11/T20.
+- **A fifth bounty target** is rejected with `noTarget` ("Nothing there to hunt"), the nearer of the two reasons the ticket allows. A dedicated reason would be a contract change.
+- **Names.** When all 12 names of a kind are used, a random one returns with " II" (then " III"…). Bynames don't repeat until all eight are used.
+- **The Old Sword** hero arrives at level 2 without a `heroLeveled` event (it never levelled here). Renown counts levels from the pool, so it still scores.
+- **The fyrd** musters in two ranks at the hall doors, `homeTile` = the hall's top-left plot. They get no xp, kills or levels, never rest and never take bounties, but a fyrdman who lands the last blow on a bountied foe is paid (the design pays whoever struck last). They leave with no event when `lifeT` runs out; a fyrdman killed sooner gets the usual `heroDied` from `damageHero`. Folk are not reduced when one dies.
+- **Defend zone**: a foe counts when its plot is within `defendPlots` (Chebyshev) of any building's plot, sites included, and of any of the hall's four. Note the Meadowham den (1, 1) is inside the hall's zone, so wolves are fair game the moment they leave it.
+- **Rethinking**: every 18 ticks per hero, staggered by id, and at once when the target is gone. Dropping below `retreatAt` is checked every tick. A resting hero ignores everything until `rested`.
+- **Reach**: a blade reaches `reach` + (the foe's `r` − 5) px, so big foes can be hit from their edge; lairs from `reach` + 8 px of the plot centre. Melee heroes stop at 80% of that. Hunters stand at 80% of `reach` and step straight back from any grounded foe within 14 px, still shooting.
+- **Idle** heroes swap between their door and the hall doors every 8 s at half speed. Positions are spread a few px by id so two heroes don't stand on one pixel.
+- **A hero whose lodge or hide is gone** is released on the next heroes tick (it checks `map.building[homeTile].heroId`), so razing, wrecking and rebuilding on the same plot all work without events.
+- **Bounty on a lair** with no hero willing: the silver just waits. Cleared with `byHero` 0 (nothing does that today) it would be refunded.
+- **Towers** reload even while unmanned and shoot the instant a foe enters range; they can hit a foe in the `air` state (arrows). The timer is a `WeakMap` on the building, so nothing is added to `Building`.
+
+### For T13 (foes), built at the same time
+Heroes never set `Foe.targetHero` or `Foe.state`; they only call `damageFoe`. A hunter retreats at 32 px/s, a wolf runs 36, so wolves do catch hunters. Heroes don't leave the map rectangle when backing off.
+
+### Not verified
+- Against real foe behaviour: T13 is not in this branch. The acceptance fight uses wolves that stand at the farm and bite any hero within 12 px every `attackEvery`, written in the test. Whether a lodge, a hide and a tower beat four wolves that move, pick targets and gang up needs checking once T13 merges (T20).
+- Nothing was run in a browser: this ticket draws nothing, and townview (T10) is not merged, so heroes are invisible on this branch. Port 5114 and the e2e port were not used.
+- No profiling of the hot path; it was written allocation-free by inspection (scratch `Uint8Array`, no closures per tick).
