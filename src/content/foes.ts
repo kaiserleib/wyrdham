@@ -149,10 +149,14 @@ export const FOE_RULES = {
     ashoreSeconds: 25,
     /** Seconds at the hall or a market before it takes its loot without wrecking it. */
     lootSeconds: 6,
+    /** Its blows on the hall count for this much: sea-wolves come for the silver, not the roof. */
+    hallDmgMul: 0.4,
   },
   ettin: {
     /** Leaves after wrecking this many buildings. */
     wrecks: 1,
+    /** With nothing but the hall standing it looks about this long, then goes home. */
+    waitSeconds: 4,
   },
   /** A foe turns on a hero that comes within this many px. */
   aggroPx: 14,
@@ -165,9 +169,14 @@ export const FOE_RULES = {
 
 /** The terrors' extras. Rules: design.md → "Terrors". */
 export const TERROR_RULES = {
-  /** Arrives on this day of the last winter. */
-  day: 2,
-  greyback: { pack: 6, folkEvery: 6 },
+  /**
+   * Arrives on this day of this season of the last year: the day after the moot's
+   * petition, with the rest of autumn and all of winter to fight it in.
+   */
+  season: 2,
+  day: 4,
+  /** `stops`: buildings he harries on his way before he goes for the hall. */
+  greyback: { pack: 6, folkEvery: 6, stops: 1 },
   barrowking: { summonEvery: 6 },
   /** `boatGap`: seconds between his boats. */
   skarde: { boats: 3, perBoat: 4, boatGap: 4 },
@@ -176,7 +185,9 @@ export const TERROR_RULES = {
    * `puffEvery`: seconds between breaths (each does `breathPerSec × puffEvery`).
    * `entryPx`: how far above the map's top edge it first appears. `circlePx`: the ring it flies between perches.
    */
+  /** `hallEvery`: the hall is the first perch and every nth after it. */
   hrimfang: {
+    hallEvery: 2,
     perchSeconds: 6,
     airSeconds: 5,
     breathPerSec: 12,

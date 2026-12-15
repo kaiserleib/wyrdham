@@ -12,13 +12,14 @@ import type { GameModule } from '../module';
 import { extraOf, stateOf, type FoeExtra, type FoesState } from './state';
 import {
   buildingCx,
-  buildingCy,
   costliestBuilding,
+  doorY,
   isWightHouse,
   isWolfBait,
   nearestBuilding,
   warded,
   wightHouse,
+  wolfBait,
 } from './targets';
 
 export { nearestBuilding } from './targets';
@@ -253,7 +254,7 @@ function target(w: World, f: Foe, ex: FoeExtra): Building | null {
 function choose(w: World, f: Foe): Building | null {
   switch (f.kind) {
     case 'wolf':
-      return nearestBuilding(w, f.x, f.y, isWolfBait);
+      return wolfBait(w, f);
     case 'wight':
       return wightHouse(w, f.x, f.y);
     case 'raider':
@@ -275,9 +276,10 @@ function wanted(w: World, f: Foe, b: Building): boolean {
 function aim(f: Foe, ex: FoeExtra, b: Building): void {
   f.targetTile = tileIndex(b.tx, b.ty);
   ex.targetId = b.id;
-  // Each stands at its own spot in front of the building, so a party doesn't stack up.
+  // Each stands at its own spot in front of the building, so a party doesn't stack up
+  // and none is hidden behind the building's sprite.
   ex.goalX = buildingCx(b) + ((f.id * 5) % 11) - 5;
-  ex.goalY = buildingCy(b) + (b.kind === 'hall' ? 12 : 0) + 3 + ((f.id * 3) % 6);
+  ex.goalY = doorY(b) + ((f.id * 3) % 4);
 }
 
 function approach(w: World, f: Foe, ex: FoeExtra, dt: number): void {
@@ -297,6 +299,10 @@ function approach(w: World, f: Foe, ex: FoeExtra, dt: number): void {
     ex.idleT += dt;
     // A wight with no house to reach fades; the others wait where they stand.
     if (f.kind === 'wight' && ex.idleT >= FOE_RULES.wight.fadeSeconds) depart(w, f);
+    // An ettin never takes the hall: with nothing else standing it loses interest.
+    else if (f.kind === 'ettin' && ex.idleT >= FOE_RULES.ettin.waitSeconds && !ex.relentless) {
+      startFlee(f, ex);
+    }
     return;
   }
   ex.idleT = 0;
@@ -316,7 +322,8 @@ function struck(w: World, f: Foe, b: Building, what: 'steal' | 'haunt' | 'loot' 
 function blow(w: World, f: Foe, b: Building): boolean {
   if (f.attackT > 0) return false;
   f.attackT = FOES[f.kind].attackEvery;
-  damageBuilding(w, b, FOES[f.kind].dmg);
+  const mul = f.kind === 'raider' && b.kind === 'hall' ? FOE_RULES.raider.hallDmgMul : 1;
+  damageBuilding(w, b, FOES[f.kind].dmg * mul);
   return b.hp <= 0;
 }
 

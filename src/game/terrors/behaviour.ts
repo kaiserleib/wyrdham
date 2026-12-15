@@ -81,7 +81,7 @@ export function greyback(w: World, f: Foe, ex: TerrorExtra, dt: number): void {
       setState(f, 'approach');
       return;
     }
-    b = nextHouse(w, f, ex, hall) ?? hall;
+    b = (ex.visited.length < TERROR_RULES.greyback.stops ? nextHouse(w, f, ex, hall) : null) ?? hall;
     aimAt(f, ex, b, centreX(b), doorY(b));
     setState(f, 'approach');
   }
@@ -250,10 +250,10 @@ function dearest(w: World, f: Foe): Building | null {
   return best;
 }
 
-/** Every third perch is the hall; so is every perch once nothing else stands. */
+/** The hall first and every `hallEvery`th perch after; every perch once nothing else stands. */
 function nextPerch(w: World, f: Foe, ex: TerrorExtra): Building | null {
   const hall = hallOf(w);
-  if (hall && (ex.perches + 1) % 3 === 0) return hall;
+  if (hall && ex.perches % TERROR_RULES.hrimfang.hallEvery === 0) return hall;
   return dearest(w, f) ?? hall;
 }
 

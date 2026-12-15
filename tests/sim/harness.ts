@@ -1,5 +1,6 @@
 // Headless runs: the sim modules only, a bot on the controls, no DOM. Used by the
 // smoke test here and by balance and playthrough tests the integration ticket adds.
+import { SHIRES } from '../../src/content/shires';
 import type { GameEvents } from '../../src/engine/events';
 import { createHeadlessGame, type Game } from '../../src/game/game';
 import { startRun } from '../../src/game/rules';
@@ -97,6 +98,19 @@ export interface RunStats {
   renown: number;
   /** Foe and hero spawns refused by a full pool: should stay 0. */
   droppedSpawns: number;
+  /** Charter goals met at the end, and how many there are. */
+  goalsMet: number;
+  goals: number;
+  /** 0 none, 1 bronze, 2 silver, 3 gold: as the judgement would award it. */
+  torc: number;
+  cause: string | null;
+  buildingsLost: number;
+  heroesLost: number;
+  terrorSlain: boolean;
+  /** Reign time at which the terror arrived (-1: never). */
+  terrorAt: number;
+  /** A store went negative or NaN at some tick. */
+  badStores: boolean;
 }
 
 export interface SimRun {
@@ -155,6 +169,15 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
     buildings: 0,
     renown: 0,
     droppedSpawns: 0,
+    goalsMet: 0,
+    goals: 0,
+    torc: 0,
+    cause: null,
+    buildingsLost: 0,
+    heroesLost: 0,
+    terrorSlain: false,
+    terrorAt: -1,
+    badStores: false,
   };
   let hash = FNV_OFFSET;
   let over = false;
@@ -168,6 +191,15 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
   w.events.on('runOver', () => {
     over = true;
   });
+  w.events.on('buildingDestroyed', () => {
+    stats.buildingsLost++;
+  });
+  w.events.on('heroDied', (e) => {
+    if (e.kind !== 'fyrd') stats.heroesLost++;
+  });
+  w.events.on('terrorArrived', () => {
+    stats.terrorAt = w.run.time;
+  });
 
   startRun(w, opts.startT ?? 0);
   w.god = bot.god;
@@ -178,6 +210,8 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
     bot.decide(w);
     game.step(DT);
     ticks++;
+    const tn = w.town;
+    if (!(tn.food >= 0 && tn.wood >= 0 && tn.silver >= 0 && tn.folk >= 0)) stats.badStores = true;
     opts.onTick?.(w);
   }
   const t = w.town;
@@ -189,6 +223,14 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
   stats.buildings = w.buildings.length;
   stats.renown = w.run.score;
   stats.droppedSpawns = w.foes.droppedSpawns + w.heroes.droppedSpawns;
+  stats.goals = w.charterMet.length;
+  stats.goalsMet = w.charterMet.filter(Boolean).length;
+  stats.cause = w.run.cause;
+  stats.terrorSlain = w.terror.slain;
+  if (w.run.victory) {
+    const all = stats.goalsMet === stats.goals;
+    stats.torc = all ? (w.run.score >= SHIRES[w.run.shire].goldRenown ? 3 : 2) : 1;
+  }
   hash = fnv(
     hash,
     `${w.tick}|${w.run.time}|${t.food}|${t.wood}|${t.silver}|${t.folk}|${t.mood}|${w.buildings.length}`,

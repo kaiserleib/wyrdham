@@ -143,7 +143,11 @@ function arrive(w: World): boolean {
 
 function due(w: World): boolean {
   const cal = w.cal;
-  return cal.year >= CAL.years && cal.season === 3 && cal.day >= TERROR_RULES.day;
+  if (cal.year < CAL.years) return false;
+  return (
+    cal.season > TERROR_RULES.season ||
+    (cal.season === TERROR_RULES.season && cal.day >= TERROR_RULES.day)
+  );
 }
 
 const terrorsSystem: System = {
