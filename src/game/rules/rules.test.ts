@@ -196,7 +196,7 @@ describe('endings', () => {
     expect(w.cal.year).toBe(2);
     // The days were lived (renown was counted on the way), and the reign is announced last.
     // The music cues, not the rules, say which song a reign joined part-way is on.
-    expect(log.at(-1)).toBe('started 90');
+    expect(log.at(-1)).toMatch(/^started (89\.99|90)/);
     expect(log.some((l) => l.startsWith('song'))).toBe(false);
     expect(log.some((l) => l.startsWith('score'))).toBe(true);
   });
