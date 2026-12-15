@@ -4,3 +4,4 @@ import './land.sprites';
 import './buildings.sprites';
 import './walkers.sprites';
 import './lairs.sprites';
+import './ui.sprites';

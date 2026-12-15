@@ -1,7 +1,7 @@
 import '../../src/art';
 import type { Scene } from '../../src/engine/scene';
 import { CanvasRenderer } from '../../src/gfx/canvasRenderer';
-import { VOID } from '../../src/gfx/palette';
+import { INK, MEADOW } from '../../src/gfx/palette';
 import { ResultsOverlay } from '../../src/scenes/ResultsOverlay';
 import { SettingsOverlay } from '../../src/scenes/SettingsOverlay';
 import { TitleScene } from '../../src/scenes/TitleScene';
@@ -18,7 +18,7 @@ registerGallerySection('Menus', (root, g) => {
   ];
   const grid = el('div', { class: 'grid' });
   const views = screens.map(([name, scene]) => {
-    const c = pixelCanvas(240, 400, Math.min(g.zoom, 2), VOID.void);
+    const c = pixelCanvas(240, 400, Math.min(g.zoom, 2), INK);
     grid.append(el('div', { class: 'card' }, el('h3', { text: name }), c.canvas));
     return { scene, c, r: new CanvasRenderer(c.ctx) };
   });
@@ -26,7 +26,8 @@ registerGallerySection('Menus', (root, g) => {
   g.animate((dt) => {
     for (const v of views) {
       v.scene.update(Math.min(dt, 0.05));
-      v.c.ctx.fillStyle = VOID.indigo;
+      // Overlays dim whatever is under them: meadow stands in for the town.
+      v.c.ctx.fillStyle = MEADOW.base;
       v.c.ctx.fillRect(0, 0, 240, 400);
       v.scene.render(v.r, 1);
     }
