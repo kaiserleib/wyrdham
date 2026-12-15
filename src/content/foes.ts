@@ -169,9 +169,21 @@ export const TERROR_RULES = {
   day: 2,
   greyback: { pack: 6, folkEvery: 6 },
   barrowking: { summonEvery: 6 },
-  skarde: { boats: 3, perBoat: 4 },
+  /** `boatGap`: seconds between his boats. */
+  skarde: { boats: 3, perBoat: 4, boatGap: 4 },
   grumgrim: {},
-  hrimfang: { perchSeconds: 6, airSeconds: 5, breathPerSec: 12 },
+  /**
+   * `puffEvery`: seconds between breaths (each does `breathPerSec × puffEvery`).
+   * `entryPx`: how far above the map's top edge it first appears. `circlePx`: the ring it flies between perches.
+   */
+  hrimfang: {
+    perchSeconds: 6,
+    airSeconds: 5,
+    breathPerSec: 12,
+    puffEvery: 0.3,
+    entryPx: 40,
+    circlePx: 20,
+  },
 } as const;
 
 export interface LairDef {
