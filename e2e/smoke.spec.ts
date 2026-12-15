@@ -8,7 +8,7 @@ import {
   type WorldProbe,
 } from './helpers';
 
-// Title → PLAY → the reign's clock runs → pause and resume → the reign ends → results,
+// Title → PLAY → the shire map → Meadowham → the reign's clock runs → pause and resume → the reign ends → results,
 // all by touch. `?mute` keeps it silent, `?save=fresh` keeps it off the stored save,
 // `?seed=` makes every run the same game.
 // The town is still empty: the e2e ticket adds building, a petition and a doom.
@@ -25,6 +25,7 @@ test('title to play: the clock runs, pause and resume', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto(URL);
   await tapItem(page, 'TitleScene', 'play');
+  await tapItem(page, 'ShireScene', 'meadowham');
   await waitForScene(page, 'GameScene');
 
   const start = (await probe(page)) as WorldProbe;
@@ -54,7 +55,7 @@ test('title to play: the clock runs, pause and resume', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('?t= jumps into the reign; the last Yule shows results, and RETRY starts over', async ({
+test('?t= jumps into the reign; the last Yule shows the judgement, and RULE AGAIN starts over', async ({
   page,
 }) => {
   const errors = collectErrors(page);

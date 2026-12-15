@@ -2,14 +2,12 @@ import { drawText, getFont, measure } from '../gfx/font';
 import { GOLDLEAF, INK, MADDER, PINK, VELLUM, WHITE, WOAD, type ColorRamp } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
 import { getCompiled } from '../gfx/spriteCache';
-import { button, GOLD_TEXT, INK_FAINT, INK_TEXT, panel, text } from './kit';
+import { button, GOLD_TEXT, INK_FAINT, INK_SOFT, INK_TEXT, panel, text } from './kit';
 import type { MenuItem } from './menu';
 
-// Text on vellum. The scaffold scenes draw these through `r.text` with its default
-// black drop shadow, which smears a lighter colour, so DIM is full ink until the menus
-// ticket draws with `kit.text` (no shadow) and can use `kit.INK_SOFT`.
+// Text on vellum: draw it with `kit.text` (no shadow), or a soft colour smears.
 export const TEXT = INK_TEXT;
-export const DIM = INK_TEXT;
+export const DIM = INK_SOFT;
 export const GOLD = GOLD_TEXT;
 export const ITEM = INK_TEXT;
 

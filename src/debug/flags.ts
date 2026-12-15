@@ -1,3 +1,5 @@
+import { SHIRE_IDS, type ShireId } from '../sim/types';
+
 export type DebugSaveId = 'fresh' | 'all';
 
 export interface DebugFlags {
@@ -15,6 +17,8 @@ export interface DebugFlags {
    * ad capture depend on it. A game with levels adds `?level=` beside it.
    */
   readonly t: number | null;
+  /** The shire a reign starts in when the scene is not told one (`?shire=saltmere`). */
+  readonly shire: ShireId | null;
   /** Force the logical buffer height (400..520), for HUD screenshots. */
   readonly h: number | null;
   /** Boot with a crafted in-memory save; the stored one is untouched. */
@@ -34,6 +38,7 @@ export function parseFlags(search: string, dev: boolean): DebugFlags {
   const q = new URLSearchParams(search);
   const seed = q.get('seed');
   const save = q.get('save');
+  const shire = SHIRE_IDS.find((id) => id === q.get('shire'));
   return Object.freeze({
     debug: dev && q.has('debug'),
     perf: dev && (q.has('perf') || q.has('debug')),
@@ -41,6 +46,7 @@ export function parseFlags(search: string, dev: boolean): DebugFlags {
     sandbox: dev && q.has('sandbox'),
     seed: seed ? seed : null,
     t: dev ? num(q.get('t')) : null,
+    shire: dev && shire ? shire : null,
     h: dev ? num(q.get('h')) : null,
     save: dev && (save === 'fresh' || save === 'all') ? save : null,
     mute: dev && q.has('mute'),

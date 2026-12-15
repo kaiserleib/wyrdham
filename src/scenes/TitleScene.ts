@@ -1,28 +1,27 @@
 import { playSong } from '../audio';
-import { VOID } from '../gfx/palette';
+import { VELLUM } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { bestRenown, getSave } from '../meta';
-import {
-  DIM,
-  drawButton,
-  drawLogo,
-  formatScore,
-  GAME_VERSION,
-  GOLD,
-  MenuScene,
-  sfx,
-  type MenuItem,
-} from '../ui';
+import { bestRenown, getSave, torcPoints, type SaveData } from '../meta';
+import { drawLogo, formatScore, GAME_VERSION, kit, MenuScene, sfx, type MenuItem } from '../ui';
+import { BTN_H, MARGIN, pageTop, plainButton } from './common';
 import { flow } from './flow';
 
 const LABELS: Readonly<Record<string, string>> = {
   play: 'PLAY',
+  heirlooms: 'HEIRLOOMS',
+  records: 'RECORDS',
   settings: 'SETTINGS',
 };
+const STEP = BTN_H + 6;
 
 export class TitleScene extends MenuScene {
-  private logoY = 0;
+  private top = 0;
   private leaving = false;
+
+  /** `save` pins the screen to a crafted save (the gallery); the game reads the live one. */
+  constructor(private readonly save?: Readonly<SaveData>) {
+    super();
+  }
 
   override enter(): void {
     // Before the first gesture this is remembered and starts on unlock.
@@ -30,11 +29,12 @@ export class TitleScene extends MenuScene {
   }
 
   protected layout(w: number, h: number): void {
-    this.logoY = Math.round(h * 0.16);
-    const y0 = Math.round(h * 0.56);
-    const bw = 132;
+    this.top = pageTop(h);
+    const y0 = this.top + 150;
     this.menu.setItems(
-      Object.keys(LABELS).map((id, i) => this.button(id, (w - bw) / 2, y0 + i * 32, bw, 24)),
+      Object.keys(LABELS).map((id, i) =>
+        this.button(id, MARGIN * 2, y0 + i * STEP, w - MARGIN * 4, BTN_H),
+      ),
     );
   }
 
@@ -46,27 +46,29 @@ export class TitleScene extends MenuScene {
       return;
     }
     this.leaving = true;
-    this.later(() => flow.launch());
+    if (it.id === 'heirlooms') this.later(() => flow.heirlooms());
+    else if (it.id === 'records') this.later(() => flow.records());
+    else this.later(() => flow.shires());
   }
 
   protected draw(r: Renderer): void {
     // The logo drops in over the first half second.
     const drop = Math.max(0, 1 - this.t / 0.5);
-    drawLogo(r, r.width / 2, this.logoY - Math.round(drop * drop * 70));
+    drawLogo(r, r.width / 2, this.top + 22 - Math.round(drop * drop * 70));
     for (const it of this.menu.items) {
-      drawButton(r, it, LABELS[it.id] ?? it.id, {
-        focused: this.focused(it.id),
-        pressed: this.pressed(it.id),
-        t: this.t,
-      });
+      plainButton(r, it, LABELS[it.id] ?? it.id, this.focused(it.id), this.pressed(it.id));
     }
-    const best = bestRenown(getSave());
+    const save = this.save ?? getSave();
+    const best = bestRenown(save);
     const last = this.menu.items[this.menu.items.length - 1];
     if (best > 0 && last) {
-      const y = last.y + last.h + 16;
-      r.text('BEST', r.width / 2 - 4, y, { align: 'right', color: DIM });
-      r.text(formatScore(best), r.width / 2 + 4, y, { color: GOLD });
+      const y = last.y + last.h + 14;
+      const cx = r.width / 2;
+      kit.iconText(r, 'icon_torc_3', `${torcPoints(save)}`, cx - 76, y - 1, kit.GOLD_TEXT);
+      kit.text(r, 'BEST RENOWN', cx + 30, y, kit.INK_SOFT, 'right');
+      kit.text(r, formatScore(best), cx + 36, y, kit.GOLD_TEXT);
     }
-    r.text(`v${GAME_VERSION}`, 4, r.height - 9, { font: 'small', color: VOID.haze });
+    // On the ink strip under the page, so a light colour and no shadow.
+    kit.text(r, `v${GAME_VERSION}`, 4, r.height - 9, VELLUM.edge, 'left', 'small');
   }
 }
