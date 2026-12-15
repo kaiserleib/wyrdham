@@ -17,6 +17,18 @@ const SPRITE_PREFIXES = ['icon', 'ui', 'fx', 'bld', 'tile', 'folk', 'hero', 'foe
 const UNDRAWN_PREFIXES: string[] = [];
 // Sfx ids emitted before their presets existed. Empty now that the audio ticket has merged.
 const UNMADE_SFX: string[] = [];
+// Events nothing emits / nothing listens to, on purpose. Keep both short and say why.
+const NO_EMITTER: string[] = [];
+const NO_LISTENER: string[] = [
+  // Renown is read from `run.score` when a sheet draws it.
+  'scoreChanged',
+  // Folk, heroes, the moot and the rules emit the chronicle line and the sound beside these; the
+  // events themselves are for the harness log, tests and tools.
+  'almsArrived',
+  'bountyPaid',
+  'promiseJudged',
+  'reignEnded',
+];
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -39,10 +51,20 @@ describe('id audit', () => {
   const body = events.slice(events.indexOf('export interface GameEvents'));
   const keys = matches(/^ {2}([a-zA-Z]+): /gm, body.slice(0, body.indexOf('\n}\n')));
 
-  // Features land in waves, so most events have no emitter or no listener yet. The
-  // integration ticket restores this check (every key emitted and heard, with the
-  // deliberate exceptions listed by name).
-  it.todo('every event in GameEvents has an emitter and a listener');
+  it('every event in GameEvents has an emitter and a listener', () => {
+    const emitted = new Set(matches(/\bemit\(\s*'([a-zA-Z]+)'/g));
+    const heard = new Set([
+      ...matches(/\bon\(\s*'([a-zA-Z]+)'/g),
+      // Tables of handlers (`fx`, the chronicle): `seasonChanged: (e) => ...`, `on<'hit'>`.
+      ...matches(/\b([a-zA-Z]+): \(?e?\)? ?=>/g),
+      ...matches(/GameEvents\['([a-zA-Z]+)'\]/g),
+    ]);
+    expect(keys.filter((k) => !emitted.has(k) && !NO_EMITTER.includes(k))).toEqual([]);
+    expect(keys.filter((k) => !heard.has(k) && !NO_LISTENER.includes(k))).toEqual([]);
+    // The allowlists stay honest: nothing on them that has since been wired.
+    expect(NO_EMITTER.filter((k) => emitted.has(k))).toEqual([]);
+    expect(NO_LISTENER.filter((k) => heard.has(k))).toEqual([]);
+  });
 
   it('the sim harness logs every event', () => {
     expect([...EVENT_TYPES].sort()).toEqual([...keys].sort());
@@ -61,10 +83,14 @@ describe('id audit', () => {
     expect([...used].filter((id) => !known.has(id))).toEqual([]);
   });
 
-  // The presets landed with the audio ticket (T07); their emitters arrive with each
-  // feature ticket. The integration ticket (T20) restores this half:
-  //   expect(SFX_IDS.filter((id) => !used.has(id))).toEqual([]);
-  it.todo('every sfx preset is used somewhere in src');
+  it('every sfx preset is used somewhere in src', () => {
+    // Any quoted preset id outside the presets file counts: ids also travel through tables
+    // (`SFX.done`), ternaries and helper calls.
+    const elsewhere = FILES.filter((f) => !f.path.endsWith(join('audio', 'presets.ts')))
+      .map((f) => f.text)
+      .join('\n');
+    expect(SFX_IDS.filter((id) => !elsewhere.includes(`'${id}'`))).toEqual([]);
+  });
 
   it('every song requested exists', () => {
     const asked = new Set([

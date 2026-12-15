@@ -480,6 +480,8 @@ export const playUi = {
 export const playuiModule: GameModule = {
   name: 'playui',
   init(w) {
+    // Silver leaving the hoard for a bounty blinks, so the eye sees where it went.
+    w.events.on('bountyPosted', () => playUi.flash(w, 'silver'));
     w.events.on('commandRejected', (e) => {
       if (e.reason !== 'cost') return;
       const f = stateOf(w).flash;

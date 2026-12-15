@@ -1,4 +1,4 @@
-// The five terrors: each shire's named foe, arriving in the last winter.
+// The five terrors: each shire's named foe, arriving in the last autumn.
 // Rules: docs/design.md → "Terrors". The foes system skips terror kinds; this one drives
 // them, and leaves their followings (wolves, wights, sea-wolves) to the foes system.
 import { CAL } from '../../content/economy';

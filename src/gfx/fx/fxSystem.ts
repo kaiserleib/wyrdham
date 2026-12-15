@@ -440,6 +440,7 @@ export class Fx {
     this.embers(16, x, y, wide);
     this.puffs(8, x, y - 2, RAMP.smoke, 5, 34, 1.1);
     this.w?.events.emit('shake', SHAKE_DESTROYED);
+    this.w?.events.emit('haptic', { kind: 'medium' });
     this.w?.events.emit('hitstop', HITSTOP_DESTROYED);
     this.sfx('burn');
   };
@@ -451,6 +452,7 @@ export class Fx {
     if (!terror) return;
     this.burst(30, e.x, e.y - 8, RAMP.gold);
     this.w?.events.emit('shake', SHAKE_TERROR);
+    this.w?.events.emit('haptic', { kind: 'heavy' });
     this.w?.events.emit('hitstop', HITSTOP_TERROR);
   };
 
