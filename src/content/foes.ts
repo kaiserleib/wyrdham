@@ -139,12 +139,16 @@ export const FOE_RULES = {
     hauntedFor: 20,
     /** Won't enter plots this close to a staffed minster. */
     wardRange: 3,
+    /** With no house to reach it fades after this long. */
+    fadeSeconds: 10,
   },
   raider: {
     /** Silver taken from the hoard when a raider wrecks a building or reaches the hall or a market. */
     loot: 15,
     /** The party leaves after this long ashore, or once half of it is dead. */
     ashoreSeconds: 25,
+    /** Seconds at the hall or a market before it takes its loot without wrecking it. */
+    lootSeconds: 6,
   },
   ettin: {
     /** Leaves after wrecking this many buildings. */
@@ -152,6 +156,11 @@ export const FOE_RULES = {
   },
   /** A foe turns on a hero that comes within this many px. */
   aggroPx: 14,
+  /** It lands blows within this many px, and gives up on a hero further off than `leashPx` who has let it be. */
+  meleePx: 12,
+  leashPx: 48,
+  /** Speed multiplier on the way home. */
+  fleeMul: 1.3,
 } as const;
 
 /** The terrors' extras. Rules: design.md → "Terrors". */
