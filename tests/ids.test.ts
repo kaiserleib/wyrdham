@@ -15,6 +15,9 @@ const SPRITE_PREFIXES = ['icon', 'ui', 'fx', 'bld', 'tile', 'folk', 'hero', 'foe
 // Prefixes whose sprites the content tables already name but the art tickets have not
 // drawn yet. The art ticket that draws a family removes its prefix from this list.
 const UNDRAWN_PREFIXES = ['bld', 'tile', 'folk', 'hero', 'foe', 'lair'];
+// Sfx ids from docs/design.md → Audio that the sim already emits but whose presets the
+// audio ticket has not made yet. The audio ticket deletes this list.
+const UNMADE_SFX = ['coins', 'folk_arrive', 'folk_leave', 'house_up', 'house_down'];
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -55,7 +58,7 @@ describe('id audit', () => {
       ...matches(/\bsfx\('([a-z_]+)'\)/g),
       ...matches(/\bplaySfx\('([a-z_]+)'/g),
     ]);
-    const known = new Set<string>(SFX_IDS);
+    const known = new Set<string>([...SFX_IDS, ...UNMADE_SFX]);
     expect([...used].filter((id) => !known.has(id))).toEqual([]);
     expect(SFX_IDS.filter((id) => !used.has(id))).toEqual([]);
   });
