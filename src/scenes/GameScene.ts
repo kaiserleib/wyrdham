@@ -4,7 +4,7 @@ import type { Scene, ScenePointer } from '../engine/scene';
 import { createGame, type Game } from '../game/game';
 import { playUi } from '../game/playui';
 import { reignRecords } from '../game/heroes';
-import { startRun, summary, type ReignSummary } from '../game/rules';
+import { fastForward, startRun, summary, type ReignSummary } from '../game/rules';
 import type { Renderer } from '../gfx/renderer';
 import type { UiEvent } from '../input';
 import {
@@ -28,6 +28,9 @@ export interface GameSceneData {
   /** Start this many seconds into the run ("jump to moment", `?t=`). */
   startT?: number;
 }
+
+/** The seed of a `?t=` jump with no `?seed=`: the Dev moments in docs/design.md are tuned to it. */
+export const MOMENT_SEED = 'moment';
 
 /** Seconds between the run ending and the results overlay. */
 export const OVER_DELAY = 1.0;
@@ -68,7 +71,8 @@ export class GameScene implements Scene {
     const d = (data ?? {}) as GameSceneData;
     // Resolved here, so RESTART replays exactly this reign.
     this.data = {
-      seed: d.seed ?? flags.seed ?? freshSeed(),
+      // A jump to a moment is the same moment every time unless a seed says otherwise.
+      seed: d.seed ?? flags.seed ?? (d.startT ? MOMENT_SEED : freshSeed()),
       shire: d.shire ?? flags.shire ?? undefined,
       startT: d.startT,
     };
@@ -80,6 +84,8 @@ export class GameScene implements Scene {
     });
     const w = this.game.world;
     GameScene.current = this;
+    // The skipped seconds are played before the audio listens, or it would hear them all at once.
+    fastForward(w, this.data.startT ?? 0);
     this.detachAudio = attachAudio(w.events);
     this.pauseWanted = false;
     this.result = null;

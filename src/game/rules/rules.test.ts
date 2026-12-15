@@ -181,11 +181,24 @@ describe('daily recount', () => {
 });
 
 describe('endings', () => {
-  it('startRun announces the reign, asks for the song and can skip ahead', () => {
+  it('startRun announces the reign and asks for the song', () => {
+    const { w, log } = setup();
+    startRun(w);
+    expect(w.run.time).toBe(0);
+    expect(log).toEqual(['started 0', 'song hearth']);
+  });
+
+  it('startRun can skip ahead by playing the game it belongs to up to that second', () => {
     const { w, log } = setup();
     startRun(w, 90);
-    expect(w.run.time).toBe(90);
-    expect(log).toEqual(['started 90', 'song hearth']);
+    // Sixtieths don't add up to whole seconds: it stops on the first tick at or past the mark.
+    expect(w.run.time).toBeCloseTo(90, 1);
+    expect(w.cal.year).toBe(2);
+    // The days were lived (renown was counted on the way), and the reign is announced last.
+    // The music cues, not the rules, say which song a reign joined part-way is on.
+    expect(log.at(-1)).toBe('started 90');
+    expect(log.some((l) => l.startsWith('song'))).toBe(false);
+    expect(log.some((l) => l.startsWith('score'))).toBe(true);
   });
 
   it('the reign ends in victory at the last Yule, once, after a last count', () => {

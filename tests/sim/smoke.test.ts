@@ -10,12 +10,12 @@ import { createSimWorld, EVENT_TYPES, runSim } from './harness';
 // adds the long ones.
 describe('headless runs', () => {
   it('starts a world the way GameScene does', () => {
-    const w = createSimWorld('smoke', { startT: 30 });
-    expect(w.run.time).toBe(30);
-    expect(w.run.shire).toBe('meadowham');
-    expect(w.town.folk).toBe(SHIRES.meadowham.start.folk);
-    expect(w.buildings.map((b) => b.kind)).toEqual(['hall']);
-    expect(w.phase).toBe('play');
+    const fresh = createSimWorld('smoke');
+    expect(fresh.run.time).toBe(0);
+    expect(fresh.run.shire).toBe('meadowham');
+    expect(fresh.town.folk).toBe(SHIRES.meadowham.start.folk);
+    expect(fresh.buildings.map((b) => b.kind)).toEqual(['hall']);
+    expect(fresh.phase).toBe('play');
     expect(createSimWorld('smoke', { shire: 'saltmere' }).run.shire).toBe('saltmere');
   });
 

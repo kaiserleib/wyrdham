@@ -676,7 +676,9 @@ describe('fighting heroes', () => {
 describe('the whole game', () => {
   function reign(shire: ShireId, seed: string, startT: number) {
     const game = createHeadlessGame({ seed, shire });
-    startRun(game.world, startT);
+    // The clock alone: a skip through `startRun` would have a bot build a town on the way.
+    game.world.run.time = startT;
+    startRun(game.world);
     return game;
   }
 
