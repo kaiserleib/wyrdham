@@ -8,7 +8,16 @@ import { FOES } from '../../content/foes';
 import { PETITIONS } from '../../content/moot';
 import { SHIRES } from '../../content/shires';
 import { createRng, type Rng } from '../../engine/rng';
-import { countNear, inMap, plotDist, tileCx, tileCy, tileIndex, tileTx, tileTy } from '../../sim/grid';
+import {
+  countNear,
+  inMap,
+  plotDist,
+  tileCx,
+  tileCy,
+  tileIndex,
+  tileTx,
+  tileTy,
+} from '../../sim/grid';
 import { canBuild, canDoom, countHeroes, doomSilver, heroPrice, rangeOf } from '../../sim/queries';
 import {
   MAP_COLS,
@@ -268,6 +277,9 @@ function score(w: World, kind: BuildingKind, tx: number, ty: number): number {
       const cover = d <= 2 ? 3 : 0;
       return cover - Math.abs(trouble - 3) * 0.8 - waste - near(w, 'tower', tx, ty, 2) * 2;
     }
+    case 'runestone':
+      // Out of the way of whatever comes down from the lair.
+      return 0.6 * Math.min(trouble, 6) - 0.2 * d - waste;
     default:
       return -0.5 * d - waste - shy;
   }
@@ -299,9 +311,7 @@ function pick(w: World, skill: BotSkill, rng: Rng, kind: BuildingKind): number {
   let best = -1;
   let bestScore = -Infinity;
   for (let n = 0; n < looks; n++) {
-    const i = (
-      skill.place === 'few' ? spots[rng.int(0, spots.length - 1)] : spots[n]
-    ) as number;
+    const i = (skill.place === 'few' ? spots[rng.int(0, spots.length - 1)] : spots[n]) as number;
     // No two players pick quite the same plot.
     const s = score(w, kind, tileTx(i), tileTy(i)) + rng.next() * 0.8;
     if (s > bestScore) {
@@ -376,14 +386,15 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     let keep = 0;
     const goal = charterNeed(w, 'silver');
     if (goal !== undefined) {
-      // Save toward it over the last two years; spend freely before.
-      const from = SEASON_SECONDS * 4 * (CAL.years - 2);
-      const span = SEASON_SECONDS * 4 * 2 - SEASON_SECONDS;
+      // Save toward it through the last year; spend freely before.
+      const from = SEASON_SECONDS * 4 * (CAL.years - 1) - SEASON_SECONDS;
+      const span = SEASON_SECONDS * 4;
       keep = goal * Math.max(0, Math.min(1, (w.run.time - from) / span));
     }
     for (let i = 0; i < w.moot.promises.length; i++) {
       const p = w.moot.promises[i];
-      if (p && p.need.silver !== undefined && p.seasonsLeft <= 2) keep = Math.max(keep, p.need.silver);
+      if (p && p.need.silver !== undefined && p.seasonsLeft <= 2)
+        keep = Math.max(keep, p.need.silver);
     }
     return keep;
   }
@@ -409,7 +420,8 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
       let atHall = false;
       for (let i = 0; i < w.foes.count && !atHall; i++) {
         const f = w.foes.items[i] as Foe;
-        if (!f.active || (f.kind !== 'raider' && f.kind !== 'ettin' && !FOES[f.kind].terror)) continue;
+        if (!f.active || (f.kind !== 'raider' && f.kind !== 'ettin' && !FOES[f.kind].terror))
+          continue;
         if (f.state === 'air') continue;
         const dx = f.x - hx;
         const dy = f.y - hy;
@@ -469,7 +481,9 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     if (town.heroes === 0) return false;
     const t = w.town;
     const price = heroPrice(w, town.minHeroLevel);
-    const spare = t.silver - silverKept(w);
+    // A lair the charter asks for is paid for out of the savings too.
+    const charterLair = skill.plans && (charterNeed(w, 'lairsCleared') ?? 0) > w.lairsCleared;
+    const spare = t.silver - (charterLair ? 0 : silverKept(w));
     if (spare < 20) return false;
     // The terror first, so the heroes go out to meet it.
     if (skill.tricks && w.terror.arrived && !w.terror.slain && w.terror.foeId !== 0) {
@@ -485,9 +499,9 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     }
     if (!skill.clearsLairs || town.dangers > 0) return false;
     // Silver that could be a market is better spent on one: it pays every season after.
-    if (town.n.market < 1 && offers(w, 'market') && w.run.time < 200) return false;
+    if (town.n.market < 1 && offers(w, 'market') && w.run.time < 120) return false;
     // A typical player gets to it once the town has silver to spare.
-    if (!skill.tricks && spare < 60 && charterNeed(w, 'lairsCleared') === undefined) return false;
+    if (!skill.tricks && spare < 60 && !charterLair) return false;
     // One lair at a time: the nearest to the hall.
     let lair: Lair | null = null;
     let lairD = 99;
@@ -534,91 +548,93 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     const t = w.town;
     const n = town.n;
     const time = w.run.time;
-    const spareHands = t.folk - town.jobs;
+    const hands = t.folk - town.jobs >= 1;
+    const careful = skill.place !== 'first';
+    const dry = dryHouses(w);
+    const named = charterNeed(w, 'building');
+    const longhouses = charterNeed(w, 'houses')?.level === 3;
+    const heroGoal = charterNeed(w, 'heroes') ?? 0;
     wants.length = 0;
 
-    // What was sworn, and what the charter names, come first for a planner.
+    // What was sworn at the moot comes first for a planner.
     if (skill.plans) {
       for (let i = 0; i < w.moot.promises.length; i++) {
         const need = w.moot.promises[i]?.need;
-        if (need?.building && n[need.building.kind] < need.building.count) want(need.building.kind, w);
+        if (need?.building && n[need.building.kind] < need.building.count) {
+          want(need.building.kind, w);
+        }
         if (need?.heroes !== undefined && n.hide + n.lodge < need.heroes) want('hide', w);
       }
     }
 
-    if (skill.forgetsWood ? t.wood < 15 && n.woodcutter < 2 : n.woodcutter < 1) want('woodcutter', w);
-
+    // --- The living: wood, food, and what makes them go further ---
+    if (skill.forgetsWood ? t.wood < 15 && n.woodcutter < 2 : n.woodcutter < 1) {
+      want('woodcutter', w);
+    }
     // Food for every bed, through the winter, with something over for the wolves.
     const mouths = Math.max(t.folk, town.beds) + 2;
-    const hungry = town.foodYear < mouths * EAT_YEAR * 1.3;
-    if (hungry || t.food < t.folk) {
+    const short = town.foodYear < mouths * EAT_YEAR * 1.3 && t.food < mouths * 4 + 20;
+    if (short || t.food < t.folk) {
       const kind = foodKind(w);
       if (t.folk - foodJobs() >= BUILDINGS[kind].workers) want(kind, w);
     }
-
-    // Wood is what everything else is made of.
     if (!skill.forgetsWood) {
       if (n.woodcutter < 2 && town.houses >= 1) want('woodcutter', w);
       if (n.woodcutter < 3 && town.houses >= 5) want('woodcutter', w);
     }
-
     // A well turns two beds into four: worth more than another cot once a few stand dry.
-    const dry = dryHouses(w);
-    const careful = skill.place !== 'first';
     if (dry >= (careful ? 3 : 5)) want('well', w);
-
-    const longhouses = charterNeed(w, 'houses');
-    const minsterGoal = charterNeed(w, 'building');
-    const heroGoal = charterNeed(w, 'heroes') ?? 0;
     // A market pays for itself: every house beside it tithes double.
-    if (careful && town.houses >= 4 && n.market < 1 && spareHands >= 1) want('market', w);
+    if (careful && town.houses >= 4 && n.market < 1 && hands) want('market', w);
 
-    // Defence, before the trouble the shire is known for.
+    // --- A first defence, before the trouble the shire is known for ---
     if (time >= skill.defenceFrom) {
-      if (hasThreat(w, 'raider') && n.tower < 1 && spareHands >= 1) want('tower', w);
+      if (hasThreat(w, 'raider') && n.tower < 1 && hands) want('tower', w);
       if (n.hide < 1) want('hide', w);
     }
+
+    // With the terror a year off, the wall comes before the comforts.
+    // (unless the charter is about the comforts: then they are the point of the reign).
+    const sworn = skill.plans && (named?.kind === 'minster' || longhouses);
+    const late = time >= 195 && !sworn;
+    // A rune stone takes no wood, so it never waits behind a wall the woodcutters are still paying for.
+    if (skill.plans && named?.kind === 'runestone' && n.runestone < named.count && time >= 230) {
+      want('runestone', w);
+    }
+    if (late) lateDefence(w, time, hands);
     if (careful) {
-      if (town.houses >= 5 && n.alehouse < 1 && spareHands >= 1) want('alehouse', w);
-      const sworn = skill.plans && (minsterGoal?.kind === 'minster' || longhouses?.level === 3);
-      if (n.minster < 1 && spareHands >= 1 && (town.houses >= 7 || (sworn && time >= 90))) {
+      if (town.houses >= 5 && n.alehouse < 1 && hands) want('alehouse', w);
+      if (n.minster < 1 && hands && (town.houses >= 7 || (sworn && time >= 90))) {
         want('minster', w);
       }
     }
-    if (time >= skill.defenceFrom + 50) {
-      if (n.lodge < 1) want('lodge', w);
-      else if (!offers(w, 'lodge') && n.hide < 2 && time >= 180) want('hide', w);
+    // What the charter names outright. A rune stone is the dearest thing in the burh, and
+    // that is what an ettin looks for: it waits until the last ettin has been.
+    if (skill.plans && named && n[named.kind] < named.count) {
+      const from = named.kind === 'runestone' && hasThreat(w, 'ettin') ? 230 : 100;
+      if (time >= from && (time >= 210 || (town.houses >= 6 && n.market >= 1))) {
+        want(named.kind, w);
+      }
     }
+    if (!late) lateDefence(w, time, hands);
+    moreDefence(w, time, hands);
     if (skill.plans && n.hide + n.lodge < heroGoal && time >= 100) {
       want(n.lodge < 1 ? 'lodge' : 'hide', w);
-    }
-    if (skill.plans && minsterGoal && n[minsterGoal.kind] < minsterGoal.count && time >= 120) {
-      want(minsterGoal.kind, w);
     }
 
     // Beds ahead of folk.
     if (town.beds - t.folk < 2 && !t.hungry) want('cot', w);
 
     if (!careful) {
-      if (town.houses >= 5 && n.alehouse < 1 && spareHands >= 1) want('alehouse', w);
-      if (town.houses >= 6 && n.market < 1 && spareHands >= 1) want('market', w);
-      if (n.minster < 1 && spareHands >= 1 && town.houses >= 7) want('minster', w);
-    }
-
-    // The last two years: get ready for what comes at the end.
-    if (time >= skill.defenceFrom + 110) {
-      if (n.tower < (hasThreat(w, 'raider') ? 2 : 1) && spareHands >= 1) want('tower', w);
-      if (n.smithy < 1 && spareHands >= 1 && town.heroes + n.tower > 0) want('smithy', w);
-      if (skill.plans && n.hide + n.lodge < 3 && time >= 200) {
-        want(n.hide <= n.lodge ? 'hide' : 'lodge', w);
-      }
-      if (skill.plans && n.tower < 3 && time >= 220 && spareHands >= 1) want('tower', w);
+      if (town.houses >= 5 && n.alehouse < 1 && hands) want('alehouse', w);
+      if (town.houses >= 6 && n.market < 1 && hands) want('market', w);
+      if (n.minster < 1 && hands && town.houses >= 7) want('minster', w);
     }
     // More of what the houses lack, as the street grows.
-    if (n.alehouse >= 1 && n.alehouse < 3 && spareHands >= 1 && unservedAnywhere(w, 'alehouse') >= 4) {
+    if (n.alehouse >= 1 && n.alehouse < 3 && hands && unservedAnywhere(w, 'alehouse') >= 4) {
       want('alehouse', w);
     }
-    if (n.market >= 1 && n.market < 3 && spareHands >= 1 && unservedAnywhere(w, 'market') >= 4) {
+    if (n.market >= 1 && n.market < 3 && hands && unservedAnywhere(w, 'market') >= 4) {
       want('market', w);
     }
     if (dry >= 1 && town.houses >= 3 && careful) want('well', w);
@@ -626,6 +642,28 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     if (charterNeed(w, 'silver') === undefined && t.silver >= 160 && n.runestone < 2) {
       want('runestone', w);
     }
+  }
+
+  /** Two heroes, a tower or two and a smithy: what the last winter asks for. */
+  function lateDefence(w: World, time: number, hands: boolean): void {
+    const n = town.n;
+    if (time < skill.defenceFrom + 50) return;
+    if (offers(w, 'lodge')) {
+      if (n.lodge < 1) want('lodge', w);
+    } else if (n.hide < 2 && time >= 150) want('hide', w);
+    if (time < skill.defenceFrom + 110) return;
+    if (n.tower < 2 && hands) want('tower', w);
+    if (n.smithy < 1 && hands && town.heroes + n.tower > 0) want('smithy', w);
+  }
+
+  /** More of the same, for a planner with silver left once the charter is seen to. */
+  function moreDefence(w: World, time: number, hands: boolean): void {
+    const n = town.n;
+    if (!skill.plans || time < skill.defenceFrom + 110) return;
+    if (n.hide + n.lodge < 3 && time >= 200) {
+      want(n.hide <= n.lodge || !offers(w, 'lodge') ? 'hide' : 'lodge', w);
+    }
+    if (n.tower < 3 && time >= 220 && hands) want('tower', w);
   }
 
   function foodJobs(): number {
@@ -656,7 +694,10 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
       const def = BUILDINGS[kind];
       const basic = kind === 'farm' || kind === 'fisher' || kind === 'cot' || kind === 'woodcutter';
       const wood = t.wood - woodHeld - (basic ? 0 : savedWood);
-      const silver = t.silver - (def.silver === 0 ? 0 : silverHeld + savedSilver);
+      // Nor is the hoard saved while the burh can't defend it.
+      const guard = kind === 'hide' || kind === 'lodge' || kind === 'tower';
+      const bare = guard && (town.n.hide + town.n.lodge < 2 || town.n.tower < 1);
+      const silver = t.silver - (def.silver === 0 ? 0 : silverHeld + (bare ? 0 : savedSilver));
       if (wood >= def.wood && silver >= def.silver) {
         const at = pick(w, skill, rng, kind);
         if (at >= 0) {
@@ -696,4 +737,3 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     },
   };
 }
-

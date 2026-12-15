@@ -21,14 +21,33 @@ it.skipIf(!process.env.TRACE)('traces one reign', { timeout: 600000 }, () => {
         n[k] = (n[k] ?? 0) + 1;
       }
       const t = w.town;
-      const heroes = w.heroes.items.filter((h) => h.active).map((h) => `${h.kind[0]}${h.level}:${Math.round(h.hp)}`);
-      const foes = w.foes.items.filter((f) => f.active).map((f) => f.kind.slice(0, 3)).join(',');
+      const heroes = w.heroes.items
+        .filter((h) => h.active)
+        .map((h) => `${h.kind[0]}${h.level}:${Math.round(h.hp)}`);
+      const foes = w.foes.items
+        .filter((f) => f.active)
+        .map((f) => f.kind.slice(0, 3))
+        .join(',');
       lines.push(
-        `t${Math.round(w.run.time)} y${w.cal.year}s${w.cal.season} folk ${t.folk}/${t.beds} food ${Math.round(t.food)} wood ${Math.round(t.wood)} silver ${Math.round(t.silver)} mood ${Math.round(t.mood)}→${Math.round(t.moodTarget)} jobs ${t.working}/${t.jobs} hall ${Math.round(w.buildings[0]?.hp ?? 0)} | ${Object.entries(n).map(([k, v]) => `${k}×${v}`).join(' ')} | ${heroes.join(' ')} | ${foes} | lairs ${w.lairsCleared}`,
+        `t${Math.round(w.run.time)} y${w.cal.year}s${w.cal.season} folk ${t.folk}/${t.beds} food ${Math.round(t.food)} wood ${Math.round(t.wood)} silver ${Math.round(t.silver)} mood ${Math.round(t.mood)}→${Math.round(t.moodTarget)} jobs ${t.working}/${t.jobs} hall ${Math.round(w.buildings[0]?.hp ?? 0)} | ${Object.entries(
+          n,
+        )
+          .map(([k, v]) => `${k}×${v}`)
+          .join(' ')} | ${heroes.join(' ')} | ${foes} | lairs ${w.lairsCleared}`,
       );
     },
   });
   const ev = process.env.EVENTS?.split(',') ?? [];
-  const evs = run.events.filter((e) => ev.includes(e.type)).map((e) => `  ${(e.tick / 60).toFixed(0)} ${e.type} ${e.data}`);
-  console.log('\n' + lines.join('\n') + '\n' + evs.join('\n') + '\n' + JSON.stringify(run.result) + JSON.stringify(run.stats));
+  const evs = run.events
+    .filter((e) => ev.includes(e.type))
+    .map((e) => `  ${(e.tick / 60).toFixed(0)} ${e.type} ${e.data}`);
+  console.log(
+    '\n' +
+      lines.join('\n') +
+      '\n' +
+      evs.join('\n') +
+      '\n' +
+      JSON.stringify(run.result) +
+      JSON.stringify(run.stats),
+  );
 });

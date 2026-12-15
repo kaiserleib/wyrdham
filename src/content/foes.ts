@@ -55,7 +55,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   ettin: {
     name: 'Ettin',
     sprite: 'foe_ettin',
-    hp: 120,
+    hp: 100,
     dmg: 15,
     attackEvery: 1.5,
     speed: 12,
@@ -66,7 +66,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   greyback: {
     name: 'Greyback',
     sprite: 'foe_greyback',
-    hp: 320,
+    hp: 450,
     dmg: 10,
     attackEvery: 0.8,
     speed: 30,
@@ -79,7 +79,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
     name: 'The Barrow-King',
     sprite: 'foe_barrowking',
     hp: 300,
-    dmg: 14,
+    dmg: 18,
     attackEvery: 1.2,
     speed: 20,
     r: 8,
@@ -91,7 +91,7 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
     name: 'Skarde Redsail',
     sprite: 'foe_skarde',
     hp: 200,
-    dmg: 12,
+    dmg: 15,
     attackEvery: 1,
     speed: 22,
     r: 8,
@@ -102,10 +102,10 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   grumgrim: {
     name: 'Grum-and-Grim',
     sprite: 'foe_grumgrim',
-    hp: 450,
-    dmg: 30,
-    attackEvery: 1.5,
-    speed: 18,
+    hp: 420,
+    dmg: 38,
+    attackEvery: 1.2,
+    speed: 21,
     r: 11,
     fear: 5,
     xp: 10,
@@ -114,10 +114,10 @@ export const FOES: Readonly<Record<FoeKind, FoeDef>> = {
   hrimfang: {
     name: 'Hrimfang',
     sprite: 'foe_hrimfang',
-    hp: 500,
+    hp: 340,
     dmg: 12,
     attackEvery: 1,
-    speed: 40,
+    speed: 60,
     r: 12,
     fear: 5,
     xp: 10,
@@ -144,7 +144,7 @@ export const FOE_RULES = {
   },
   raider: {
     /** Silver taken from the hoard when a raider wrecks a building or reaches the hall or a market. */
-    loot: 15,
+    loot: 8,
     /** The party leaves after this long ashore, or once half of it is dead. */
     ashoreSeconds: 25,
     /** Seconds at the hall or a market before it takes its loot without wrecking it. */
@@ -179,7 +179,7 @@ export const TERROR_RULES = {
   greyback: { pack: 6, folkEvery: 6, stops: 1 },
   barrowking: { summonEvery: 6 },
   /** `boatGap`: seconds between his boats. */
-  skarde: { boats: 3, perBoat: 4, boatGap: 4 },
+  skarde: { boats: 2, perBoat: 3, boatGap: 4 },
   grumgrim: {},
   /**
    * `puffEvery`: seconds between breaths (each does `breathPerSec × puffEvery`).
@@ -188,9 +188,9 @@ export const TERROR_RULES = {
   /** `hallEvery`: the hall is the first perch and every nth after it. */
   hrimfang: {
     hallEvery: 2,
-    perchSeconds: 6,
-    airSeconds: 5,
-    breathPerSec: 12,
+    perchSeconds: 5,
+    airSeconds: 3,
+    breathPerSec: 20,
     puffEvery: 0.3,
     entryPx: 40,
     circlePx: 20,

@@ -37,7 +37,7 @@ export const HEROES: Readonly<Record<HeroKind, HeroDef>> = {
     name: 'Fyrdman',
     sprite: 'hero_fyrd',
     hp: 20,
-    dmg: 3,
+    dmg: 2,
     attackEvery: 1,
     reach: 10,
     speed: 26,
@@ -70,7 +70,7 @@ export const HERO_RULES = {
 } as const;
 
 export const TOWER = {
-  dmg: 4,
+  dmg: 5,
   every: 1,
 } as const;
 

@@ -46,7 +46,7 @@ export const DOOM_RULES = {
   fyrdSeconds: 20,
   /** One fyrdman per this many folk, up to the cap. */
   fyrdPerFolk: 3,
-  fyrdMax: 8,
+  fyrdMax: 6,
   /** Double Tithe pays this many ordinary tithes at once. */
   titheTimes: 2,
 } as const;
