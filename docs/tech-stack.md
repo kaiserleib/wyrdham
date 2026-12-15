@@ -164,7 +164,7 @@ Presentation, after the sim: `land` (terrain, z 0), `townview` (buildings, walke
 Modules talk through `world.events`. The file is commented event by event; read it. Dispatch is **synchronous**. `tests/sim/harness.ts` lists every event (`EVENT_TYPES`): add new ones to both. Until the integration ticket, `tests/ids.test.ts` does not require every event to have an emitter and a listener, because features land in waves.
 
 ### `Renderer` (`gfx/renderer.ts`)
-`sprite(id, x, y, opts?)`, `rect`, `text(str, x, y, { color, align, shadow, font })`, `circle`, plus `offsetY`, `shakeX/Y`, `width`, `height` and the raw `ctx`. Sprite positions are centers, rounded to whole pixels at draw time. A missing sprite id draws nothing.
+`sprite(id, x, y, opts?)`, `rect`, `text(str, x, y, { color, align, shadow, font, scale })` (`scale` is an integer upscale for banners), `circle`, plus `offsetY`, `shakeX/Y`, `width`, `height` and the raw `ctx`. Sprite positions are centers, rounded to whole pixels at draw time. A missing sprite id draws nothing.
 
 ### Content as data
 All tunables live in `src/content/*.ts` as typed `const` records, never inside system code. A balance pass should only touch `content/`.
@@ -177,6 +177,7 @@ All tunables live in `src/content/*.ts` as typed `const` records, never inside s
 - Set `prevX/prevY` at the start of your system's tick for anything you move; draw with `lerp(prev, cur, alpha)`.
 - Per-world module state goes in a `WeakMap<World, State>` (or on the world, as a contract change), never in module-level variables: tests build many worlds.
 - Sounds: `world.events.emit('sfx', { id, x })`. Ids are the keys of `SFX` in `src/audio/presets.ts`; an unknown id warns once and is silent, so an id can be emitted before its preset lands.
+- The song follows the reign by itself: `gfx/fx/music.ts` listens to the seasons and the foes and asks for `hearth`, `frost`, `fray` and (on `runOver`) `theme`. Game modules should not request those.
 - Songs: `world.events.emit('songRequested', { id })` (ids: `src/audio/songs/index.ts`). Song format: one step string per channel (`p1`, `p2`, `tri`, `noise`), notes like `C4`, `.` rest, `-` hold; see `src/audio/songs/theme.ts`.
 - Saves: read and write through `src/meta` (`getSave`, `updateSettings`, `recordReign`, `hintSeen`/`markHint`…), never storage directly. Every field is normalized on load, so add fields with defaults.
 - Menus extend `MenuScene` (`src/ui/menuScene.ts`); scene changes go through `flow` (`src/scenes/flow.ts`) and `later()`.

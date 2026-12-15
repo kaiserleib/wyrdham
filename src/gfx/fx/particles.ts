@@ -1,15 +1,16 @@
 import {
-  BLUE,
-  CHROME,
-  CYAN,
-  MAGENTA,
-  MINT,
-  ORANGE,
-  PINK,
-  STEEL,
-  VIOLET,
+  FLAME,
+  FROST,
+  GOLDLEAF,
+  IRON,
+  MADDER,
+  OAK,
+  ROCK,
+  SNOW,
+  WATTLE,
   WHITE,
-  YELLOW,
+  WIGHT,
+  WOAD,
   type ColorRamp,
 } from '../palette';
 import type { Renderer } from '../renderer';
@@ -19,7 +20,7 @@ export const PARTICLE_CAPACITY = 384;
 export const SPARK_SOFT_CAP = 288;
 
 export const PK = {
-  /** Square that falls: shards, confetti. Starts at the ramp's light, cools to dark. */
+  /** Square that falls: shards, rubble. Starts at the ramp's light, cools to dark. */
   shard: 0,
   /** 1 px head with a 1-tick tail. Starts white-hot. */
   spark: 1,
@@ -27,54 +28,56 @@ export const PK = {
   ring: 2,
   /** Vertical line `size` px long. */
   streak: 3,
+  /** Soft square that shrinks as it cools: dust, smoke, a foe's last breath. */
+  puff: 4,
+  /** A twinkle: a dot that opens into a plus and closes again. */
+  sparkle: 5,
+  /** 1 px that flickers between the ramp's two hottest steps, then cools. */
+  ember: 6,
+  /** Filled disc of the ramp's hottest step for its whole (very short) life. */
+  flash: 7,
 } as const;
 export type ParticleKind = (typeof PK)[keyof typeof PK];
 
-/** Color ramps, as indices into the pool's color table. */
+/** Color ramps, as indices into the pool's color table. Wyrdham's materials. */
 export const RAMP = {
-  pink: 0,
-  orange: 1,
-  yellow: 2,
-  mint: 3,
-  cyan: 4,
-  violet: 5,
-  magenta: 6,
-  blue: 7,
-  chrome: 8,
-  steel: 9,
-  white: 10,
+  gold: 0,
+  flame: 1,
+  madder: 2,
+  /** Daub and thatch dust. */
+  dust: 3,
+  /** Grey smoke and stone. */
+  smoke: 4,
+  wight: 5,
+  frost: 6,
+  iron: 7,
+  oak: 8,
+  woad: 9,
+  snow: 10,
+  white: 11,
 } as const;
 export type RampId = (typeof RAMP)[keyof typeof RAMP];
 
-/** The six bright hues, for confetti and big bursts. */
-export const HUE_RAMPS: readonly RampId[] = [
-  RAMP.pink,
-  RAMP.orange,
-  RAMP.yellow,
-  RAMP.mint,
-  RAMP.cyan,
-  RAMP.violet,
-];
-
 // Same order as RAMP (white is appended below).
 const SOURCES: readonly ColorRamp[] = [
-  PINK,
-  ORANGE,
-  YELLOW,
-  MINT,
-  CYAN,
-  VIOLET,
-  MAGENTA,
-  BLUE,
-  CHROME,
-  STEEL,
+  GOLDLEAF,
+  FLAME,
+  MADDER,
+  WATTLE,
+  ROCK,
+  WIGHT,
+  FROST,
+  IRON,
+  OAK,
+  WOAD,
+  SNOW,
 ];
 
 // Four steps per ramp, hottest first.
 const STEPS = 4;
 const COLORS: readonly (readonly string[])[] = [
   ...SOURCES.map((r) => [r.hot, r.light, r.base, r.dark]),
-  [WHITE, WHITE, CHROME.hot, CHROME.light],
+  [WHITE, WHITE, IRON.hot, IRON.light],
 ];
 
 /** Index of a palette ramp in the color table (white when it isn't one of the ramps). */
@@ -94,6 +97,8 @@ export function rampColor(ramp: RampId, step = 2): string {
  */
 export class ParticlePool {
   readonly capacity: number;
+  /** Soft cap: spawns past this many live particles are dropped. At most `capacity`. */
+  budget: number;
   count = 0;
   /** Total particles ever accepted (tests and debug overlays). */
   spawned = 0;
@@ -117,6 +122,7 @@ export class ParticlePool {
 
   constructor(capacity = PARTICLE_CAPACITY) {
     this.capacity = capacity;
+    this.budget = capacity;
     this.x = new Float32Array(capacity);
     this.y = new Float32Array(capacity);
     this.vx = new Float32Array(capacity);
@@ -147,6 +153,7 @@ export class ParticlePool {
   ): number {
     if (
       this.count >= this.capacity ||
+      this.count >= this.budget ||
       !(ttl > 0) ||
       (kind === PK.spark && this.count > SPARK_SOFT_CAP)
     ) {
@@ -229,6 +236,44 @@ export class ParticlePool {
           const ci = Math.min(STEPS - 1, (t * STEPS) | 0);
           const rad = s + (this.grow[i] as number) * (this.life[i] as number);
           r.circle(x, y, rad, colors[ci] as string, false);
+          break;
+        }
+        case PK.puff: {
+          const ci = 1 + Math.min(STEPS - 2, (t * (STEPS - 1)) | 0);
+          const d = Math.max(1, Math.round(s * (1 - t * 0.7)));
+          const c = colors[ci] as string;
+          const px = Math.round(x - d / 2);
+          const py = Math.round(y - d / 2);
+          if (d < 3) {
+            r.rect(px, py, d, d, c);
+          } else {
+            // Corners off, so a puff is a blob and not a box.
+            r.rect(px + 1, py, d - 2, d, c);
+            r.rect(px, py + 1, d, d - 2, c);
+            if (t < 0.4) r.rect(px + 1, py + 1, 1, 1, colors[0] as string);
+          }
+          break;
+        }
+        case PK.sparkle: {
+          // Closed, open, closed: the plus shows for the middle of its life.
+          if (t > 0.25 && t < 0.7) {
+            r.rect(x - 1, y, 3, 1, colors[1] as string);
+            r.rect(x, y - 1, 1, 3, colors[1] as string);
+            r.rect(x, y, 1, 1, colors[0] as string);
+          } else {
+            r.rect(x, y, 1, 1, colors[t < 0.5 ? 0 : 2] as string);
+          }
+          break;
+        }
+        case PK.ember: {
+          const ci = t > 0.7 ? 2 + (t > 0.85 ? 1 : 0) : (tick + i) & 1;
+          // Born big, then a single glowing pixel.
+          const d = t < 0.35 ? s + 1 : s;
+          r.rect(x, y, d, d, colors[ci] as string);
+          break;
+        }
+        case PK.flash: {
+          r.circle(x, y, s, colors[0] as string, true);
           break;
         }
         case PK.streak: {

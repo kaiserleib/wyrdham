@@ -106,7 +106,7 @@ Prefixes: `tile_` land, `bld_` buildings, `lair_`, `folk_`, `hero_`, `foe_`, `fx
 | `foe_skarde` | 14×16 | 2 walk + 2 strike | red beard, red cloak, two axes |
 | `foe_grumgrim` | 22×26 | 2 walk + 2 smash | bigger ettin, one head asleep |
 | `foe_hrimfang` | 40×24 | 2 flap (air) + `foe_hrimfang_perch` 32×24, 2 frames (breath) | ice-blue wyrm; `fx_shadow` 28×8 ellipse under it in the air |
-| `fx_arrow` | 6×2 | 1 | drawn along the shot line for 0.12 s |
+| `fx_arrow` | 6×2 | 1 (16 rotations) | drawn along the shot line for 0.12 s, turned to it |
 | `fx_frost` | 8×8 | 3 | frost breath puffs |
 | `fx_eyes` | 5×2 | 2 (blink) | yellow eyes at the forest edge before wolves come |
 

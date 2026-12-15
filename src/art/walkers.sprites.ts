@@ -853,6 +853,8 @@ defineSprite('fx_shadow', {
 
 defineSprite('fx_arrow', {
   palette: P,
+  // The fx layer turns it along the shot line.
+  rotations: 16,
   frames: [
     `
     w...J.
