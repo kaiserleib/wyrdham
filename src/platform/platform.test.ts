@@ -60,11 +60,22 @@ describe('WebStorage', () => {
 describe('WebHaptics', () => {
   it('vibrates with a per-kind duration', () => {
     const vibrate = vi.fn(() => true);
-    const h = new WebHaptics(vibrate);
+    const h = new WebHaptics(vibrate, () => true);
     h.impact('light');
     h.impact('heavy');
     expect(vibrate).toHaveBeenNthCalledWith(1, 10);
     expect(vibrate).toHaveBeenNthCalledWith(2, 35);
+  });
+
+  it('waits for the first touch: Chromium logs an error for a vibrate before it', () => {
+    const vibrate = vi.fn(() => true);
+    let touched = false;
+    const h = new WebHaptics(vibrate, () => touched);
+    h.impact('medium');
+    expect(vibrate).not.toHaveBeenCalled();
+    touched = true;
+    h.impact('medium');
+    expect(vibrate).toHaveBeenCalledExactlyOnceWith(20);
   });
 
   it('is a no-op without navigator.vibrate', () => {

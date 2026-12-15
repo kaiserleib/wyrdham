@@ -29,6 +29,10 @@ export interface PerfRun {
   frameMax: number;
   slowFrames: number;
   intervalMax: number;
+  tickP95: number;
+  simP95: number;
+  renderP95: number;
+  frameP95: number;
 }
 
 export interface PerfStats {
@@ -37,13 +41,34 @@ export interface PerfStats {
   run: PerfRun;
   entities: number;
   particles: number;
+  poolOverflows: number;
+  particlesDropped: number;
 }
 
-/** Console errors and uncaught exceptions; assert it is empty at the end of a test. */
-export function collectErrors(page: Page): string[] {
+/** What the dev hooks put on `window` (src/main.ts). */
+interface Hooks {
+  __scene?: {
+    name(): string;
+    items(): { id: string; cssX: number; cssY: number }[];
+  };
+  __game?: {
+    world: unknown;
+    pause(): { cssX: number; cssY: number };
+    plot(tx: number, ty: number): { cssX: number; cssY: number } | null;
+  };
+}
+
+/**
+ * Console errors and uncaught exceptions (and warnings, when asked); assert it is empty at
+ * the end of a test.
+ */
+export function collectErrors(page: Page, warnings = false): string[] {
   const errors: string[] = [];
   page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+    const type = m.type();
+    if (type === 'error' || (warnings && type === 'warning')) {
+      errors.push(`console ${type}: ${m.text()}`);
+    }
   });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   return errors;
@@ -131,4 +156,183 @@ export function perfStats(page: Page): Promise<PerfStats> {
 
 export function perfReset(page: Page): Promise<void> {
   return page.evaluate(() => (window as unknown as { __perf: { reset(): void } }).__perf.reset());
+}
+
+/** Ids of the top scene's items: in a reign the open sheet's buttons, else the bars'. */
+export function itemIds(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    ((window as unknown as Hooks).__scene?.items() ?? []).map((i) => i.id),
+  );
+}
+
+/** Taps button `id` of the reign's open sheet (or of the bars when none is open). */
+export function tapSheet(page: Page, id: string): Promise<void> {
+  return tapItem(page, 'GameScene', id);
+}
+
+/** Waits until the reign shows item `id` (a sheet has opened) or, with `shown` false, hides it. */
+export async function waitForItem(page: Page, id: string, shown = true): Promise<void> {
+  await expect
+    .poll(async () => (await itemIds(page)).includes(id), {
+      timeout: 5000,
+      message: `item "${id}" ${shown ? 'shown' : 'gone'}`,
+    })
+    .toBe(shown);
+}
+
+/** No sheet is open and none is still sliding away: the bars are back and the map is at rest. */
+export async function waitForBars(page: Page): Promise<void> {
+  await waitForItem(page, 'speed');
+  // A closed sheet slides out, and the map slides back, in under a fifth of a second.
+  await page.waitForTimeout(300);
+}
+
+/**
+ * Taps plot (tx, ty) where it is drawn now: `__game.plot` goes through the display's
+ * scale, the HUD band above the playfield and the map slide.
+ */
+export async function tapPlot(page: Page, tx: number, ty: number): Promise<void> {
+  const at = await page.evaluate(
+    ([tx, ty]) => (window as unknown as Hooks).__game?.plot(tx, ty) ?? null,
+    [tx, ty] as const,
+  );
+  if (!at) throw new Error(`no plot (${tx}, ${ty})`);
+  await page.touchscreen.tap(at.cssX, at.cssY);
+}
+
+/** The town as the build tests read it. */
+export interface TownProbe {
+  buildings: { kind: string; tx: number; ty: number }[];
+  wood: number;
+  food: number;
+  silver: number;
+  feastCooldown: number;
+  shire: string;
+  victory: boolean | null;
+  cause: string;
+  renown: number;
+}
+
+export function town(page: Page): Promise<TownProbe> {
+  return page.evaluate(() => {
+    interface W {
+      buildings: { kind: string; tx: number; ty: number }[];
+      town: { wood: number; food: number; silver: number };
+      moot: { cooldown: Record<string, number> };
+      run: { shire: string; victory: boolean | null; cause: string | null; score: number };
+    }
+    const w = (window as unknown as Hooks).__game?.world as W;
+    return {
+      buildings: w.buildings.map((b) => ({ kind: b.kind, tx: b.tx, ty: b.ty })),
+      wood: w.town.wood,
+      food: w.town.food,
+      silver: w.town.silver,
+      feastCooldown: w.moot.cooldown.feast ?? 0,
+      shire: w.run.shire,
+      victory: w.run.victory,
+      cause: w.run.cause ?? '',
+      renown: w.run.score,
+    };
+  });
+}
+
+/** Sets a store directly: only to put the town in the state a test is about. */
+export function setStore(page: Page, store: 'food' | 'wood' | 'silver', n: number): Promise<void> {
+  return page.evaluate(
+    ([store, n]) => {
+      const w = (window as unknown as Hooks).__game?.world as { town: Record<string, number> };
+      w.town[store] = n;
+    },
+    [store, n] as const,
+  );
+}
+
+export interface ClockReading {
+  /** Reign seconds that passed. */
+  time: number;
+  /** Wall seconds it took. */
+  wall: number;
+  /** 60 Hz loop updates that ran (`__perf`: the page needs `?perf`). */
+  updates: number;
+  /** Longest gap between two frames, ms. Past 83 the loop drops ticks instead of bursting. */
+  gapMax: number;
+}
+
+/** Watches the reign's clock for `ms` of wall time, from inside the page, frame to frame. */
+export function readClock(page: Page, ms: number): Promise<ClockReading> {
+  return page.evaluate(
+    (ms) =>
+      new Promise<ClockReading>((resolve) => {
+        const w = window as unknown as Hooks & { __perf(): PerfStats };
+        const time = (): number => (w.__game?.world as { run: { time: number } }).run.time;
+        // Both ends are read at the same point of a frame.
+        requestAnimationFrame((t0) => {
+          const from = time();
+          const updates = w.__perf().run.ticks;
+          let last = t0;
+          let gapMax = 0;
+          const tick = (t: number): void => {
+            gapMax = Math.max(gapMax, t - last);
+            last = t;
+            if (t - t0 < ms) {
+              requestAnimationFrame(tick);
+              return;
+            }
+            resolve({
+              time: time() - from,
+              wall: (t - t0) / 1000,
+              updates: w.__perf().run.ticks - updates,
+              gapMax,
+            });
+          };
+          requestAnimationFrame(tick);
+        });
+      }),
+    ms,
+  );
+}
+
+/** Starts a reign in `shire` from the title, by touch, and leaves the charter sheet open. */
+export async function startReign(page: Page, shire: string): Promise<void> {
+  await tapItem(page, 'TitleScene', 'play');
+  await tapItem(page, 'ShireScene', shire);
+  await waitForScene(page, 'GameScene');
+  await waitForItem(page, 'begin');
+}
+
+/** The charter's BEGIN: the clock starts. */
+export async function begin(page: Page): Promise<void> {
+  await tapSheet(page, 'begin');
+  await waitForBars(page);
+}
+
+// The screens are canvas, so what a menu shows is read from the model it draws
+// (src/scenes/models.ts) over the live save. These run as strings: the page imports the
+// same modules the game already loaded, and the test runner never tries to resolve them.
+
+/** The shire map's banners: which are locked. */
+export function shireBanners(page: Page): Promise<{ id: string; locked: boolean }[]> {
+  return page.evaluate(`Promise.all([import('/src/scenes/models.ts'), import('/src/meta/index.ts')])
+    .then(([m, meta]) => m.shireRows(meta.getSave()).map((r) => ({ id: r.id, locked: r.locked })))`);
+}
+
+/** The heirlooms screen's rows: which are owned. */
+export function heirloomRows(page: Page): Promise<{ id: string; owned: boolean }[]> {
+  return page.evaluate(`Promise.all([import('/src/scenes/models.ts'), import('/src/meta/index.ts')])
+    .then(([m, meta]) => m.heirloomList(meta.getSave()).rows.map((r) => ({ id: r.id, owned: r.owned })))`);
+}
+
+/** The open sheet's buttons as drawn: `dim` is the greyed-out look of a choice that can't be made. */
+export function sheetButtons(
+  page: Page,
+): Promise<{ sheet: string; focus: string | null; buttons: { id: string; off: boolean }[] }> {
+  return page.evaluate(`import('/src/game/playui/index.ts').then((m) => {
+    const host = m.playUi.host(window.__game.world);
+    const s = host.current;
+    return {
+      sheet: s ? s.id : '',
+      focus: host.focusId,
+      buttons: s ? s.buttons.map((b) => ({ id: b.id, off: b.dim === true || b.state === 'disabled' })) : [],
+    };
+  })`);
 }

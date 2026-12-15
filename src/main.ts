@@ -14,6 +14,8 @@ import { platform, requestPersistentStorage } from './platform';
 import { registerServiceWorker, selectPlatform } from './platform/select';
 import { flow, initFlow } from './scenes/flow';
 import { GameScene } from './scenes/GameScene';
+import { tileIndex } from './sim/grid';
+import { MAP_COLS, MAP_ROWS } from './sim/types';
 import { applySettings, bindWasdNav, isUiScene, MenuScene, setMinHitSize } from './ui';
 
 const canvas = document.getElementById('game');
@@ -87,6 +89,14 @@ if (import.meta.env.DEV) {
     /** The run's world, also while a pause or results overlay is on top of it; null in menus. */
     get world() {
       return currentWorld();
+    },
+    /** CSS-px centre of plot (tx, ty) as drawn right now (the map slide included), or null. */
+    plot: (tx: number, ty: number) => {
+      const w = currentWorld();
+      if (!w || tx < 0 || ty < 0 || tx >= MAP_COLS || ty >= MAP_ROWS) return null;
+      const l = display.layout;
+      const p = playUi.plotPoint(w, tileIndex(tx, ty));
+      return { cssX: css(p.x, l.destX), cssY: css(p.y, l.destY) };
     },
     /** CSS-px centre of the play UI's pause button. */
     pause: () => {
