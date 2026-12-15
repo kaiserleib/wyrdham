@@ -579,13 +579,13 @@ icon(
   `
   .............
   .............
-  .......kkkk..
-  ......kHHhhk.
-  .....kHHhhhTk
-  .....kkkkkkkk
-  .....kvvkOkVk
-  kkkkkkvvkOkVk
-  kyTyTykkkkkkk
+  ..kkkk.......
+  .kHHhhk......
+  kHHhhhTk.....
+  kkkkkkkk.....
+  kVkOkvvk.....
+  kVkOkvvkkkkkk
+  kkkkkkkyTyTyk
   kyTyTyTyTyTyk
   kyTyTyTyTyTyk
   kmMmmMmmMmmMk
@@ -598,17 +598,17 @@ icon(
   13,
   `
   .............
-  ....kkkkk....
-  ...kHHhhTk...
-  ..kHHhhhhTk..
-  ..kkkkkkkkk..
-  ..kwvkOkvVk..
-  ..kwvkOkvVk..
-  ..kkkkkkkkk..
-  ...ko...ok...
-  ..qkoqqqokq..
-  .qQqqQqqqQqq.
-  .qqqQqqQqqqq.
+  .kkkk........
+  kHHhTk.kkkkkk
+  kHhhhTk.k.k.k
+  kkkkkkk.I.I.k
+  kwvkOk..i.i.k
+  kwvkOk..I.I.k
+  kkkkkk..k.k.k
+  .ko.ok......k
+  qkoqokqqqqqqk
+  qQqqqQqqQqqQq
+  qqqQqqqqqqqqq
   .............`,
 );
 
@@ -657,19 +657,19 @@ icon(
   13,
   13,
   `
-  .............
-  ....kkkkkk...
-  ...kHHhhhTk..
-  ..kHHhhhhhTk.
-  .kHHhhhhhhhTk
-  .kkkkkkkkkkkk
-  ..kwvkOOkvVk.
-  ..kwvkOOkvVk.
-  kkkkvkOOkvVk.
-  kutokkOOkvVk.
-  kgggkkOOkvVk.
-  kutokkkkkkkk.
-  kkkk.........`,
+  ..........kk.
+  ...kkkk..kEEk
+  ..kHHhhkkEeek
+  .kHHhhhhTkkk.
+  kHHhhhhhhTk..
+  kkkkkkkkkkk..
+  .kwvkOOkvVk..
+  .kwvkOOkvVk..
+  .kwvkOOkvkkkk
+  .kwvkOOkvkuok
+  .kwvkOOkvkggk
+  .kkkkkkkkkuok
+  .........kkkk`,
 );
 
 icon(
@@ -701,15 +701,15 @@ icon(
   .....kgk.....
   ....kgggk....
   .....kgk.....
-  ....kkgkk....
-  ...kOootok...
-  ..kOoooottk..
-  .kkkkkkkkkkk.
-  .kXXxxxxxKKk.
-  .kXxxkkkxxKk.
-  .kXxxkBkxxKk.
-  .kXxxkBkxxKk.
-  .kkkkkkkkkkk.`,
+  .....khk.....
+  ....khXhk....
+  ...khXXxhk...
+  ..khXxbxxhk..
+  .khXxxxxxxhk.
+  .kkXxkkkxKkk.
+  ..kXxkOkxKk..
+  ..kXxkOkxKk..
+  ..kkkkkkkkk..`,
 );
 
 icon(
@@ -717,17 +717,17 @@ icon(
   13,
   13,
   `
-  .............
-  ..kkkkkkkkk..
-  .kOootttttok.
-  kOoootttttook
+  ..kkk........
+  ..kXKk.......
+  ..kXKkkkkkk..
+  .kkXKHHhhhTk.
+  kHkXKHhhhhhTk
   kkkkkkkkkkkkk
-  .koOOOOOOOok.
-  .koOOkakOOok.
-  .koOkaAakOok.
-  .koOkaYakOok.
-  .kokkkkkkkok.
-  .koKxxxxxKok.
+  .kxxxxkOOOOk.
+  .kxkkxkSSSsk.
+  .kxaAxkOsIOk.
+  .kxAYxkOsIOk.
+  .kxxxxkssssk.
   .kkkkkkkkkkk.
   .............`,
 );
@@ -739,17 +739,17 @@ icon(
   `
   .....kak.....
   ....kaYak....
-  ....kkkkk....
-  ...kotttok...
   ...kkkkkkk...
-  ....kotok....
-  ....koOok....
-  ....kotok....
-  ....koOok....
-  ...kkotokk...
-  ...kooOook...
-  ..kkootookk..
-  ..kkkkkkkkk..`,
+  ...ktrPtok...
+  ...ktrrtok...
+  ..kkkkkkkkk..
+  ...ko...ok...
+  ...kokkkok...
+  ...ko.t.ok...
+  ..ko.kkk.ok..
+  ..ko..t..ok..
+  .ko..kkk..ok.
+  .kk.......kk.`,
 );
 
 icon(
@@ -757,18 +757,18 @@ icon(
   13,
   13,
   `
-  .............
-  .....kkk.....
-  ....kOotk....
-  ...kOoottk...
-  ..kOoooottk..
-  .kOoooooottk.
-  .kkkkkkkkkkk.
-  .kSkvvvvvkSk.
-  .kwvkvvvkvVk.
-  .kwvvkOkvvVk.
-  .kwvkkOkkvVk.
-  .kwkvkOkvkVk.
+  ....kkkkk....
+  ..kkHHhhhkk..
+  .kHHhhhhhhTk.
+  kHHhhhhhhhhTk
+  kkkkkkkkkkkkk
+  .kotSotoStok.
+  .kottSoSttok.
+  .kkkttSttkkk.
+  .kbckSoSkbck.
+  .kbbkkkkkbbk.
+  .kkkkOOOkkkk.
+  .kotkOOOktok.
   .kkkkkkkkkkk.`,
 );
 

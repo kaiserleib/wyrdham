@@ -2,9 +2,9 @@
 //   node tools/ads/stills.mjs [rawDir] [outDir]      (dev server running)
 // Every shot is composed at logical resolution and scaled by a whole number, in the
 // sizes ad platforms ask for: 1200x1200, 1200x1500, 1200x628 and 1080x1920. The logo
-// is the title screen's own (a crop of the `title` clip); text is the game's font.
+// is the game's own (`logoCanvas()`), on vellum; text is the game's font.
 import { chromium } from '@playwright/test';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Buffer } from 'node:buffer';
 import process from 'node:process';
 import { SLUG } from '../release/config.mjs';
@@ -15,18 +15,17 @@ const OUT = process.argv[3] ?? 'store/ads/stills';
 
 /**
  * [name, clip, frame, focus y]: the frame row the crop centers on when it can't show it all.
- * TODO(T-ship): the ad ticket replaces these shots.
+ * The clips are clips.mjs's (the Dev moments); a still is made for each one captured.
  */
 const SHOTS = [
-  ['late', 'late', 300, 250],
-  ['early', 'early', 400, 250],
+  ['street', 'street', 300, 190],
+  ['winter', 'winter', 420, 190],
+  ['raid', 'raid', 420, 190],
+  ['skarde', 'skarde', 480, 190],
+  ['wyrm', 'wyrm', 420, 190],
 ];
 /** The pitch line under every still, and the second line on the landscape one. */
-const PITCH = ['PLAY FREE. NO ADS.', 'IPHONE + ANDROID'];
-/** Buffer row where the title screen's logo starts at 240x427 (TitleScene: 16% down). */
-const LOGO_Y = 62;
-/** Frame of the `title` clip to take the logo from: after its drop-in. */
-const TITLE_FRAME = 200;
+const PITCH = ['PLAY FREE. NO ADS.', 'A FIVE-MINUTE REIGN'];
 
 const png = (clip, frame) =>
   `data:image/png;base64,${readFileSync(`${RAW}/${clip}/${String(frame).padStart(5, '0')}.png`).toString('base64')}`;
@@ -37,28 +36,42 @@ await page.goto(`${BASE}/?mute`);
 mkdirSync(OUT, { recursive: true });
 
 for (const [name, clip, frame, focus] of SHOTS) {
+  if (!existsSync(`${RAW}/${clip}`)) {
+    console.log(`skipped ${name}: no ${RAW}/${clip} (node tools/ads/capture.mjs ${clip})`);
+    continue;
+  }
   const images = await page.evaluate(
-    async ({ shotUrl, titleUrl, focus, pitch, logoY }) => {
-      const { drawText } = await import('/src/gfx/font.ts');
+    async ({ shotUrl, focus, pitch }) => {
+      const [{ drawText }, { logoCanvas }, { GOLDLEAF, INK, VELLUM }] = await Promise.all([
+        import('/src/gfx/font.ts'),
+        import('/src/ui/index.ts'),
+        import('/src/gfx/palette.ts'),
+      ]);
       const load = (url) =>
         new Promise((resolve) => {
           const img = new Image();
           img.onload = () => resolve(img);
           img.src = url;
         });
-      const [shot, title] = await Promise.all([load(shotUrl), load(titleUrl)]);
-      const NAVY = '#080810';
+      const shot = await load(shotUrl);
+      const logo = logoCanvas();
       const text = (ctx, str, x, y, scale, color) =>
-        drawText(ctx, str, x, y, { scale, align: 'center', color, shadowColor: NAVY });
+        drawText(ctx, str, x, y, { scale, align: 'center', color, shadow: false });
       const canvas = (w, h) => {
         const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
         c.getContext('2d').imageSmoothingEnabled = false;
         return c;
       };
       const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      // The title screen's logo fills the HEAD rows from `logoY` of the 240-wide frame.
-      const HEAD = 64;
+      // The band holds the name alone: the logo's lettering is its last WORD rows (the
+      // helmet above it would leave a square shot no room for the game).
+      const WORD = 31;
+      const HEAD = 41;
       const FOOT = 28;
+      const vellum = (ctx, x, y, w, h) => {
+        ctx.fillStyle = VELLUM.base;
+        ctx.fillRect(x, y, w, h);
+      };
 
       /** Logo band, gameplay window, pitch band: nothing covers the action. */
       function banded(w, h) {
@@ -67,29 +80,40 @@ for (const [name, clip, frame, focus] of SHOTS) {
         const gh = h - HEAD - FOOT;
         const sy = clamp(Math.round(focus - gh / 2), 0, shot.height - gh);
         ctx.drawImage(shot, 0, sy, w, gh, 0, HEAD, w, gh);
-        ctx.drawImage(title, 0, logoY, w, HEAD, 0, 0, w, HEAD);
-        ctx.fillStyle = NAVY;
-        ctx.fillRect(0, h - FOOT, w, FOOT);
-        ctx.fillStyle = '#2a3060';
+        vellum(ctx, 0, 0, w, HEAD);
+        ctx.drawImage(
+          logo,
+          0,
+          logo.height - WORD,
+          logo.width,
+          WORD,
+          Math.round((w - logo.width) / 2),
+          Math.round((HEAD - WORD) / 2),
+          logo.width,
+          WORD,
+        );
+        vellum(ctx, 0, h - FOOT, w, FOOT);
+        ctx.fillStyle = INK;
         ctx.fillRect(0, HEAD - 1, w, 1);
         ctx.fillRect(0, h - FOOT, w, 1);
-        text(ctx, pitch[0], w / 2, h - FOOT + 10, 1, '#ffd84a');
+        text(ctx, pitch[0], w / 2, h - FOOT + 10, 1, INK);
         return c;
       }
 
-      /** Landscape: the title's logo and the pitch on the left, gameplay on the right. */
+      /** Landscape: the whole logo and the pitch on the left, gameplay on the right. */
       function landscape(w, h) {
         const c = canvas(w, h);
         const ctx = c.getContext('2d');
-        const gw = 210;
+        const gw = 180;
         const pw = w - gw;
         const sy = clamp(Math.round(focus - h / 2), 0, shot.height - h);
         ctx.drawImage(shot, (240 - gw) / 2, sy, gw, h, pw, 0, gw, h);
-        ctx.drawImage(title, (240 - pw) / 2, logoY - 40, pw, h, 0, 0, pw, h);
-        ctx.fillStyle = '#2a3060';
+        vellum(ctx, 0, 0, pw, h);
+        ctx.drawImage(logo, Math.round((pw - logo.width) / 2), 18);
+        ctx.fillStyle = INK;
         ctx.fillRect(pw - 1, 0, 1, h);
-        text(ctx, pitch[0], pw / 2, 146, 1, '#ffd84a');
-        text(ctx, pitch[1], pw / 2, 174, 1, '#9fd0ff');
+        text(ctx, pitch[0], pw / 2, 152, 1, INK);
+        text(ctx, pitch[1], pw / 2, 176, 1, GOLDLEAF.dark);
         return c;
       }
 
@@ -119,10 +143,8 @@ for (const [name, clip, frame, focus] of SHOTS) {
     },
     {
       shotUrl: png(clip, frame),
-      titleUrl: png('title', TITLE_FRAME),
       focus,
       pitch: PITCH,
-      logoY: LOGO_Y,
     },
   );
   for (const [size, url] of Object.entries(images)) {

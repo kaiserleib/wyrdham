@@ -1,9 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import game from '../game.config.json';
 import { inflateSync } from 'node:zlib';
+import type { Rollup } from 'vite';
 import { describe, expect, it } from 'vitest';
-import { ICON_BG, renderIcon, renderScene } from '../tools/pwa/icons';
-import { STATIC_PRECACHE, WEB_ICONS } from '../tools/pwa/plugin';
+import { MADDER, MEADOW, THATCH } from '../src/gfx/palette';
+import { ICON_BG, renderIcon, renderNativeAsset, renderScene, SPLASH_BG } from '../tools/pwa/icons';
+import { entryFiles, STATIC_PRECACHE, WEB_ICONS } from '../tools/pwa/plugin';
 import { encodePng, pngSize } from '../tools/pwa/png';
 
 type Img = { w: number; data: Uint8ClampedArray };
@@ -23,9 +25,29 @@ describe('PWA icons', () => {
     }
   });
 
-  it('sits on the theme color', () => {
-    expect(ICON_BG).toBe(game.themeColor);
+  it('sits on meadow green; the splash sits on the theme colour', () => {
+    expect(ICON_BG).toBe(MEADOW.base);
     expect(hexAt(renderIcon(192, 'square'), 0, 0)).toBe(ICON_BG);
+    expect(SPLASH_BG).toBe(game.themeColor);
+    expect(hexAt(renderNativeAsset(200, 400, 'splash'), 0, 0)).toBe(game.themeColor);
+  });
+
+  it('shows the hall over a madder shield (art-direction → App icon)', () => {
+    const scene = renderScene(0);
+    const seen = new Set<string>();
+    for (let y = 0; y < scene.h; y++)
+      for (let x = 0; x < scene.w; x++) seen.add(hexAt(scene, x, y));
+    // The shield's lit boards left of the roof, the thatch of the roof itself.
+    expect(hexAt(scene, 7, 33)).toBe(MADDER.light);
+    expect(seen.has(THATCH.base)).toBe(true);
+    // Every corner is field: the shield is round.
+    for (const [x, y] of [
+      [0, 0],
+      [63, 0],
+      [0, 63],
+      [63, 63],
+    ] as const)
+      expect(hexAt(scene, x, y)).toBe(ICON_BG);
   });
 
   it('maskable art is the square art inset by 10% per side', () => {
@@ -36,6 +58,7 @@ describe('PWA icons', () => {
     for (const [x, y] of [
       [32, 20],
       [32, 44],
+      [7, 33],
     ] as const) {
       expect(hexAt(mask, x + 8, y + 8)).toBe(hexAt(square, x, y));
       expect(hexAt(square, x, y)).not.toBe(ICON_BG);
@@ -75,6 +98,15 @@ describe('identity', () => {
     expect(game.site.endsWith(`/${game.slug}/`)).toBe(true);
   });
 
+  it('the theme colour is the ink of the palette, everywhere', () => {
+    expect(game.themeColor).toBe('#382818');
+    for (const file of ['index.html', 'public/manifest.webmanifest', 'capacitor.config.ts']) {
+      const text = readFileSync(file, 'utf8');
+      expect(text, file).toContain(game.themeColor);
+      expect(text, file).not.toContain('#0d0221');
+    }
+  });
+
   it('keeps the Apple team id out of the repo', () => {
     // Game repos are public. The team id lives in .env.local (APPLE_TEAM_ID).
     expect(Object.keys(game)).not.toContain('appleTeamId');
@@ -84,6 +116,9 @@ describe('identity', () => {
 describe('PWA manifest', () => {
   const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')) as {
     name: string;
+    short_name: string;
+    description: string;
+    display_override: string[];
     start_url: string;
     scope: string;
     display: string;
@@ -93,9 +128,14 @@ describe('PWA manifest', () => {
     icons: { src: string; sizes: string; purpose: string }[];
   };
 
-  it('describes a portrait fullscreen app on the theme color', () => {
+  it('describes a portrait standalone app on the theme color', () => {
     expect(manifest.name).toBe(game.name);
-    expect(manifest.display).toBe('fullscreen');
+    expect(manifest.short_name).toBe(game.name);
+    expect(manifest.description.length).toBeGreaterThan(20);
+    expect(manifest.description).not.toMatch(/arcade game/i);
+    // Fullscreen where the browser offers it, standalone otherwise.
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.display_override).toEqual(['fullscreen', 'standalone']);
     expect(manifest.orientation).toBe('portrait');
     expect(manifest.background_color).toBe(game.themeColor);
     expect(manifest.theme_color).toBe(game.themeColor);
@@ -123,5 +163,69 @@ describe('PWA manifest', () => {
     expect(html).toContain('href="icons/apple-touch-icon.png"');
     expect(html).toContain(`<meta name="theme-color" content="${game.themeColor}" />`);
     expect(html).toContain(`<title>${game.name}</title>`);
+  });
+});
+
+describe('service worker precache', () => {
+  const chunk = (
+    fileName: string,
+    name: string,
+    isEntry: boolean,
+    imports: string[],
+    css?: string,
+  ) =>
+    ({
+      type: 'chunk',
+      fileName,
+      name,
+      isEntry,
+      imports,
+      viteMetadata: { importedCss: new Set(css ? [css] : []) },
+    }) as unknown as Rollup.OutputChunk;
+
+  it('lists the game entry, what it imports and its CSS, not the tool pages', () => {
+    const bundle: Rollup.OutputBundle = {
+      'assets/main-a.js': chunk(
+        'assets/main-a.js',
+        'main',
+        true,
+        ['assets/shared-b.js'],
+        'assets/main-c.css',
+      ),
+      'assets/shared-b.js': chunk('assets/shared-b.js', 'shared', false, []),
+      'assets/gallery-d.js': chunk('assets/gallery-d.js', 'gallery', true, ['assets/shared-b.js']),
+      'assets/lazy-e.js': chunk('assets/lazy-e.js', 'lazy', false, []),
+    };
+    expect(entryFiles(bundle, 'main')).toEqual([
+      'assets/main-a.js',
+      'assets/main-c.css',
+      'assets/shared-b.js',
+    ]);
+    expect(() => entryFiles(bundle, 'nope')).toThrow();
+  });
+
+  // After `npm run build`: the list the worker was given is exactly what the game needs
+  // from dist/. Skipped on a clean checkout (CI tests before it builds).
+  it.skipIf(!existsSync('dist/sw.js'))('matches dist/', () => {
+    const sw = readFileSync('dist/sw.js', 'utf8');
+    const m = /^self\.__PRECACHE = (\{.*\});$/m.exec(sw);
+    if (!m) throw new Error('dist/sw.js has no precache list');
+    const { version, files } = JSON.parse(m[1] as string) as { version: string; files: string[] };
+    expect(version).toMatch(/^[0-9a-f]{12}$/);
+    expect(new Set(files).size).toBe(files.length);
+    for (const path of files) {
+      expect(path, path).not.toMatch(/^\/|:\/\//);
+      if (path !== './') expect(existsSync(`dist/${path}`), path).toBe(true);
+    }
+    for (const path of STATIC_PRECACHE) expect(files).toContain(path);
+    // Every script and stylesheet index.html loads is precached, so it boots offline.
+    const html = readFileSync('dist/index.html', 'utf8');
+    const loaded = [...html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)].map((x) => x[1]);
+    expect(loaded.length).toBeGreaterThan(0);
+    for (const path of loaded) expect(files, path).toContain(path);
+    expect(html).not.toMatch(/(?:src|href)="\//);
+    // The dev tool pages ship in dist/ but are not precached.
+    expect(readdirSync('dist/tools').length).toBeGreaterThan(0);
+    expect(files.some((p) => p.startsWith('tools/'))).toBe(false);
   });
 });
