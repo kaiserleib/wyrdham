@@ -23,15 +23,15 @@ Wave 4  T20 integration, bots, balance   then   T21 PWA + ship readiness  ∥  T
 | ID | Title | Depends on | Status |
 |---|---|---|---|
 | T00 | Contracts, content tables, module stubs | — | done |
-| T01 | Land: terrain, seasons, cursor, reach | T00 | todo |
-| T02 | Building sprites | T00 | todo |
-| T03 | Folk, heroes, foes, terrors, lairs sprites | T00 | todo |
-| T04 | UI kit: panels, buttons, icons, sheets, logo | T00 | todo |
-| T05 | Works: building, staffing, production | T00 | todo |
-| T06 | Folk: eating, mood, arrivals, houses, tithe | T00 | todo |
-| T07 | Sound effects and music | T00 | todo |
-| T08 | Save data | T00 | todo |
-| T09 | Content: shires, petitions, names, lines | T00 | todo |
+| T01 | Land: terrain, seasons, cursor, reach | T00 | done |
+| T02 | Building sprites | T00 | done |
+| T03 | Folk, heroes, foes, terrors, lairs sprites | T00 | done |
+| T04 | UI kit: panels, buttons, icons, sheets, logo | T00 | done |
+| T05 | Works: building, staffing, production | T00 | done |
+| T06 | Folk: eating, mood, arrivals, houses, tithe | T00 | done |
+| T07 | Sound effects and music | T00 | done |
+| T08 | Save data | T00 | done |
+| T09 | Content: shires, petitions, names, lines | T00 | done |
 | T10 | Town view | T01, T02, T03 | todo |
 | T11 | Play UI | T04, T05, T06 | todo |
 | T12 | Moot | T05, T06, T09 | todo |
