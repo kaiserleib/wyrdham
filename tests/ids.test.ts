@@ -14,7 +14,7 @@ import { EVENT_TYPES } from './sim/harness';
 const SPRITE_PREFIXES = ['icon', 'ui', 'fx', 'bld', 'tile', 'folk', 'hero', 'foe', 'lair'];
 // Prefixes whose sprites the content tables already name but the art tickets have not
 // drawn yet. The art ticket that draws a family removes its prefix from this list.
-const UNDRAWN_PREFIXES = ['bld', 'tile', 'folk', 'hero', 'foe', 'lair'];
+const UNDRAWN_PREFIXES = ['bld', 'folk', 'hero', 'foe', 'lair'];
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
