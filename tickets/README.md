@@ -32,13 +32,13 @@ Wave 4  T20 integration, bots, balance   then   T21 PWA + ship readiness  ∥  T
 | T07 | Sound effects and music | T00 | done |
 | T08 | Save data | T00 | done |
 | T09 | Content: shires, petitions, names, lines | T00 | done |
-| T10 | Town view | T01, T02, T03 | todo |
-| T11 | Play UI | T04, T05, T06 | todo |
-| T12 | Moot | T05, T06, T09 | todo |
-| T13 | Foes and the director | T05, T06, T09 | todo |
-| T14 | Heroes, bounties, fyrd, towers | T05, T06, T09 | todo |
-| T15 | Rules: charter, renown, endings | T05, T06, T09 | todo |
-| T16 | FX and juice | T01, T07 | todo |
+| T10 | Town view | T01, T02, T03 | done |
+| T11 | Play UI | T04, T05, T06 | done |
+| T12 | Moot | T05, T06, T09 | done |
+| T13 | Foes and the director | T05, T06, T09 | done |
+| T14 | Heroes, bounties, fyrd, towers | T05, T06, T09 | done |
+| T15 | Rules: charter, renown, endings | T05, T06, T09 | done |
+| T16 | FX and juice | T01, T07 | done |
 | T17 | Sheets, chronicle, counsel | T10, T11, T12, T14, T15 | todo |
 | T18 | The five terrors | T13, T14 | todo |
 | T19 | Menus and flow | T04, T08, T11, T15 | todo |

@@ -690,7 +690,11 @@ describe('the whole game', () => {
       put(w, 'farm', 2, 6);
       put(w, 'market', 7, 5);
       w.town.silver = 200;
-      run(game, 60);
+      // The autumn petition would freeze the clock: answer it at once.
+      for (let i = 0; i < 60 * 60; i++) {
+        if (w.moot.pending !== null) w.commands.push({ type: 'petition', choice: 1 });
+        game.step(1 / 60);
+      }
       const foes = w.foes.items.slice(0, w.foes.count).map((f) => [f.kind, f.state, f.x, f.y]);
       return JSON.stringify([foes, w.town.food, w.town.silver, w.buildings.length]);
     };

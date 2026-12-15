@@ -4,7 +4,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/', 'node_modules/', '.claude/', 'ios/', 'android/'] },
+  { ignores: ['dist/', 'coverage/', 'node_modules/', '.claude/', '.shots/', 'ios/', 'android/'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   {
