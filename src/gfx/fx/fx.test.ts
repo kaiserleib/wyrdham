@@ -6,12 +6,20 @@ import { startRun } from '../../game/rules';
 import { platform, setPlatform, type HapticKind } from '../../platform';
 import { WORLD_H } from '../../sim/types';
 import { createWorld, type World } from '../../sim/world';
-import { HUES, WHITE } from '../palette';
+import { GOLDLEAF } from '../palette';
 import type { Renderer } from '../renderer';
-import { Fx, fxFor, fxModule, hapticsAreEnabled, setHapticsEnabled, setHitstopSink } from './index';
+import {
+  Fx,
+  PARTICLE_BUDGET,
+  fxFor,
+  fxModule,
+  hapticsAreEnabled,
+  setHapticsEnabled,
+  setHitstopSink,
+} from './index';
 import { HITSTOP_MAX, HitstopGate, requestHitstop } from './hitstop';
 import { PARTICLE_CAPACITY, PK, ParticlePool, RAMP, SPARK_SOFT_CAP } from './particles';
-import { POPUP_CAPACITY, ScorePopups, popupColor } from './popups';
+import { POPUP_CAPACITY, Popups, numLabel, plusLabel } from './popups';
 import { SHAKE_MAX, Shake } from './shake';
 import { TOAST_QUEUE_MAX, TOAST_TIME, TOAST_Y, Toasts } from './toasts';
 
@@ -37,7 +45,7 @@ describe('ParticlePool', () => {
   it('holds at least 256 and drops spawns past capacity without throwing', () => {
     const p = new ParticlePool();
     expect(PARTICLE_CAPACITY).toBeGreaterThanOrEqual(256);
-    for (let i = 0; i < PARTICLE_CAPACITY + 50; i++) p.spawn(PK.shard, 0, 0, 0, 0, 1, RAMP.pink);
+    for (let i = 0; i < PARTICLE_CAPACITY + 50; i++) p.spawn(PK.shard, 0, 0, 0, 0, 1, RAMP.madder);
     expect(p.count).toBe(PARTICLE_CAPACITY);
     expect(p.dropped).toBe(50);
   });
@@ -50,7 +58,7 @@ describe('ParticlePool', () => {
     let peak = 0;
     for (let tick = 0; tick < 600; tick++) {
       for (let i = 0; i < 20; i++) {
-        p.spawn(rng.int(0, 3) as 0, 0, 0, rng.range(-50, 50), 0, rng.range(0.05, 1), RAMP.cyan);
+        p.spawn(rng.int(0, 3) as 0, 0, 0, rng.range(-50, 50), 0, rng.range(0.05, 1), RAMP.frost);
       }
       p.update(DT);
       peak = Math.max(peak, p.count);
@@ -68,15 +76,15 @@ describe('ParticlePool', () => {
 
   it('throttles sparks near the cap, but not other kinds', () => {
     const p = new ParticlePool();
-    for (let i = 0; i <= SPARK_SOFT_CAP; i++) p.spawn(PK.shard, 0, 0, 0, 0, 1, RAMP.pink);
+    for (let i = 0; i <= SPARK_SOFT_CAP; i++) p.spawn(PK.shard, 0, 0, 0, 0, 1, RAMP.madder);
     expect(p.spawn(PK.spark, 0, 0, 0, 0, 1, RAMP.white)).toBe(-1);
-    expect(p.spawn(PK.shard, 0, 0, 0, 0, 1, RAMP.pink)).toBeGreaterThanOrEqual(0);
+    expect(p.spawn(PK.shard, 0, 0, 0, 0, 1, RAMP.madder)).toBeGreaterThanOrEqual(0);
   });
 
   it('moves, applies gravity and drag, and expires particles', () => {
     const p = new ParticlePool();
-    p.spawn(PK.shard, 0, 0, 60, 0, 0.5, RAMP.pink);
-    p.spawn(PK.shard, 0, 0, 60, 0, 0.5, RAMP.pink, 1, 100, 0.1);
+    p.spawn(PK.shard, 0, 0, 60, 0, 0.5, RAMP.madder);
+    p.spawn(PK.shard, 0, 0, 60, 0, 0.5, RAMP.madder, 1, 100, 0.1);
     p.update(0.25);
     expect(p.x[0]).toBeCloseTo(15);
     expect(p.x[1] as number).toBeLessThan(15);
@@ -183,20 +191,32 @@ describe('Toasts', () => {
   });
 });
 
-describe('ScorePopups', () => {
-  it('bigger scores read hotter', () => {
-    expect(popupColor(10)).toBe(HUES.cyan);
-    expect(popupColor(50)).toBe(HUES.yellow);
-    expect(popupColor(100)).toBe(WHITE);
+describe('Popups', () => {
+  it('a score is a gold +N, and labels are made once per number', () => {
+    const p = new Popups();
+    p.spawn(100, 100, 10);
+    expect(p.items[0]!.text).toBe('+10');
+    expect(p.items[0]!.color).toBe(GOLDLEAF.light);
+    expect(plusLabel(7)).toBe('+7');
+    expect(numLabel(12.4)).toBe('12');
+  });
+
+  it('keeps a popup whole on screen at the map edge', () => {
+    const p = new Popups();
+    p.spawnText(0, 100, 'LONGHOUSE!', GOLDLEAF.light, 'ui');
+    p.spawnText(239, 100, 'LONGHOUSE!', GOLDLEAF.light, 'ui');
+    const half = p.items[0]!.half;
+    expect(p.items[0]!.x).toBeGreaterThanOrEqual(half);
+    expect(p.items[1]!.x).toBeLessThanOrEqual(240 - half);
   });
 
   it('recycles the oldest when full', () => {
-    const p = new ScorePopups();
+    const p = new Popups();
     for (let i = 0; i < POPUP_CAPACITY; i++) {
-      p.spawn(0, 0, i);
+      p.spawn(100, 0, i);
       p.update(DT);
     }
-    p.spawn(0, 0, 999);
+    p.spawn(100, 0, 999);
     expect(p.count).toBe(POPUP_CAPACITY);
     expect(p.items.some((x) => x.text === '+0')).toBe(false);
     expect(p.items.some((x) => x.text === '+999')).toBe(true);
@@ -208,9 +228,9 @@ describe('ScorePopups', () => {
 describe('Fx reactions', () => {
   it('ring, sparks and shards spawn what they say', () => {
     const { fx } = setup();
-    fx.ring(100, 200, RAMP.yellow, 2, 60, 0.25);
-    fx.sparks(5, 100, 200, -Math.PI / 2, Math.PI, RAMP.yellow, 70);
-    fx.shards(6, 100, 300, RAMP.steel);
+    fx.ring(100, 200, RAMP.gold, 2, 60, 0.25);
+    fx.sparks(5, 100, 200, -Math.PI / 2, Math.PI, RAMP.gold, 70);
+    fx.shards(6, 100, 300, RAMP.iron);
     expect(countKind(fx.particles, PK.ring)).toBe(1);
     expect(countKind(fx.particles, PK.spark)).toBe(5);
     expect(countKind(fx.particles, PK.shard)).toBe(6);
@@ -239,10 +259,11 @@ describe('Fx reactions', () => {
   it('a flood of effects never overflows the pool', () => {
     const { fx } = setup();
     for (let i = 0; i < 400; i++) {
-      fx.sparks(5, i % 240, 100, 0, Math.PI, RAMP.yellow);
-      fx.shards(6, i % 240, 300, RAMP.steel);
+      fx.sparks(5, i % 240, 100, 0, Math.PI, RAMP.gold);
+      fx.shards(6, i % 240, 300, RAMP.iron);
     }
-    expect(fx.particles.count).toBeLessThanOrEqual(PARTICLE_CAPACITY);
+    expect(fx.particles.count).toBeLessThanOrEqual(PARTICLE_BUDGET);
+    expect(PARTICLE_BUDGET).toBeLessThanOrEqual(PARTICLE_CAPACITY);
     expect(fx.particles.dropped).toBeGreaterThan(0);
     for (let i = 0; i < 120; i++) fx.update(DT);
     expect(fx.particles.count).toBe(0);
@@ -298,9 +319,9 @@ describe('drawing', () => {
       circle: () => void calls.circle++,
     } as unknown as Renderer;
     const { w, fx } = setup();
-    fx.ring(100, 200, RAMP.yellow, 2, 60, 0.25);
-    fx.sparks(5, 100, 200, -Math.PI / 2, Math.PI, RAMP.yellow, 70);
-    fx.shards(6, 100, 300, RAMP.steel);
+    fx.ring(100, 200, RAMP.gold, 2, 60, 0.25);
+    fx.sparks(5, 100, 200, -Math.PI / 2, Math.PI, RAMP.gold, 70);
+    fx.shards(6, 100, 300, RAMP.iron);
     fx.popups.spawn(50, 60, 10);
     w.events.emit('toast', { text: 'HELLO' });
     for (let i = 0; i < 8; i++) fx.update(DT);

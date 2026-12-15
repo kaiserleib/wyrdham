@@ -13,6 +13,8 @@ export interface TextOpts {
   shadow?: boolean;
   /** Bitmap font (gfx/font.ts). Default 'ui'; 'small' is the 3×5 HUD font. */
   font?: 'ui' | 'small';
+  /** Integer upscale (default 1), for banners. The shadow scales with it. */
+  scale?: number;
 }
 
 /**

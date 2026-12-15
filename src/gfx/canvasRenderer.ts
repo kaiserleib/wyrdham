@@ -18,7 +18,8 @@ const textScratch: {
   color: string | undefined;
   align: TextOpts['align'];
   shadow: boolean | undefined;
-} = { font: undefined, color: undefined, align: undefined, shadow: undefined };
+  scale: number | undefined;
+} = { font: undefined, color: undefined, align: undefined, shadow: undefined, scale: undefined };
 
 /** Canvas 2D renderer: cached sprite sheets, bitmap fonts, whole-pixel primitives. */
 export class CanvasRenderer implements Renderer {
@@ -131,6 +132,7 @@ export class CanvasRenderer implements Renderer {
     textScratch.color = opts?.color;
     textScratch.align = opts?.align;
     textScratch.shadow = opts?.shadow;
+    textScratch.scale = opts?.scale;
     drawText(this.ctx, str, this.px(x), this.py(y), textScratch);
   }
 
