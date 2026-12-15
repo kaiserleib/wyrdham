@@ -2,3 +2,5 @@
 import './icons.sprites';
 import './land.sprites';
 import './buildings.sprites';
+import './walkers.sprites';
+import './lairs.sprites';
