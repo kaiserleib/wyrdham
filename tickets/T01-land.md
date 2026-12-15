@@ -1,5 +1,5 @@
 # T01 — Land: terrain tiles, seasons, cursor and reach
-Status: todo
+Status: done
 Wave: 1 · Depends on: T00 · Blocks: T10, T16
 
 ## Goal
@@ -30,11 +30,11 @@ The map looks like a place: seasonal terrain tiles for every plot, shore lips, f
 Unit-test the pure parts: shore-edge detection for a small map, sweep progress → which season a row draws, reach rect clipping at the map edges. Gallery section `tools/sections/land.ts`: every tile × season, the cursor, and a 10×12 render of Meadowham in each season.
 
 ## Acceptance criteria
-- [ ] All four seasons of Meadowham look distinct in the gallery, and winter is unmistakably snow
-- [ ] Forest crowns overlap the plot above without gaps or z-fighting
-- [ ] The sweep runs once per season change and never on the first tick
-- [ ] Cursor and reach draw from `viewOf(w)` (set them by hand in the gallery to show it)
-- [ ] build, test, lint pass; committed
+- [x] All four seasons of Meadowham look distinct in the gallery, and winter is unmistakably snow (checked by eye in screenshots of the gallery; spring and summer differ only by flowers and a warmer fleck, as the art direction asks)
+- [x] Forest crowns overlap the plot above without gaps or z-fighting (by eye, gallery and the running game)
+- [x] The sweep runs once per season change and never on the first tick (unit tests; seen in the game at `?t=43` across autumn → winter)
+- [x] Cursor and reach draw from `viewOf(w)` (set them by hand in the gallery to show it)
+- [x] build, test, lint pass; committed (e2e smoke also passes)
 
 ## Out of scope
 Buildings, lairs, walkers (T02, T03, T10). Snow and petal particles (T16). Selecting plots (T11).
@@ -43,7 +43,41 @@ Buildings, lairs, walkers (T02, T03, T10). Snow and petal particles (T16). Selec
 Reads `sim/types.ts` (map constants), `sim/world.ts`, `game/view.ts`, `engine/events.ts` (`seasonChanged`).
 
 ## Contract changes
-*(Filled in by the implementer.)*
+No contract file changed. Two sanctioned one-line edits outside Owns:
+- `src/art/index.ts`: imports `./land.sprites`.
+- `tests/ids.test.ts`: `tile` removed from `UNDRAWN_PREFIXES` (rule 6). T02 and T03 edit the same line, so expect a trivial merge conflict there and in `src/art/index.ts`.
+
+`seasonShown` returns one field more than the ticket asked for (`from`); see Notes.
 
 ## Notes
-*(Filled in by the implementer.)*
+
+### API for later tickets (all from `src/game/land/index.ts`)
+- `landModule`: layers `land` (z 0) and `landCursor` (z 60). `init` listens to `seasonChanged`.
+- `seasonShown(w): { season, from, sweepY }`. `season` is the season the land is turning to; `from` is the one still drawn below the edge (equal to `season` when nothing sweeps); `sweepY` is the edge in playfield px, or null. **The object is reused per world: read it, don't keep it.**
+- `seasonAtRow(w, ty): Season`: the season plot row `ty` is drawn in this frame. **T10: use this for `_snow` roofs** (`seasonAtRow(w, b.ty) === 3`; for the hall use its lower row, `b.ty + 1`).
+- `SWEEP_SECONDS` (1.2): T16's snow and petals should fall for this long after `seasonChanged`.
+- Pure helpers, also exported: `shoreEdges(terrain, tx, ty)` (bits N=1, E=2, S=4, W=8, the frame order of `tile_shore`), `sweepEdge(elapsed)`, `rowSeason(ty, season, from, sweepY)`, `reachRect(tx, ty, range, out)`.
+- Sprites (`src/art/land.sprites.ts`): `tile_meadow_<season>`, `tile_forest_<season>` (24×30, anchor bottom), `tile_rock_<season>` (24×24, anchor bottom), `tile_water_<season>` (winter has 1 frame), `tile_shore` (4 frames, each a strip inside a 24×24 cell, drawn centred on the water plot), `fx_cursor` (26×26, 2 frames). The file also exports the `OCHRE` and `RUST` ramps.
+
+### Calls made (the user was away)
+- **The sweep turns the map a row at a time**, as the ticket words it: a row switches when the edge passes its middle, so 12 steps in 1.2 s. No edge line is drawn. A pixel-exact edge (clipping) would be smoother but would not match roofs that can only switch whole.
+- **"First `seasonChanged` of a reign" means the first one this world's land module hears**, whatever season it names, so a `?t=N` start does not sweep either. Before that event (and in a world built with `createWorld` alone, as the gallery's four still maps are) the land draws `w.cal.season`.
+- **Forest and rock plots draw a meadow tile underneath**; the trees and crags are sprites with transparency on top. `tile_rock` is anchored at the bottom so both are drawn from the plot's bottom edge.
+- **Water plots shimmer out of step** (`frame = shimmer + tx + ty`), so the river is not one tile repeated. The ticket only fixed the variant rule for ground tiles.
+- **Snow caps are stamped by the same generator** that draws the crown or crag (a `snow` flag), then the ramp is swapped (crowns go a step darker in winter). The shapes are not redrawn.
+- **Winter ground is brighter than rule 6's 45–65% value band** (`SNOW.light` base). The acceptance box asks for unmistakable snow, and the palette table gives `#e8f0f8` as winter ground.
+- **`tile_shore` is one sprite for all seasons**, per the id list, so the sand lip stays sand-coloured beside ice.
+- **No lip along the map's edge**: off-map counts as more water.
+- **A reach of 0 draws nothing** (cot, tower and so on): just the cursor.
+- **The cursor and the shimmer run on `w.time`.** `GameScene` stops stepping while `playUi.modal(w)` is true, so if T11 makes the build drawer modal the cursor will stand still (on its first frame or its second) while it is open. See Follow-ups.
+- `SWEEP_SECONDS`, the shimmer rate and the cursor rate are constants in `src/game/land/`, not in `src/content/`: they are presentation timings and `content/` is outside this ticket.
+
+### Follow-ups
+- T11: if the drawer is modal and a still cursor looks wrong, the fix is a presentation clock (the layer gets only `w`, `r`, `alpha` today), which is a contract question for the coordinator.
+- T10: lairs and buildings draw at z 40, above every crown. A building on the row above a forest plot will have its base overlapped by nothing (crowns are in the land layer), which is right for roofs but means a tall crown never hides a building behind it. If that looks wrong, the forest pass would have to move into T10's depth sort.
+- Meadowham's forest reads as an orchard of single trees rather than a closed wood. Denser crowns are an art pass in `CROWNS` in `land.sprites.ts`.
+
+### Not verified
+- "No allocations per frame" is by reading the code (one shared `SpriteOpts`, one shared rect, ids built at import), not by a heap profile.
+- Looked at in Chromium only (Playwright screenshots of the gallery at 4× and of the game at 390×844). Not seen on a phone.
+- The `farm`, `fisher` and `woodcutter` rings and the clipped reach were seen in the gallery tour for one plot each, not for every edge case; `reachRect` clipping is unit-tested.
