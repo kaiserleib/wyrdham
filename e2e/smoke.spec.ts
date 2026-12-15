@@ -33,6 +33,8 @@ test('title to play: the clock runs, pause and resume', async ({ page }) => {
   expect(start.season).toBe(0);
   expect(start.folk).toBeGreaterThan(0);
   expect(start.food).toBeGreaterThan(0);
+  // The charter is read first, and holds the clock until BEGIN THE REIGN is tapped.
+  await tapItem(page, 'GameScene', 'begin');
   await expect
     .poll(async () => ((await probe(page)) as WorldProbe).tick, { timeout: 5000 })
     .toBeGreaterThan(start.tick + 30);

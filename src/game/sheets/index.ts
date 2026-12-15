@@ -1,4 +1,230 @@
+// The rest of the in-reign interface: the Dooms, Charter and petition sheets, the bounty
+// and hero cards, the chronicle strip and old Wuffa's counsel. Presentation only: it
+// reads the world and changes it by `issue()`.
+import type { Renderer } from '../../gfx/renderer';
+import { findFoe, findHero } from '../../sim/combat';
+import type { DrawLayer, System, World } from '../../sim/world';
+import type { Sheet } from '../../ui';
 import type { GameModule } from '../module';
+import { playUi } from '../playui';
+import { pickAt } from '../townview';
+import { viewOf } from '../view';
+import { createBountyCard, createHeroCard, type BountyCard, type HeroCard } from './cards';
+import { createCharterSheet, type CharterSheet } from './charter';
+import { createChronicler, flushChronicle, type Chronicler } from './chronicle';
+import { createCounsel, nextHint, type Counsel } from './counsel';
+import { createDoomsSheet, type DoomsSheet } from './dooms';
+import { createPetitionSheet, petitionById, type PetitionSheet } from './petition';
+import {
+  createStrip,
+  drawStrip,
+  hintShowing,
+  pushLine,
+  STRIP_H,
+  STRIP_Y,
+  tickStrip,
+  type Strip,
+} from './strip';
 
-// Stub. T?? fills this folder: the dooms, charter, petition, bounty and chronicle sheets (z 110).
-export const sheetsModule: GameModule = { name: 'sheets' };
+export { BOUNTY_ID, HERO_ID, POST_ID, CLEARED_LINE, FULL_LINE, NO_HERO_LINE } from './cards';
+export { BEGIN_ID, CHARTER_ID, MOOD_SHOWN, PROMISES_SHOWN } from './charter';
+export { FYRD_NAME, PARTY_GAP, plainName, REPEAT } from './chronicle';
+export { HINT_PREFIX } from './counsel';
+export { DOOMS_ID } from './dooms';
+export { effectLines, effectParts, effectSummary } from './effects';
+export { NO_ID, PETITION_ID, SUMMARY_W, YES_ID } from './petition';
+export {
+  HINT_SECONDS,
+  MIN_SECONDS,
+  QUEUE_MAX,
+  SHOW_SECONDS,
+  STRIP_TEXT_W,
+  createStrip,
+  drawStrip,
+  pushLine,
+  tickStrip,
+  type Strip,
+  type StripLine,
+  type Tone,
+} from './strip';
+
+/** Seconds between looks at whether Wuffa has something to say. */
+const HINT_EVERY = 0.5;
+
+export interface SheetSet {
+  dooms: DoomsSheet;
+  charter: CharterSheet;
+  petition: PetitionSheet;
+  bounty: BountyCard;
+  hero: HeroCard;
+}
+
+interface SheetsState extends SheetSet {
+  strip: Strip;
+  chronicler: Chronicler;
+  counsel: Counsel;
+  hintT: number;
+}
+
+const states = new WeakMap<World, SheetsState>();
+
+function stateOf(w: World): SheetsState | undefined {
+  return states.get(w);
+}
+
+/** Opens a sheet that is not about a plot: nothing stays selected under it. */
+function openPlain(w: World, sheet: Sheet): void {
+  const view = viewOf(w);
+  view.selected = -1;
+  view.preview = null;
+  playUi.openSheet(w, sheet);
+}
+
+/** DOOMS / CHARTER on the bar: opens the sheet, or closes it if it is the one showing. */
+function toggle(w: World, sheet: Sheet, refresh: () => void): void {
+  if (playUi.host(w).current === sheet) {
+    playUi.closeSheet(w);
+    return;
+  }
+  refresh();
+  openPlain(w, sheet);
+}
+
+function openDooms(w: World): void {
+  const st = stateOf(w);
+  if (st) toggle(w, st.dooms.sheet, st.dooms.refresh);
+}
+
+function openCharter(w: World): void {
+  const st = stateOf(w);
+  if (st) toggle(w, st.charter.sheet, () => st.charter.refresh(false));
+}
+
+/** A tap on the map: a foe or a hero under the finger first, then a lair on the plot. */
+function onPlot(w: World, tile: number, x: number, y: number): boolean {
+  const st = stateOf(w);
+  if (!st) return false;
+  const hit = pickAt(w, x, y);
+  if (hit) {
+    if (hit.type === 'foe') {
+      const f = findFoe(w, hit.id);
+      if (!f) return false;
+      st.bounty.showFoe(f);
+      playUi.openSheet(w, st.bounty.sheet);
+    } else {
+      const h = findHero(w, hit.id);
+      if (!h) return false;
+      st.hero.show(h);
+      playUi.openSheet(w, st.hero.sheet);
+    }
+    return true;
+  }
+  const lair = w.map.lair[tile];
+  if (!lair) return false;
+  st.bounty.showLair(lair);
+  playUi.openSheet(w, st.bounty.sheet);
+  return true;
+}
+
+// The play UI keeps one set of hooks for every world: plug in once.
+let plugged = false;
+
+function plug(): void {
+  if (plugged) return;
+  plugged = true;
+  playUi.registerBarAction('dooms', openDooms);
+  playUi.registerBarAction('charter', openCharter);
+  playUi.registerPlotHandler(onPlot);
+}
+
+function init(w: World): void {
+  plug();
+  const close = (): void => playUi.closeSheet(w);
+  const st: SheetsState = {
+    dooms: createDoomsSheet(w, close),
+    charter: createCharterSheet(w, close),
+    petition: createPetitionSheet(w, close),
+    bounty: createBountyCard(w),
+    hero: createHeroCard(),
+    strip: createStrip(),
+    chronicler: createChronicler(w),
+    counsel: createCounsel(w),
+    hintT: 0,
+  };
+  states.set(w, st);
+
+  w.events.on('chronicle', (e) => pushLine(st.strip, e.text, e.tone));
+  // The charter is read before the reign begins. A reign entered part-way (`?t=`, the
+  // store shots and the ad capture) is already running: nothing opens over it.
+  w.events.on('runStarted', (e) => {
+    if (e.time > 0) return;
+    st.charter.refresh(true);
+    openPlain(w, st.charter.sheet);
+  });
+  w.events.on('petitionRaised', (e) => {
+    const def = petitionById(e.id);
+    if (!def) return;
+    st.petition.show(def);
+    openPlain(w, st.petition.sheet);
+  });
+  // Answered some other way (the headless safety, a bot): the sheet has nothing left to ask.
+  w.events.on('petitionAnswered', () => {
+    if (playUi.host(w).current === st.petition.sheet) playUi.closeSheet(w);
+  });
+}
+
+/**
+ * Runs with the sim, so the strip's clock stops with the reign (a sheet, a pause).
+ * At 2x two ticks share a frame: the strip keeps the clock on the wall.
+ */
+const sheetsSystem: System = {
+  name: 'sheets',
+  update(w, dt) {
+    const st = stateOf(w);
+    if (!st) return;
+    flushChronicle(w, st.chronicler);
+    const real = dt / playUi.speed(w);
+    tickStrip(st.strip, real);
+    st.hintT -= real;
+    if (st.hintT > 0) return;
+    st.hintT = HINT_EVERY;
+    if (hintShowing(st.strip) || playUi.host(w).current) return;
+    const hint = nextHint(w, st.counsel);
+    if (hint) pushLine(st.strip, hint, 'plain', true);
+  },
+};
+
+/** z 105: over the play UI's vellum band, and hidden while a sheet covers it. */
+const chronicleLayer: DrawLayer = {
+  name: 'chronicle',
+  z: 105,
+  draw(w: World, r: Renderer) {
+    const st = stateOf(w);
+    if (!st || !st.strip.cur) return;
+    if (playUi.host(w).top < r.offsetY + STRIP_Y + STRIP_H) return;
+    const sx = r.shakeX;
+    const sy = r.shakeY;
+    r.shakeX = 0;
+    r.shakeY = 0;
+    drawStrip(r, st.strip);
+    r.shakeX = sx;
+    r.shakeY = sy;
+  },
+};
+
+/** The strip of a world (tests, the gallery). */
+export function stripOf(w: World): Strip | null {
+  return stateOf(w)?.strip ?? null;
+}
+
+/** The sheets of a world, to open with sample data (tests, the gallery). */
+export function sheetsOf(w: World): SheetSet | null {
+  return stateOf(w) ?? null;
+}
+
+export const sheetsModule: GameModule = {
+  name: 'sheets',
+  init,
+  systems: [sheetsSystem],
+  layers: [chronicleLayer],
+};
