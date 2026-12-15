@@ -194,21 +194,24 @@ describe('dooms sheet', () => {
     expect(w.moot.cooldown.feast).toBe(DOOMS.feast.cooldown);
   });
 
-  it('a doom the stores cannot cover, or one cooling down, is disabled', () => {
+  it('a doom the stores cannot cover, or one cooling down, is dimmed and says no when tapped', () => {
     const { world: w } = reign();
     w.town.food = 10;
     w.town.silver = 5;
     w.moot.cooldown.tithe = 2;
     playUi.onKey(w, 'KeyD');
-    const state = (id: string) => playUi.host(w).current!.buttons.find((b) => b.id === id)!.state;
-    expect(state('feast')).toBe('disabled');
-    expect(state('geld')).toBe('disabled');
-    expect(state('tithe')).toBe('disabled');
-    expect(state('fyrd')).toBe('normal');
+    const dim = (id: string) => playUi.host(w).current!.buttons.find((b) => b.id === id)!.dim;
+    expect(dim('feast')).toBe(true);
+    expect(dim('geld')).toBe(true);
+    expect(dim('tithe')).toBe(true);
+    expect(dim('fyrd')).toBe(false);
+    const sfx: string[] = [];
+    w.events.on('sfx', (e) => sfx.push(e.id));
     tapItem(w, 'feast');
     tapItem(w, 'tithe');
     expect(w.commands).toEqual([]);
     expect(openId(w)).toBe(DOOMS_ID);
+    expect(sfx.filter((id) => id === 'reject')).toHaveLength(2);
     const { texts } = drawn(w);
     expect(texts.map((t) => t.str)).toContain('READY IN 2 SEASONS');
     w.moot.cooldown.tithe = 1;
@@ -288,8 +291,8 @@ describe('charter sheet', () => {
         w.town.fear = 9;
         w.town.folk = 40;
         w.town.favor.ceorls = 100;
-        w.town.mods.push({ id: 'doom_feast', amount: 15, seasonsLeft: 2 });
-        w.town.mods.push({ id: 'doom_tithe', amount: -15, seasonsLeft: 2 });
+        w.town.mods.push({ id: 'feast', amount: 15, seasonsLeft: 2 });
+        w.town.mods.push({ id: 'double_tithe', amount: -15, seasonsLeft: 2 });
         w.town.mods.push({ id: 'promise_broken', amount: -10, seasonsLeft: 2 });
         w.town.mods.push({ id: 'promise_kept', amount: 5, seasonsLeft: 2 });
         w.town.mods.push({ id: 'monks_alms', amount: 5, seasonsLeft: 2 });

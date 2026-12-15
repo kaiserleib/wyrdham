@@ -482,7 +482,13 @@ describe('dooms', () => {
       });
       expect(w.town.mods, id).toEqual(
         def.effect.mood
-          ? [{ id: 'doom_' + id, amount: def.effect.mood, seasonsLeft: def.effect.moodSeasons }]
+          ? [
+              {
+                id: id === 'tithe' ? 'double_tithe' : id,
+                amount: def.effect.mood,
+                seasonsLeft: def.effect.moodSeasons,
+              },
+            ]
           : [],
       );
       expect(w.moot.cooldown[id], id).toBe(def.cooldown);
@@ -499,7 +505,7 @@ describe('dooms', () => {
     const s = rich({ startT: 2 * YEAR_SECONDS + 1 });
     s.doom('feast');
     expect(s.w.town.food).toBe(70);
-    expect(s.w.town.mods).toEqual([{ id: 'doom_feast', amount: 15, seasonsLeft: 2 }]);
+    expect(s.w.town.mods).toEqual([{ id: 'feast', amount: 15, seasonsLeft: 2 }]);
     s.doom('geld');
     // Year 3: 40 + 10 for each year so far.
     expect(s.w.town.silver).toBe(200 - 60);
@@ -562,7 +568,7 @@ describe('dooms', () => {
     s.doom('tithe');
     expect(w.town.silver).toBe(silver + DOOM_RULES.titheTimes * tithe);
     expect(s.of('tithePaid')).toEqual([{ type: 'tithePaid', silver: 14 }]);
-    expect(w.town.mods).toEqual([{ id: 'doom_tithe', amount: -15, seasonsLeft: 4 }]);
+    expect(w.town.mods).toEqual([{ id: 'double_tithe', amount: -15, seasonsLeft: 4 }]);
     expect(w.town.favor).toMatchObject({ ceorls: FAVOR.start - 10, monks: FAVOR.start + 5 });
     expect(w.moot.cooldown.tithe).toBe(4);
   });

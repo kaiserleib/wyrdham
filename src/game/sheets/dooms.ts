@@ -63,7 +63,8 @@ export function createDoomsSheet(w: World, close: () => void): DoomsSheet {
       row.cost = silver > 0 ? String(silver) : food > 0 ? String(food) : 'FREE';
       row.costIcon = silver > 0 ? 'icon_silver' : food > 0 ? 'icon_food' : '';
       row.short = w.town.food < food || w.town.silver < silver;
-      (buttons[i] as SheetButton).state = canDoom(w, row.id) === null ? 'normal' : 'disabled';
+      // Dimmed, not dead: a tap on a doom that can't be proclaimed still says no.
+      (buttons[i] as SheetButton).dim = canDoom(w, row.id) !== null;
     }
   }
 
@@ -74,7 +75,7 @@ export function createDoomsSheet(w: World, close: () => void): DoomsSheet {
       const row = rows[i] as Row;
       const b = buttons[i] as SheetButton;
       const def = DOOMS[row.id];
-      const off = b.state === 'disabled';
+      const off = b.dim === true;
       const x = b.x;
       const y = top + b.y;
       const right = x + b.w - 7;
@@ -99,6 +100,10 @@ export function createDoomsSheet(w: World, close: () => void): DoomsSheet {
     buttons,
     draw,
     onButton(id) {
+      if (canDoom(w, id as DoomId) !== null) {
+        w.events.emit('sfx', { id: 'reject' });
+        return;
+      }
       issue(w, { type: 'doom', id: id as DoomId });
       close();
     },

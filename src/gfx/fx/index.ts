@@ -9,8 +9,6 @@ export {
   PARTICLE_BUDGET,
   POPUP_DMG,
   SMASH_SFX_GAP,
-  buildingFlash,
-  buildingLift,
   fxFor,
   hapticsAreEnabled,
   setHapticsEnabled,

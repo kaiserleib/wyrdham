@@ -6,7 +6,7 @@ import { createRng, type Rng } from '../../engine/rng';
 import { platform, type HapticKind } from '../../platform';
 import { findHero } from '../../sim/combat';
 import { tileCx, tileCy } from '../../sim/grid';
-import { TILE, WORLD_W, type BuildingKind, type EntityId, type FoeKind } from '../../sim/types';
+import { TILE, WORLD_W, type BuildingKind, type FoeKind } from '../../sim/types';
 import type { DrawLayer, System, World } from '../../sim/world';
 import { GOLDLEAF, IRON, MADDER, VELLUM, WHITE } from '../palette';
 import type { Renderer } from '../renderer';
@@ -56,11 +56,8 @@ export const PARTICLE_BUDGET = 200;
 export const POPUP_DMG = 8;
 export const HIT_SFX_GAP = 0.08;
 export const SMASH_SFX_GAP = 0.15;
-/** A finished building stands 2 px tall for 3 frames; a flash lasts 2. */
-const POP_TIME = 3 / 60;
-const POP_LIFT = 2;
+/** The white burst when a house betters itself. (The building's own pop and flash are the town view's.) */
 const FLASH_TIME = 2 / 60;
-const MARKS = 8;
 
 // Payloads that never vary are made once: an event costs no allocation.
 const SHAKE_DAMAGED = Object.freeze({ mag: 1, dur: 0.1 });
@@ -120,10 +117,6 @@ export class Fx {
   private lastSmash = -Infinity;
   /** False until the reign's first `seasonChanged`, which arrives without a sweep or a horn. */
   private begun = false;
-  // Buildings popping or flashing right now, for the town view to read.
-  private readonly markId = new Int32Array(MARKS);
-  private readonly markPop = new Float32Array(MARKS);
-  private readonly markFlash = new Float32Array(MARKS);
   private readonly sfxPayloads = new Map<string, { id: string }>();
   private readonly haptic: (kind: HapticKind) => void;
   private readonly hitstop: (dur: number) => void;
@@ -183,8 +176,6 @@ export class Fx {
     this.weather.clear();
     this.banner.clear();
     this.shots.clear();
-    this.markPop.fill(0);
-    this.markFlash.fill(0);
     this.begun = false;
     this.lastHit = this.lastSmash = -Infinity;
   }
@@ -199,10 +190,6 @@ export class Fx {
     this.toasts.update(dt);
     this.banner.update(dt);
     this.shake.update(dt, this.rng);
-    for (let i = 0; i < MARKS; i++) {
-      if ((this.markPop[i] as number) > 0) this.markPop[i] = (this.markPop[i] as number) - dt;
-      if ((this.markFlash[i] as number) > 0) this.markFlash[i] = (this.markFlash[i] as number) - dt;
-    }
   }
 
   /** Bursts, weather and banners alive right now: what the budget counts. */
@@ -223,22 +210,6 @@ export class Fx {
   drawOverlay(r: Renderer): void {
     this.banner.draw(r);
     this.toasts.draw(r, WORLD_W);
-  }
-
-  /** Px to draw building `id` higher this frame: 2 for the 3 frames after it is finished. */
-  buildingLift(id: EntityId): number {
-    for (let i = 0; i < MARKS; i++) {
-      if (this.markId[i] === id && (this.markPop[i] as number) > 0) return POP_LIFT;
-    }
-    return 0;
-  }
-
-  /** Building `id` should be drawn all white this frame (a house bettered itself, or it was hit). */
-  buildingFlash(id: EntityId): boolean {
-    for (let i = 0; i < MARKS; i++) {
-      if (this.markId[i] === id && (this.markFlash[i] as number) > 0) return true;
-    }
-    return false;
   }
 
   /** An expanding outline circle. */
@@ -372,28 +343,6 @@ export class Fx {
     }
   }
 
-  private mark(id: EntityId, pop: number, flash: number): void {
-    let slot = -1;
-    for (let i = 0; i < MARKS; i++) {
-      if (this.markId[i] === id) {
-        slot = i;
-        break;
-      }
-      if (slot < 0 && (this.markPop[i] as number) <= 0 && (this.markFlash[i] as number) <= 0) {
-        slot = i;
-      }
-    }
-    // All eight busy in the same three frames: the first gives way.
-    if (slot < 0) slot = 0;
-    if (this.markId[slot] !== id) {
-      this.markId[slot] = id;
-      this.markPop[slot] = 0;
-      this.markFlash[slot] = 0;
-    }
-    if (pop > 0) this.markPop[slot] = pop;
-    if (flash > 0) this.markFlash[slot] = flash;
-  }
-
   /** Only the sounds no other module plays (see the ticket): one cached payload per id. */
   private sfx(id: string): void {
     let p = this.sfxPayloads.get(id);
@@ -416,7 +365,6 @@ export class Fx {
   };
 
   private readonly onFinished = (e: GameEvents['buildingFinished']): void => {
-    this.mark(e.id, POP_TIME, 0);
     this.sparkles(6, plotX(e.kind, e.tx), plotY(e.kind, e.ty) - 2, RAMP.gold);
     if (e.kind === 'minster') this.sfx('bell');
   };
@@ -429,7 +377,6 @@ export class Fx {
     const x = tileCx(e.tx);
     const y = tileCy(e.ty);
     if (e.to > e.from) {
-      this.mark(e.id, 0, FLASH_TIME);
       this.particles.spawn(PK.flash, x, y, 0, 0, FLASH_TIME + 0.02, RAMP.white, 9);
       this.sparkles(10, x, y, RAMP.gold);
       this.popups.spawnText(x, y - 10, HOUSE_WORDS[e.to] ?? '', GOLDLEAF.light, 'ui');
@@ -477,7 +424,6 @@ export class Fx {
   };
 
   private readonly onDamaged = (e: GameEvents['buildingDamaged']): void => {
-    this.mark(e.id, 0, FLASH_TIME);
     this.embers(4, plotX(e.kind, e.tx), plotY(e.kind, e.ty));
     this.w?.events.emit('shake', SHAKE_DAMAGED);
     if (this.clock - this.lastSmash >= SMASH_SFX_GAP) {
@@ -561,16 +507,6 @@ export function initFx(w: World): void {
   fx.attach(w);
   instances.set(w, fx);
   initMusic(w);
-}
-
-/** For the town view: px to raise building `id` this frame (the pop when it is finished). */
-export function buildingLift(w: World, id: EntityId): number {
-  return instances.get(w)?.buildingLift(id) ?? 0;
-}
-
-/** For the town view: draw building `id` all white this frame. */
-export function buildingFlash(w: World, id: EntityId): boolean {
-  return instances.get(w)?.buildingFlash(id) ?? false;
 }
 
 export const fxSystem: System = {

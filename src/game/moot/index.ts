@@ -241,7 +241,8 @@ function proclaim(w: World, id: DoomId): void {
   t.silver = Math.max(0, t.silver - doomSilver(w, id));
   // The tithe is reckoned before the doom's own favor shift can change what it pays.
   const tithe = id === 'tithe' ? DOOM_RULES.titheTimes * titheNow(w) : 0;
-  applyEffect(w, def.effect, 'doom_' + id);
+  // The mod's id is what the Charter sheet's mood list calls it.
+  applyEffect(w, def.effect, id === 'tithe' ? 'double_tithe' : id);
   w.moot.cooldown[id] = def.cooldown;
   if (id === 'fyrd') w.moot.fyrdT = DOOM_RULES.fyrdSeconds;
   w.events.emit('doomProclaimed', { id });
