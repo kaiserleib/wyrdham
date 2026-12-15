@@ -1,18 +1,25 @@
 // Scene routing. Scenes call these instead of importing each other, and main.ts hands
 // over the SceneManager once at boot.
 import type { SceneManager } from '../engine/scene';
-import type { RunResult } from '../meta';
+import type { ReignSummary } from '../game/rules';
+import type { ReignResult } from '../meta';
 import { BootScene } from './BootScene';
 import { GameScene, type GameSceneData } from './GameScene';
+import { HeirloomsScene } from './HeirloomsScene';
 import { PauseOverlay } from './PauseOverlay';
+import { RecordsScene } from './RecordsScene';
 import { ResultsOverlay } from './ResultsOverlay';
 import { SettingsOverlay } from './SettingsOverlay';
+import { ShireScene } from './ShireScene';
 import { TitleScene } from './TitleScene';
 
 export interface ResultsData {
-  /** What RETRY relaunches. */
+  /** What RULE AGAIN launches. */
   launch: GameSceneData;
-  result: RunResult;
+  /** The reign as it ended (`summary(w)`). */
+  summary: ReignSummary;
+  /** What it earned (`recordReign`). */
+  result: ReignResult;
 }
 
 let sm: SceneManager | null = null;
@@ -29,6 +36,9 @@ function scenes(): SceneManager {
 export const flow = {
   boot: (): void => scenes().replace(new BootScene()),
   title: (): void => scenes().replace(new TitleScene()),
+  shires: (): void => scenes().replace(new ShireScene()),
+  heirlooms: (): void => scenes().replace(new HeirloomsScene()),
+  records: (): void => scenes().replace(new RecordsScene()),
   /** A fresh run. `data.startT` is the "jump to moment" hook. */
   launch: (data: GameSceneData = {}): void => scenes().replace(new GameScene(), data),
   /** Overlays push over the current scene, which keeps rendering underneath, frozen. */

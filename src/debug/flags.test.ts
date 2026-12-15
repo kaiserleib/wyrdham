@@ -3,7 +3,10 @@ import { parseFlags } from './flags';
 
 describe('parseFlags', () => {
   it('reads every flag in a dev build', () => {
-    const f = parseFlags('?debug&god&sandbox&seed=abc&t=90&h=480&save=all&mute', true);
+    const f = parseFlags(
+      '?debug&god&sandbox&seed=abc&t=90&shire=saltmere&h=480&save=all&mute',
+      true,
+    );
     expect(f).toEqual({
       debug: true,
       perf: true,
@@ -11,6 +14,7 @@ describe('parseFlags', () => {
       sandbox: true,
       seed: 'abc',
       t: 90,
+      shire: 'saltmere',
       h: 480,
       save: 'all',
       mute: true,
@@ -30,7 +34,10 @@ describe('parseFlags', () => {
   });
 
   it('ignores cheats in production but keeps the seed', () => {
-    const f = parseFlags('?debug&god&sandbox&seed=abc&t=90&save=all&mute&perf', false);
+    const f = parseFlags(
+      '?debug&god&sandbox&seed=abc&t=90&shire=saltmere&save=all&mute&perf',
+      false,
+    );
     expect(f).toEqual({
       debug: false,
       perf: false,
@@ -38,6 +45,7 @@ describe('parseFlags', () => {
       sandbox: false,
       seed: 'abc',
       t: null,
+      shire: null,
       h: null,
       save: null,
       mute: false,
@@ -45,8 +53,8 @@ describe('parseFlags', () => {
   });
 
   it('rejects malformed numbers and unknown save presets', () => {
-    const f = parseFlags('?t=soon&h=&save=everything', true);
-    expect([f.t, f.h, f.save]).toEqual([null, null, null]);
+    const f = parseFlags('?t=soon&h=&save=everything&shire=mordor', true);
+    expect([f.t, f.h, f.save, f.shire]).toEqual([null, null, null, null]);
   });
 
   it('is frozen', () => {

@@ -3,17 +3,27 @@ import { flags } from '../debug/flags';
 import type { Scene, ScenePointer } from '../engine/scene';
 import { createGame, type Game } from '../game/game';
 import { playUi } from '../game/playui';
-import { startRun } from '../game/rules';
+import { reignRecords } from '../game/heroes';
+import { startRun, summary, type ReignSummary } from '../game/rules';
 import type { Renderer } from '../gfx/renderer';
 import type { UiEvent } from '../input';
-import { recordRun, type RunResult } from '../meta';
+import {
+  getSave,
+  heirloomsOwned,
+  recordReign,
+  type HeroRecord,
+  type ReignReport,
+  type ReignResult,
+} from '../meta';
 import type { Foe, Hero, ShireId } from '../sim/types';
-import { DEFAULT_SEED, type World } from '../sim/world';
+import type { World } from '../sim/world';
+import { freshSeed } from './common';
 import { flow } from './flow';
 
 export interface GameSceneData {
+  /** Default: `?seed=`, else a new one. */
   seed?: string;
-  /** Default: the first shire. */
+  /** Default: `?shire=`, else the first shire. */
   shire?: ShireId;
   /** Start this many seconds into the run ("jump to moment", `?t=`). */
   startT?: number;
@@ -36,37 +46,53 @@ export class GameScene implements Scene {
   private detachKeys: (() => void) | null = null;
   // Requests are acted on after the tick's systems, never mid-tick.
   private pauseWanted = false;
-  private result: RunResult | null = null;
+  private summary: ReignSummary | null = null;
+  private result: ReignResult | null = null;
   private overT = 0;
 
   get world(): World | null {
     return this.game?.world ?? null;
   }
 
-  /** What RESTART and RETRY relaunch: the same seed and shire, from the start. */
+  /** What RESTART relaunches: the same seed and shire, from the start. */
   get relaunch(): GameSceneData {
     return { seed: this.data.seed, shire: this.data.shire };
   }
 
+  /** What RULE AGAIN launches: the same shire under a new seed, unless `?seed=` pins it. */
+  get again(): GameSceneData {
+    return { seed: flags.seed ?? undefined, shire: this.data.shire };
+  }
+
   enter(data?: unknown): void {
-    this.data = (data ?? {}) as GameSceneData;
+    const d = (data ?? {}) as GameSceneData;
+    // Resolved here, so RESTART replays exactly this reign.
+    this.data = {
+      seed: d.seed ?? flags.seed ?? freshSeed(),
+      shire: d.shire ?? flags.shire ?? undefined,
+      startT: d.startT,
+    };
     this.game = createGame({
-      seed: this.data.seed ?? flags.seed ?? DEFAULT_SEED,
+      seed: this.data.seed,
       god: flags.god,
       shire: this.data.shire,
+      heirlooms: heirloomsOwned(getSave()),
     });
     const w = this.game.world;
     GameScene.current = this;
     this.detachAudio = attachAudio(w.events);
     this.pauseWanted = false;
     this.result = null;
+    this.summary = null;
     w.events.on('pauseRequested', () => {
       this.pauseWanted = true;
     });
     w.events.on('runOver', () => {
       if (this.result) return;
-      // Saved right away: a closed tab mustn't lose the score.
-      this.result = recordRun(w.run.score);
+      // Saved right away: a closed tab mustn't lose the reign.
+      const s = summary(w);
+      this.summary = s;
+      this.result = recordReign(reignReport(s, reignRecords(w)));
       this.overT = OVER_DELAY;
     });
     startRun(w, this.data.startT ?? 0);
@@ -120,7 +146,9 @@ export class GameScene implements Scene {
       this.pauseWanted = false;
       if (this.overT <= 0) return;
       this.overT -= dt;
-      if (this.overT <= 0) flow.results({ launch: this.relaunch, result: this.result });
+      if (this.overT <= 0 && this.summary) {
+        flow.results({ launch: this.again, summary: this.summary, result: this.result });
+      }
     } else if (this.pauseWanted) {
       this.pauseNow();
     }
@@ -134,6 +162,27 @@ export class GameScene implements Scene {
     game.render(r, alpha);
     if (flags.debug) drawHitboxes(game.world, r);
   }
+}
+
+/** What the save wants to know about a finished reign. The fyrd earns no place in the records. */
+export function reignReport(
+  s: ReignSummary,
+  heroes: readonly { name: string; kind: string; kills: number; year: number }[],
+): ReignReport {
+  const records: HeroRecord[] = [];
+  for (const h of heroes) {
+    if (h.kind !== 'huscarl' && h.kind !== 'hunter') continue;
+    records.push({ name: h.name, kind: h.kind, shire: s.shire, kills: h.kills, year: h.year });
+  }
+  return {
+    shire: s.shire,
+    victory: s.victory === true,
+    renown: s.renown,
+    goalsMet: s.goalsMet,
+    goals: s.goals.length,
+    goldRenown: s.goldRenown,
+    heroes: records,
+  };
 }
 
 /** `?debug`: reach circles straight from the sim, so a module can be seen before its art exists. */

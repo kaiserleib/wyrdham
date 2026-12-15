@@ -5,7 +5,6 @@ import { MemoryStorage } from '../platform/web/storage';
 import { SaveStore } from './save';
 import { SHIRE_IDS, type HeirloomId, type ShireId } from '../sim/types';
 import {
-  bestRenown,
   createDefaultSave,
   heirloomsOwned,
   MAX_RECORDS,
@@ -56,16 +55,6 @@ export interface ReignResult {
   newHeirlooms: HeirloomId[];
   /** The shire this reign opened, if any. */
   unlockedShire: ShireId | null;
-}
-
-/** @deprecated The scaffold's result shape; goes with `recordRun`. */
-export interface RunResult {
-  score: number;
-  /** Best score after this run. */
-  best: number;
-  /** Best score before it. */
-  prevBest: number;
-  newBest: boolean;
 }
 
 const listeners = new Set<(save: SaveData) => void>();
@@ -170,20 +159,6 @@ export function recordReign(r: ReignReport): ReignResult {
   };
 }
 
-/** Best score `recordRun` has seen this session, on top of what the save holds. */
-let legacyBest = 0;
-
-/**
- * @deprecated Scaffold shim so `GameScene` builds until T19 calls `recordReign`. It saves
- * nothing: "best" is the best renown in the save, or of this session's runs.
- */
-export function recordRun(score: number): RunResult {
-  const n = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;
-  const prevBest = Math.max(legacyBest, bestRenown(store.data));
-  legacyBest = Math.max(prevBest, n);
-  return { score: n, best: legacyBest, prevBest, newBest: n > prevBest };
-}
-
 /** Whether a counsel hint has been shown before. */
 export function hintSeen(id: string): boolean {
   return store.data.progress.hints.includes(id);
@@ -204,7 +179,6 @@ export function onSaveChange(fn: (save: Readonly<SaveData>) => void): () => void
 
 /** Erases torcs, renown, records, hints and stats, and stores that right away. Settings stay. */
 export function resetProgress(): Promise<void> {
-  legacyBest = 0;
   store.set({ ...createDefaultSave(), settings: store.data.settings });
   return store.saveNow();
 }
@@ -221,6 +195,5 @@ export function flushSave(): Promise<void> {
 export function resetSaveForTests(): void {
   listeners.clear();
   memoryMode = false;
-  legacyBest = 0;
   swap(new SaveStore(new MemoryStorage()));
 }

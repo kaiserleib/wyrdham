@@ -204,7 +204,7 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 
 | Hook | Shape |
 |---|---|
-| `__scene.name()` | Class name of the top scene: `'BootScene'`, `'TitleScene'`, `'GameScene'`, `'PauseOverlay'`, `'SettingsOverlay'`, `'ResultsOverlay'` |
+| `__scene.name()` | Class name of the top scene: `'BootScene'`, `'TitleScene'`, `'ShireScene'`, `'HeirloomsScene'`, `'RecordsScene'`, `'GameScene'`, `'PauseOverlay'`, `'SettingsOverlay'`, `'ResultsOverlay'` |
 | `__scene.depth()` | Scenes on the stack |
 | `__scene.items()` | The top menu's items: `{ id, x, y, w, h, cssX, cssY }[]` (buffer px, plus the CSS-px centre to click). In a reign (`GameScene`): the open sheet's buttons and its `close`, else `dooms`, `speed`, `charter`, `pause` (`playUi.items`) |
 | `__scene.flow` | The scene router (`flow.launch({ seed, startT })`, `flow.title()`…) |

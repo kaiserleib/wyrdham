@@ -1,16 +1,16 @@
-import { PINK, VIOLET } from '../gfx/palette';
+import { PINK } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { getSettings, resetSave, updateSettings } from '../meta';
+import { getSettings, resetProgress, updateSettings } from '../meta';
 import { openExternal, platform } from '../platform';
 import {
   BANDS_CYAN,
   BANDS_PINK,
   dim,
-  DIM,
   drawBigText,
   drawButton,
   drawPanel,
   drawPipRow,
+  kit,
   MenuScene,
   pipCount,
   pipRect,
@@ -18,15 +18,18 @@ import {
   PRIVACY_URL,
   sfx,
   sliderDef,
-  SLIDERS,
   snapSetting,
   stepSetting,
   type MenuItem,
   type SliderDef,
 } from '../ui';
+import { BTN_H } from './common';
 import { flow } from './flow';
 
-const ROW = 26;
+const ROW_H = 28;
+const ROW = ROW_H + 4;
+/** What RESET PROGRESS erases (design → Meta progression). Settings stay. */
+const RESET_LINES = ['Torcs, renown, records', 'and hints will be erased.'] as const;
 
 /** Every change is written immediately (`updateSettings`); main.ts applies them on save change. */
 export class SettingsOverlay extends MenuScene {
@@ -45,19 +48,18 @@ export class SettingsOverlay extends MenuScene {
   protected layout(w: number, h: number): void {
     const items: MenuItem[] = [];
     if (this.confirming) {
-      this.boxH = 124;
+      this.boxH = 138;
       this.boxY = Math.floor((h - this.boxH) / 2);
-      items.push(this.button('cancel', 40, this.boxY + 62, w - 80, 22));
-      items.push(this.button('wipe', 40, this.boxY + 90, w - 80, 22));
+      items.push(this.button('cancel', 36, this.boxY + 62, w - 72, BTN_H));
+      items.push(this.button('wipe', 36, this.boxY + 98, w - 72, BTN_H));
       this.menu.setItems(items, 'cancel');
       return;
     }
-    const rows = SLIDERS.length + 3;
-    this.boxH = 34 + rows * ROW + 36;
+    this.boxH = 34 + 5 * ROW + 6 + BTN_H + 10;
     this.boxY = Math.max(2, Math.floor((h - this.boxH) / 2));
     let y = this.boxY + 34;
     const add = (id: string, kind: 'slider' | 'adjustable' | 'button'): void => {
-      const it = this.button(id, 16, y, w - 32, 22);
+      const it = this.button(id, 16, y, w - 32, ROW_H);
       if (kind === 'slider') it.slider = true;
       else if (kind === 'adjustable') it.adjustable = true;
       items.push(it);
@@ -66,10 +68,9 @@ export class SettingsOverlay extends MenuScene {
     add('musicVolume', 'slider');
     add('sfxVolume', 'slider');
     add('haptics', 'adjustable');
-    add('stickOpacity', 'slider');
     add('privacy', 'button');
     add('reset', 'button');
-    items.push(this.button('done', 62, y + 6, w - 124, 22));
+    items.push(this.button('done', 44, y + 6, w - 88, BTN_H));
     this.menu.setItems(items);
   }
 
@@ -133,10 +134,8 @@ export class SettingsOverlay extends MenuScene {
         break;
       case 'wipe': {
         sfx('ui_confirm');
-        // "Progress" is scores and stats; the player's settings stay as they are.
-        const keep = { ...getSettings() };
-        void resetSave();
-        updateSettings(keep);
+        // Torcs, renown, records and hints go; the player's settings stay.
+        void resetProgress();
         this.confirming = false;
         this.noteT = 2.5;
         this.relayout();
@@ -164,12 +163,12 @@ export class SettingsOverlay extends MenuScene {
     const s = getSettings();
     const w = r.width;
     if (this.confirming) {
-      drawPanel(r, 24, this.boxY, w - 48, this.boxH, PINK);
+      drawPanel(r, 20, this.boxY, w - 40, this.boxH);
       drawBigText(r, 'RESET?', w / 2, this.boxY + 11, 2, BANDS_PINK);
-      r.text('All scores and', w / 2, this.boxY + 32, { align: 'center', color: DIM });
-      r.text('progress will be erased.', w / 2, this.boxY + 43, { align: 'center', color: DIM });
+      kit.text(r, RESET_LINES[0], w / 2, this.boxY + 33, kit.INK_SOFT, 'center');
+      kit.text(r, RESET_LINES[1], w / 2, this.boxY + 44, kit.INK_SOFT, 'center');
     } else {
-      drawPanel(r, 8, this.boxY, w - 16, this.boxH, VIOLET);
+      drawPanel(r, 8, this.boxY, w - 16, this.boxH);
       if (this.noteT > 0) drawBigText(r, 'PROGRESS RESET', w / 2, this.boxY + 11, 1, BANDS_PINK);
       else drawBigText(r, 'SETTINGS', w / 2, this.boxY + 9, 2, BANDS_CYAN);
     }

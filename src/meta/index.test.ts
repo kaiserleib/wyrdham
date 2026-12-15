@@ -11,7 +11,6 @@ import {
   MAX_RECORDS,
   onSaveChange,
   recordReign,
-  recordRun,
   resetProgress,
   resetSave,
   resetSaveForTests,
@@ -155,20 +154,6 @@ describe('recordReign', () => {
   });
 });
 
-describe('recordRun (scaffold shim)', () => {
-  it('tracks a session best without touching the save', () => {
-    expect(recordRun(120)).toEqual({ score: 120, best: 120, prevBest: 0, newBest: true });
-    expect(recordRun(80)).toEqual({ score: 80, best: 120, prevBest: 120, newBest: false });
-    expect(recordRun(NaN).score).toBe(0);
-    expect(getSave()).toEqual(createDefaultSave());
-  });
-
-  it('starts from the best renown in the save', () => {
-    recordReign(reign({ renown: 500 }));
-    expect(recordRun(300)).toMatchObject({ best: 500, prevBest: 500, newBest: false });
-  });
-});
-
 describe('hints', () => {
   it('marks a hint once', () => {
     let writes = 0;
@@ -194,7 +179,6 @@ describe('reset', () => {
       ...createDefaultSave(),
       settings: { ...DEFAULT_SETTINGS, sfxVolume: 0, haptics: false },
     });
-    expect(recordRun(0).best).toBe(0);
   });
 
   it('resetSave is the same thing (the Settings overlay calls it)', async () => {

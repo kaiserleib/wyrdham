@@ -36,7 +36,8 @@ export class BootScene implements Scene {
   // Switch on an update rather than inside the promise, so replace() isn't re-entered.
   update(): void {
     if (!this.ready) return;
-    if (flags.sandbox || flags.t !== null) flow.launch({ startT: flags.t ?? 0 });
+    if (flags.sandbox || flags.t !== null)
+      flow.launch({ startT: flags.t ?? 0, shire: flags.shire ?? undefined });
     else flow.title();
   }
 

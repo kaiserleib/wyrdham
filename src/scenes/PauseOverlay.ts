@@ -1,5 +1,4 @@
 import { resumeAudio, suspendAudio } from '../audio';
-import { CYAN } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
 import {
   BANDS_CYAN,
@@ -11,6 +10,7 @@ import {
   sfx,
   type MenuItem,
 } from '../ui';
+import { BTN_H } from './common';
 import { flow } from './flow';
 import type { GameScene } from './GameScene';
 
@@ -18,11 +18,11 @@ const LABELS: Readonly<Record<string, string>> = {
   resume: 'RESUME',
   restart: 'RESTART',
   settings: 'SETTINGS',
-  quit: 'QUIT',
+  shires: 'SHIRES',
 };
-const ROW = 28;
+const ROW = BTN_H + 4;
 
-/** Over a frozen GameScene: resume, restart the run, settings, or quit to the title. */
+/** Over a frozen GameScene: resume, restart the reign, settings, or leave for the shire map. */
 export class PauseOverlay extends MenuScene {
   private game: GameScene | null = null;
   private boxY = 0;
@@ -46,10 +46,10 @@ export class PauseOverlay extends MenuScene {
 
   protected layout(w: number, h: number): void {
     const ids = Object.keys(LABELS);
-    this.boxH = 34 + ids.length * ROW + 8;
+    this.boxH = 34 + ids.length * ROW + 6;
     this.boxY = Math.floor((h - this.boxH) / 2);
     this.menu.setItems(
-      ids.map((id, i) => this.button(id, 52, this.boxY + 34 + i * ROW, w - 104, 22)),
+      ids.map((id, i) => this.button(id, 44, this.boxY + 34 + i * ROW, w - 88, BTN_H)),
     );
   }
 
@@ -67,7 +67,7 @@ export class PauseOverlay extends MenuScene {
     this.closing = true;
     const relaunch = this.game?.relaunch ?? {};
     if (it.id === 'restart') this.later(() => flow.launch(relaunch));
-    else this.later(() => flow.title());
+    else this.later(() => flow.shires());
   }
 
   protected override back(): void {
@@ -80,7 +80,7 @@ export class PauseOverlay extends MenuScene {
   protected draw(r: Renderer): void {
     dim(r, 0.55);
     const w = r.width;
-    drawPanel(r, 38, this.boxY, w - 76, this.boxH, CYAN);
+    drawPanel(r, 30, this.boxY, w - 60, this.boxH);
     drawBigText(r, 'PAUSED', w / 2, this.boxY + 11, 2, BANDS_CYAN);
     for (const it of this.menu.items) {
       drawButton(r, it, LABELS[it.id] ?? it.id, {

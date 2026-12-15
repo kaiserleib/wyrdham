@@ -40,7 +40,6 @@ export function attachAudio(events: EventBus<GameEvents>): () => void {
       playAt(e.id, e.x, e.pitch);
     }),
     events.on('songRequested', (e) => music.playSong(e.id)),
-    events.on('runOver', () => music.stop(0.6)),
   ];
   return () => {
     for (const off of offs) off();
