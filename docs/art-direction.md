@@ -172,4 +172,4 @@ An **8 px bitmap font** (`'ui'`) and a **small HUD font** (`'small'`), both glyp
 - **Tap targets**: every button is at least 28 logical px in its smaller dimension (≈ 44 CSS px on a 390 px wide phone); plots are 24 px and only ever select.
 
 ## App icon
-The mead hall's gable with its crossed horns over a round madder shield, on meadow green. Composed in code from `bld_hall` and `ui_shield` (`tools/pwa/icons.ts` → `renderScene()`), 64×64 art pixels, with a maskable variant inside the 80% safe zone.
+The mead hall's gable with its crossed horns over a round madder shield, on meadow green. Composed in code (`tools/pwa/icons.ts` → `renderScene()`): `bld_hall` with its hearth lit, in front of a 60 px shield drawn to `ui_shield`'s design (the 52 px sprite would be hidden behind the 48 px hall). 64×64 art pixels, with a maskable variant inside the 80% safe zone. The field is meadow green; the splash and the browser chrome use the theme colour `#382818`.

@@ -18,23 +18,26 @@ const FPS = 60;
 const W = 240;
 const H = 427;
 
-// TODO(T-ship): the ad ticket replaces these cut lists. The bed's bpm is its song's.
-const BED = { clip: 'bed', bpm: 120 };
+// The bed is the `theme` song (clips.mjs → bed); its bpm is the song's.
+const BED = { clip: 'bed', bpm: 80 };
 const BEAT = (60 / BED.bpm) * FPS;
 
 /** [clip, first frame, beats, caption?]. Frames are capture.mjs frame numbers (see each log.json). */
-const LATE_RUSH = ['late', 60, 8, 'CATCH THE STARS'];
-const EARLY = ['early', 120, 8, 'ONE THUMB'];
+const STREET = ['street', 60, 4, 'RAISE A BURH'];
+const WINTER = ['winter', 30, 4, 'FEED IT'];
+const RAID = ['raid', 200, 4, 'HOLD THE HALL'];
+const SKARDE = ['skarde', 240, 4];
+const WYRM = ['wyrm', 240, 4, 'FIVE YEARS. ONE THUMB.'];
 const END = 'end';
 const title = (beats) => ['title', 0, beats, END];
 
 const CUTS = {
-  full: [LATE_RUSH, EARLY, ['late', 400, 4], title(8)],
-  short: [LATE_RUSH, title(6)],
+  full: [STREET, WINTER, RAID, SKARDE, WYRM, title(6)],
+  short: [STREET, RAID, title(4)],
 };
 
 /** The pitch on the end card and the 16:9 side panel. */
-const PITCH = ['PLAY FREE', 'NO ADS', 'IPHONE + ANDROID'];
+const PITCH = ['PLAY FREE', 'NO ADS', 'A FIVE-MINUTE REIGN'];
 
 const ff = (args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'inherit' });
 
