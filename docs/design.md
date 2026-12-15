@@ -36,7 +36,7 @@ A run is one **reign** in one shire.
 
 1. The player picks a shire on the shire map. The reign starts in spring of year 1 with the shire's `start` stores and folk, the mead hall on the map, and the charter shown once (the Charter sheet opens by itself; closing it starts the clock).
 2. The clock runs `CAL.years` (5) years of four seasons of `CAL.daysPerSeason` (15) days of `CAL.daySeconds` (1 s): **300 seconds**. It stops while any sheet is open and while a petition waits; SPEED doubles it. Target session: 6 to 9 minutes of real time.
-3. On day `TERROR_RULES.day` (2) of the last winter the shire's **terror** arrives.
+3. On day `TERROR_RULES.day` (4) of the last autumn (`TERROR_RULES.season`), 274 seconds in, the shire's **terror** arrives: the day after the last petition, with 26 seconds of the reign left to fight it in.
 4. The reign ends at the last Yule (`run.time` = 300) with the hall standing: **victory**, cause `yule`. It ends early in **defeat** if the hall is destroyed (`hallBurned`) or the folk count reaches 0 (`abandoned`; only possible when the hall's silent floor is off, see Folk).
 5. The king's judgement (results) shows the charter goals, renown and the torc earned. Renown and the torc are saved; a defeat saves renown but no torc.
 
@@ -67,7 +67,7 @@ There are no lives. The hall has `BUILDINGS.hall.hp` (200). Buildings mend `ECON
 - Tap a building → building card: name (house level name for houses), a status line (see each kind), hp bar if hurt, and **RAZE** (not on the hall). RAZE asks once ("RAZE?" → the button turns red; a second tap confirms), gives back `ECON.razeRefund` (half) of the wood cost, rounded down, and frees the plot.
 
 ### The economy (`works` and `folk` modules; all on `dayPassed`)
-**Staffing.** Each day `works` hands out the folk to finished, unscared buildings with `workers > 0`, in ascending `staffOrder` then oldest first, until folk run out. `Building.staff` is what each got; `town.jobs` and `town.working` are the totals. During the fyrd (`moot.fyrdT > 0`) every staff is 0. A building produces in proportion `staff / workers`.
+**Staffing.** Each day `works` hands out the folk to finished, unscared buildings with `workers > 0`, in ascending `staffOrder` then oldest first, until folk run out. `Building.staff` is what each got; `town.jobs` and `town.working` are the totals. During the fyrd (`moot.fyrdT > 0`) every staff is 0, except in buildings that keep watch (`BuildingDef.keepsWatch`: the watchtower and the smithy). A building produces in proportion `staff / workers`.
 
 **Production per day at full staff**
 
@@ -95,10 +95,10 @@ The player builds only the cot. Each day every finished house checks the needs o
 | Level | Name | Beds | Needs |
 |---|---|---|---|
 | 1 | Cot | 2 | — |
-| 2 | Croft | 4 | the town is not hungry, and a well within `wellRange` (2) plots |
-| 3 | Longhouse | 6 | the croft's needs, and a working alehouse within `aleRange` (3) and a working minster within `minsterRange` (3, +1 with the Bell) |
+| 2 | Croft | 4 | the town is not hungry, and a well within its reach (2 plots) |
+| 3 | Longhouse | 6 | the croft's needs, and a working alehouse within its reach (3) and a working minster within its reach (3, +1 with the Bell). Reaches come from `BUILDINGS[kind].range` through `rangeOf` |
 
-`okDays` counts consecutive days the next level's needs hold; at `upgradeDays` (5) the house goes up one level (`houseChanged`, max hp and hp rise to the level's). `badDays` counts consecutive days the current level's needs fail; at `downgradeDays` (8) it drops one level. A haunted house (`hauntT > 0`) fails every need. The well needs no workers.
+`okDays` counts consecutive days the next level's needs hold; at `upgradeDays` (5) the house goes up one level (`houseChanged`, max hp and hp rise to the level's). `badDays` counts consecutive days the current level's needs fail; at `downgradeDays` (8) it drops one level. A haunted house (`hauntT > 0`) fails every need. The well needs no workers. While the fyrd is out the counts stand still: a house neither betters itself nor slides back.
 
 ### The moot
 **Factions.** Ceorls, Thegns, Monks: `town.favor`, 0..100, start 50. They move only through petitions, promises and dooms. At ≥ `FAVOR.boon` (70) / ≤ `FAVOR.bane` (25):
@@ -117,10 +117,10 @@ The player builds only the cot. Each day every finished house checks the needs o
 
 | Doom | Does |
 |---|---|
-| Feast | 30 food → +15 mood for 2 seasons |
-| Call the Fyrd | for `fyrdSeconds` (20) no building is staffed; `min(fyrdMax, floor(folk / fyrdPerFolk))` fyrdmen appear at the hall and fight like heroes, then vanish |
+| Feast | 30 food → +15 mood for 2 seasons (mood mod `feast`) |
+| Call the Fyrd | for `fyrdSeconds` (20) no building is staffed; `min(fyrdMax (6), floor(folk / fyrdPerFolk))` fyrdmen appear at the hall and fight like heroes, then vanish |
 | Pay the Geld | 40 silver + 10 per year so far → every ordinary raider on the map flees at once without loot. Not Skarde or his crew |
-| Double Tithe | `titheTimes` (2) ordinary tithes of silver now; −15 mood for 4 seasons |
+| Double Tithe | `titheTimes` (2) ordinary tithes of silver now; −15 mood for 4 seasons (mood mod `double_tithe`) |
 
 ### Heroes (`heroes` module)
 A finished **Warrior Lodge** brings a huscarl and a **Hunter's Hide** a hunter after `arriveSeconds` (4); if the hero dies, a new one with a new name comes after `replaceSeconds` (30). Names come from `HERO_NAMES` without repeats in a reign. Razing or losing the building sends its hero away. Stats: `HEROES`. Levels 1–3 at `levelXp` (3, 9) xp; each level above 1 adds `levelMul` (30%) to max hp and damage and heals to full (`heroLeveled`). At level 3 a hero gains a byname ("Hild the Bold"). Damage is also × `smithyMul` with a working smithy and × the thegns' boon. The Old Sword: the first hero of the reign arrives at level 2.
@@ -133,7 +133,7 @@ Behaviour, one state at a time:
 
 **Bounties.** `{ type: 'bounty', target, targetId }` moves `bountyStep` (20) silver from the hoard onto that target (adding to an existing bounty; at most `maxBounties` (4) targets). If the target dies or leaves by other means, the silver returns to the hoard.
 
-**Towers.** A working watchtower hits the nearest foe within its range every `TOWER.every` (1 s) for `TOWER.dmg` (4) × smithy (`shot`, `damageFoe(…, 0)`).
+**Towers.** A working watchtower hits the nearest foe within its range every `TOWER.every` (1 s) for `TOWER.dmg` (5) × smithy (`shot`, `damageFoe(…, 0)`).
 
 ## Entities
 
@@ -158,29 +158,29 @@ Behaviour, one state at a time:
 | Rune Stone | 0 / 100 | 0 | — | +5 mood (max 2 count), renown |
 
 ### Foes (`foes` module; stats in `FOES`, behaviour numbers in `FOE_RULES`)
-All foes walk in straight lines over any terrain at their speed (no pathfinding; water and rock don't stop monsters, and it reads fine at this scale). A foe that comes within `aggroPx` of a hero, or is hit by one in melee, fights that hero until one is dead or the hero leaves. Each time a foe does its harm it adds its `fear` and emits `foeStruck`.
+All foes walk in straight lines over any terrain at their speed (no pathfinding; water and rock don't stop monsters, and it reads fine at this scale). A foe at a building stands just below its plot, so it is drawn in front of it. Only a terror can bring the hall down in practice: ettins leave it alone and raiders mostly rob it. A foe that comes within `aggroPx` of a hero, or is hit by one in melee, fights that hero until one is dead or the hero leaves. Each time a foe does its harm it adds its `fear` and emits `foeStruck`.
 
 | Foe | Comes from | Wants | Harm | Leaves |
 |---|---|---|---|---|
-| Wolf | the den (a cleared den sends none) | the nearest working farm, fisher or woodcutter | stands on it `harrySeconds` (5): steals `steal` (5) food and scares its workers off for `scareSeconds` (10); then the next | when the season ends, back to the den |
+| Wolf | the den (a cleared den sends none) | the nearest working farm, fisher or woodcutter that no other wolf is at or heading for (a pack spreads out; with too few, they share) | stands on it `harrySeconds` (5): steals `steal` (5) food and scares its workers off for `scareSeconds` (10); then the next | when the season ends, back to the den |
 | Barrow-wight | the barrow | the nearest house not within `wardRange` (3) of a working minster (monks' bane: any house) | haunts `hauntSeconds` (8): the house is haunted for `hauntedFor` (20 s) | after one haunting, back to the barrow; with no house to reach it waits at the barrow and fades after 10 s |
-| Sea-wolf (raider) | a landing plot, in a boat (the party appears there together) | the nearest building | attacks it (its `dmg` per blow); on wrecking it, or after 6 s at the hall or a market, takes `loot` (15) silver and heads back | after its loot, after `ashoreSeconds` (25), or once half the party is dead; `foeFled` |
-| Ettin | the cave | the costliest building (wood + silver; the hall counts as 0 unless nothing else stands) | smashes it | after `wrecks` (1) buildings |
+| Sea-wolf (raider) | a landing plot, in a boat (the party appears there together) | the nearest building | attacks it (its `dmg` per blow; blows on the hall count `hallDmgMul`, 0.4); on wrecking it, or after 6 s at the hall or a market, takes `loot` (8) silver and heads back | after its loot, after `ashoreSeconds` (25), or once half the party is dead; `foeFled` |
+| Ettin | the cave | the costliest building (wood + silver). Never the hall: with nothing else standing it waits `waitSeconds` (4) and goes home | smashes it | after `wrecks` (1) buildings |
 
 **Lairs** (`LAIRS`): den, barrow, cave. Each has hp, can only be hurt by heroes on a bounty, and once cleared sends nothing more (`lairCleared`, +renown). Raiders have no lair.
 
 **The director** (`director` module) reads the shire's `threats`: for each rule, while `cal.year ≥ fromYear` and the season is listed, a party comes every `every` seconds (the first `every / 2` into the season), of size `min(max, party + perYear × (year − fromYear))`. No ordinary parties are sent once the terror has arrived.
 
 ### Terrors (`terrors` module; `TERROR_RULES`)
-One per shire (`ShireDef.terror`), arriving on day 2 of the last winter with `terrorArrived`, a banner, the battle song and a horn. A terror never flees and can't be bought off. If it dies: `terrorSlain`, renown, and whoever struck last gets the xp. The reign still ends at Yule.
+One per shire (`ShireDef.terror`), arriving on day 4 of the last autumn with `terrorArrived`, a banner, the battle song and a horn. A terror never flees and can't be bought off. If it dies: `terrorSlain`, renown, and whoever struck last gets the xp. The reign still ends at Yule. They are tuned so that an undefended hall falls to each of them before Yule, a burh with two heroes, a tower or two and a smithy usually holds, and a well-defended one can kill it.
 
 | Terror | Shire | Does |
 |---|---|---|
-| **Greyback** | Meadowham | A giant wolf from the den (from the forest edge if it was cleared) with a pack of `pack` (6) wolves. He goes from building to building toward the hall; every `folkEvery` (6) s he spends beside a building, one of the folk is taken (`folkLeft`, cause `slain`). At the hall he attacks it. |
+| **Greyback** | Meadowham | A giant wolf from the den (from the forest edge if it was cleared) with a pack of `pack` (6) wolves. He harries `stops` (1) building on his way, then goes for the hall; every `folkEvery` (6) s he spends beside a building or the hall, one of the folk is taken (`folkLeft`, cause `slain`). At the hall he attacks it. |
 | **The Barrow-King** | Barrowdown | Rises from the barrow (or the map's top edge if cleared). Walks to the hall and attacks it. No minster turns him. Every `summonEvery` (6) s a wight rises beside him. |
-| **Skarde Redsail** | Saltmere | Lands with `boats` (3) boats of `perBoat` (4) raiders, one after another 4 s apart. His crew behave as raiders but don't leave. Skarde walks to the hall and attacks it. The Geld does nothing. |
+| **Skarde Redsail** | Saltmere | Lands with `boats` (2) boats of `perBoat` (3) raiders, one after another 4 s apart. His crew behave as raiders but don't leave, and carry no silver off. Skarde walks to the hall and attacks it. The Geld does nothing. |
 | **Grum-and-Grim** | Ettinmoor | A two-headed ettin from the cave (or the rock edge). Walks straight to the hall, smashing any building in his way (a building whose plot he enters is attacked until it falls). |
-| **Hrimfang** | Wyrmfell | A frost-wyrm. `air`: flies in from off the map to above a building (the costliest standing), then lands on it for `perchSeconds` (6), breathing `breathPerSec` (12) damage per second into it (`shot` kind `frost`), then takes off for `airSeconds` (5) and picks again; the hall is chosen every third time. In the air only hunters and towers can hurt it; perched, anyone can. Its shadow is drawn while it flies. |
+| **Hrimfang** | Wyrmfell | A frost-wyrm. `air`: flies in from off the map to above a building (the costliest standing), then lands on it for `perchSeconds` (5), breathing `breathPerSec` (20) damage per second into it (`shot` kind `frost`), then takes off for `airSeconds` (3) and picks again; the hall is his first perch and every `hallEvery` (2nd) after, the costliest other building between. In the air only hunters and towers can hurt it; perched, anyone can. Its shadow is drawn while it flies. |
 
 ## Levels / content roster
 
@@ -188,13 +188,13 @@ Five shires (`src/content/shires.ts`): a hand-made 10 × 12 map, starting stores
 
 | # | Shire | Land | Buildings on offer | Charter | Trouble | Terror |
 |---|---|---|---|---|---|---|
-| 1 | Meadowham | river down the middle-right, forest NW, a den | cot, farm, fisher, woodcutter, well, alehouse, market, hide | 20 folk; 3 crofts | wolves in winter | Greyback |
-| 2 | Barrowdown | chalk downs, little water (one pond), a barrow mid-map, forest belt | + minster, lodge, rune stone | 28 folk; a minster; 2 longhouses | wolves; wights from year 2, autumn and winter | The Barrow-King |
-| 3 | Saltmere | sea along the south and a river mouth, two landings | + tower, smithy | 30 folk; 150 silver; 2 heroes | raiders in summer from year 2; wolves | Skarde Redsail |
-| 4 | Ettinmoor | much rock, a cave, only a small wood, a tarn | all | 30 folk; 4 longhouses; a rune stone | ettins from year 2; wights | Grum-and-Grim |
-| 5 | Wyrmfell | a bit of everything; den, barrow and one landing | all | 40 folk; 300 silver; a lair cleared | wolves, wights, raiders | Hrimfang |
+| 1 | Meadowham | river down the middle-right, forest NW, a den | cot, farm, fisher, woodcutter, well, alehouse, market, hide | 40 folk; 8 crofts | wolves in winter | Greyback |
+| 2 | Barrowdown | chalk downs, little water (one pond), a barrow mid-map, forest belt | + minster, lodge, rune stone | 40 folk; a minster; 2 longhouses | wolves; wights from year 2, autumn and winter | The Barrow-King |
+| 3 | Saltmere | sea along the south and a river mouth, two landings | + tower, smithy | 40 folk; 100 silver | raiders in summer from year 2; wolves | Skarde Redsail |
+| 4 | Ettinmoor | much rock, a cave, only a small wood, a tarn | all | 45 folk; 10 crofts; a rune stone | ettins in autumn from year 2; wights | Grum-and-Grim |
+| 5 | Wyrmfell | a bit of everything; den, barrow and one landing | all | 35 folk; 80 silver; a lair cleared | wolves, wights, raiders | Hrimfang |
 
-**Difficulty targets** (checked by the integration ticket's bots): the typical bot finishes Meadowham with the hall standing in ≥ 9 of 10 seeds and meets its charter in ≥ 6; each later shire loses about one seed in ten more (Wyrmfell: hall standing ≥ 5 of 10, charter ≥ 2). The expert bot earns gold on Meadowham in ≥ 7 of 10. An idle player always loses folk but never the hall before the terror.
+**Difficulty targets** (checked by the integration ticket's bots): the typical bot finishes Meadowham with the hall standing in ≥ 9 of 10 seeds and meets its charter in ≥ 6; each later shire loses about one seed in ten more (Wyrmfell: hall standing ≥ 5 of 10, charter ≥ 2). The expert bot earns gold on Meadowham in ≥ 7 of 10. An idle player always loses folk but never the hall before the terror, and always loses the reign to it. `tests/sim/playthrough.test.ts` checks all of this with a tolerance of one seed, and `tickets/T20-BALANCE.md` holds the table. The charter is judged at Yule, 26 seconds into the terror's attack, so goals are things a fight doesn't usually take away (folk, houses, the hoard, a lair cleared), not living heroes. `goldRenown` is set per shire from what the expert bot earns there; it does not rise from shire to shire (Barrowdown's longhouses are worth the most).
 
 ## Scoring
 
@@ -249,7 +249,7 @@ The music follows `seasonChanged`, `foeSpawned`, `foeDied`/`foeFled` and `terror
 | `build_place` | RAISE (two wooden knocks) |
 | `build_done` | construction finishes |
 | `raze` | a building is razed |
-| `reject` | a command was rejected |
+| `reject` | a command was rejected; a dimmed doom was tapped |
 | `house_up`, `house_down` | a house changes level (warm chord / falling third) |
 | `coins` | tithe, bounty posted or paid |
 | `folk_arrive`, `folk_leave` | a head arrives / leaves |
@@ -269,15 +269,15 @@ The music follows `seasonChanged`, `foeSpawned`, `foeDied`/`foeFled` and `terror
 
 ## Dev moments
 
-`?shire=<id>` picks the shire and `?t=<seconds>` jumps into a reign with the expert bot having played up to that second (the integration ticket builds this: run the sim headlessly with the bot, then hand over).
+`?shire=<id>` picks the shire and `?t=<seconds>` jumps into a reign with the expert bot having played up to that second (`startRun(w, startT)` → `fastForward`: the bot plays the same world, simulation only, before the first frame; about a third of a second). Without `?seed=` the seed is `moment`, so each URL shows the same town every time. The moment named happens within 10 seconds of loading (`tests/sim/jump.test.ts`).
 
 | URL | Moment |
 |---|---|
 | `?shire=meadowham&t=44` | the first winter falling |
-| `?shire=meadowham&t=150` | a grown street of crofts and longhouses in summer |
+| `?shire=meadowham&t=200` | a grown street of crofts in summer (Meadowham has no minster, so no longhouses) |
 | `?shire=saltmere&t=140` | a summer raid landing |
-| `?shire=saltmere&t=287` | Skarde Redsail ashore |
-| `?shire=wyrmfell&t=288` | Hrimfang over the burh |
+| `?shire=saltmere&t=276` | Skarde Redsail ashore |
+| `?shire=wyrmfell&t=276` | Hrimfang over the burh |
 
 ## Out of scope for the first release
 

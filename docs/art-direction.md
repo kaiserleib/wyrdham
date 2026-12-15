@@ -122,8 +122,8 @@ Prefixes: `tile_` land, `bld_` buildings, `lair_`, `folk_`, `hero_`, `foe_`, `fx
 | `icon_heirloom_<id>` | 15×15 | five heirlooms |
 | `icon_bld_<kind>` | 13×13 | one per buildable kind, for drawer buttons (a reduced version of the building) |
 | `icon_pause`, `icon_speed_1`, `icon_speed_2`, `icon_close`, `icon_lock`, `icon_tick`, `icon_cross` | 9×9 | controls |
-| `ui_knot` | 9×9 | interlace corner knot for panels (drawn at 4 corners with flips) |
-| `ui_shield` | 52×52 | round shield boss used as the backdrop of the three bottom-bar buttons (the bar buttons are 74×52: shield centred, label under) |
+| `ui_knot` | 9×9, 2 frames | interlace corner knot for panels (drawn at 4 corners with flips by `kit.panel`) |
+| `ui_shield` | 52×52, 3 frames (madder, woad, green: DOOMS, SPEED, CHARTER) | round shield boss used as the backdrop of the three bottom-bar buttons (the bar buttons are 74×52: shield centred, label under) |
 | `ui_cursor` | 7×7 | menu arrow (in the scaffold; recolour to ink) |
 | `ui_logo_helm` | 48×44 | a Sutton-Hoo-style helmet for the title |
 | `ui_banner` | 216×56 | not a sprite: shire banners are panels with the torc icon and a 40×40 thumbnail of the shire's map drawn from its terrain (2 px per plot would be 20×24; use 3 px: 30×36) |

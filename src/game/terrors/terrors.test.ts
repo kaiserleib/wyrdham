@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REIGN_SECONDS, SEASON_SECONDS } from '../../content/economy';
+import { CAL, REIGN_SECONDS, SEASON_SECONDS, YEAR_SECONDS } from '../../content/economy';
 import { FOES, TERROR_RULES } from '../../content/foes';
 import { HEROES } from '../../content/heroes';
 import { SHIRES } from '../../content/shires';
@@ -24,15 +24,16 @@ import type { GameModule } from '../module';
 import { terrorOf, terrorsModule } from './index';
 
 const DT = 1 / 60;
-const LAST_WINTER = REIGN_SECONDS - SEASON_SECONDS;
-const ARRIVAL = LAST_WINTER + TERROR_RULES.day;
+/** The start of the terror's season in the last year, and the moment it comes. */
+const TERROR_SEASON = REIGN_SECONDS - YEAR_SECONDS + TERROR_RULES.season * SEASON_SECONDS;
+const ARRIVAL = TERROR_SEASON + TERROR_RULES.day * CAL.daySeconds;
 /** Seconds the terror has before the last Yule. */
 const WINDOW = REIGN_SECONDS - ARRIVAL;
 
 /**
  * The calendar, the foes and the terrors only: nothing staffs, mends or fights back, and
  * (with no rules module) nothing ends the reign, so a test may watch a terror for longer
- * than the winter lasts.
+ * than the reign lasts.
  */
 function setup(
   shire: ShireId,
@@ -125,7 +126,7 @@ const distTo = (f: Foe, b: Building) => Math.hypot(f.x - centre(b).x, f.y - cent
 const terror = (w: World) => terrorOf(w)!;
 
 describe('arrival', () => {
-  it.each(SHIRE_IDS)('%s: its terror comes on day 2 of the last winter, once', (shire) => {
+  it.each(SHIRE_IDS)('%s: its terror comes on its day of the last year, once', (shire) => {
     const { game, w, log } = setup(shire);
     expect(w.terror).toEqual({ foeId: 0, arrived: false, slain: false });
     expect(terrorOf(w)).toBeNull();
@@ -135,7 +136,11 @@ describe('arrival', () => {
     const f = terror(w);
     expect(f.kind).toBe(SHIRES[shire].terror);
     expect(w.terror).toEqual({ foeId: f.id, arrived: true, slain: false });
-    expect(w.cal).toMatchObject({ year: 5, season: 3, day: TERROR_RULES.day });
+    expect(w.cal).toMatchObject({
+      year: CAL.years,
+      season: TERROR_RULES.season,
+      day: TERROR_RULES.day,
+    });
     run(game, 3);
     expect(log.filter((l) => l.startsWith('arrived'))).toEqual([`arrived ${f.kind} ${f.id}`]);
     expect(foesOf(w, f.kind)).toHaveLength(1);
@@ -144,11 +149,12 @@ describe('arrival', () => {
     expect(log).not.toContain('sfx horn');
   });
 
-  it('not in an earlier winter, and not before day 2', () => {
-    const early = setup('meadowham', LAST_WINTER - 60 + 5);
+  it('not in an earlier year, and not before its day', () => {
+    // The same days a year early: through its day and well past it.
+    const early = setup('meadowham', ARRIVAL - YEAR_SECONDS - 1);
     run(early.game, 5);
     expect(early.w.terror.arrived).toBe(false);
-    const eve = setup('meadowham', LAST_WINTER + 0.5);
+    const eve = setup('meadowham', TERROR_SEASON + 0.5);
     run(eve.game, 1);
     expect(eve.w.terror.arrived).toBe(false);
   });
@@ -202,48 +208,57 @@ describe('arrival', () => {
 });
 
 describe('Greyback', () => {
-  it('brings his pack, goes from building to building taking folk, and ends at the hall', () => {
+  it('brings his pack, harries what is on his way taking folk, and ends at the hall', () => {
     const { game, w, log } = setup('meadowham');
+    const { pack, folkEvery, stops } = TERROR_RULES.greyback;
     const farm = put(w, 'farm', 2, 3);
     const cot = put(w, 'cot', 2, 4);
     const far = put(w, 'cot', 8, 10);
+    const hall = hallOf(w);
     w.town.folk = 10;
     run(game, 0.6);
     const g = terror(w);
     expect(log).toContain('sfx wolf');
-    expect(foesOf(w, 'wolf')).toHaveLength(TERROR_RULES.greyback.pack);
+    expect(foesOf(w, 'wolf')).toHaveLength(pack);
 
-    // The nearest building first; he stays `folkEvery` seconds beside it.
-    until(game, () => g.state === 'act');
-    expect(distTo(g, farm)).toBeLessThanOrEqual(14);
-    expect(w.town.folk).toBe(10);
-    const stayed = until(game, () => w.town.folk < 10);
-    expect(stayed).toBeCloseTo(TERROR_RULES.greyback.folkEvery, 0);
-    expect(log.filter((l) => l === 'folk -1 slain')).toHaveLength(1);
-    expect(w.town.fear).toBeGreaterThanOrEqual(FOES.greyback.fear);
+    // The nearest building first, then the next toward the hall, `stops` of them in all;
+    // he stays `folkEvery` seconds beside each and takes one of the folk.
+    const onWay = [farm, cot].slice(0, stops);
+    let folk = 10;
+    for (const b of onWay) {
+      until(game, () => g.state === 'act');
+      expect(g.targetTile).toBe(tileIndex(b.tx, b.ty));
+      expect(distTo(g, b)).toBeLessThanOrEqual(14);
+      expect(w.town.folk).toBe(folk);
+      const stayed = until(game, () => w.town.folk < folk);
+      expect(stayed).toBeCloseTo(folkEvery, 0);
+      folk--;
+      expect(w.town.fear).toBeGreaterThanOrEqual(FOES.greyback.fear);
+    }
+    expect(log.filter((l) => l === 'folk -1 slain')).toHaveLength(onWay.length);
 
-    // Then the next one toward the hall, then the hall itself: never the cot behind it.
+    // Then the hall itself: nothing more on the way, and never the cot behind it.
     until(game, () => g.state === 'act');
-    expect(distTo(g, cot)).toBeLessThanOrEqual(14);
-    until(game, () => w.town.folk < 9);
-    const hall = hallOf(w);
+    expect(g.targetTile).toBe(tileIndex(hall.tx, hall.ty));
+    expect(g.targetTile).not.toBe(tileIndex(far.tx, far.ty));
+    expect(w.town.folk).toBe(folk);
     until(game, () => hall.hp < hall.maxHp);
     expect(g.targetTile).toBe(tileIndex(hall.tx, hall.ty));
-    expect(far.hp).toBe(far.maxHp);
     // His pack never goes home.
     run(game, 20);
-    expect(foesOf(w, 'wolf')).toHaveLength(TERROR_RULES.greyback.pack);
+    expect(foesOf(w, 'wolf')).toHaveLength(pack);
     expect(log).not.toContain('wolf fled');
     expect(w.terror).toEqual({ foeId: g.id, arrived: true, slain: false });
   });
 
-  it('the hall outlasts the winter, with fewer folk in it', () => {
-    const { game, w } = setup('meadowham');
+  it('unopposed, he brings the hall down before Yule, with fewer folk in it', () => {
+    const { game, w, log } = setup('meadowham');
     w.town.folk = 6;
-    until(game, () => w.run.time >= REIGN_SECONDS);
     const hall = hallOf(w);
-    expect(hall.hp).toBeGreaterThan(0);
-    expect(hall.hp).toBeLessThan(hall.maxHp);
+    until(game, () => w.run.time >= REIGN_SECONDS || log.includes('hall destroyed'));
+    expect(log).toContain('hall destroyed');
+    expect(hall.hp).toBeLessThanOrEqual(0);
+    expect(w.run.time).toBeLessThan(REIGN_SECONDS);
     expect(w.town.folk).toBeLessThan(6);
   });
 
@@ -306,30 +321,35 @@ describe('The Barrow-King', () => {
 });
 
 describe('Skarde Redsail', () => {
-  it('lands three boats four seconds apart and goes for the hall', () => {
+  it('lands his boats one after another and goes for the hall', () => {
     const { game, w } = setup('saltmere');
-    const { perBoat, boatGap } = TERROR_RULES.skarde;
+    const { boats, perBoat, boatGap } = TERROR_RULES.skarde;
     run(game, 0.6);
     const s = terror(w);
     expect(w.map.landings).toContain(partyLanding(w, foesOf(w, 'raider')[0]!.id));
     expect(foesOf(w, 'raider')).toHaveLength(perBoat);
-    run(game, boatGap - 0.5);
-    expect(foesOf(w, 'raider')).toHaveLength(perBoat);
-    run(game, 0.5);
-    expect(foesOf(w, 'raider')).toHaveLength(perBoat * 2);
+    // Each later boat comes `boatGap` seconds after the one before.
+    for (let n = 2; n <= boats; n++) {
+      run(game, boatGap - 0.5);
+      expect(foesOf(w, 'raider')).toHaveLength(perBoat * (n - 1));
+      run(game, 0.5);
+      expect(foesOf(w, 'raider')).toHaveLength(perBoat * n);
+    }
+    // And then no more.
     run(game, boatGap);
     const crew = foesOf(w, 'raider');
-    expect(crew).toHaveLength(perBoat * 3);
-    // Both of Saltmere's landings are used; the first is the one nearer the hall.
+    expect(crew).toHaveLength(perBoat * boats);
+    // The boats take Saltmere's landings in turn; the first is the one nearer the hall.
     const used = new Set(crew.map((r) => partyLanding(w, r.id)));
-    expect([...used].sort()).toEqual([...w.map.landings].sort());
+    expect(used.size).toBe(Math.min(boats, w.map.landings.length));
+    for (const tile of used) expect(w.map.landings).toContain(tile);
     expect(partyLanding(w, crew[0]!.id)).toBe(tileIndex(2, 10));
     // Skarde himself makes for the hall; his crew, being sea-wolves, for whatever is nearest.
     const hall = hallOf(w);
     until(game, () => s.state === 'act');
     expect(s.targetTile).toBe(tileIndex(hall.tx, hall.ty));
     until(game, () => !w.buildings.includes(hall));
-    expect(foesOf(w, 'raider')).toHaveLength(perBoat * 3);
+    expect(foesOf(w, 'raider')).toHaveLength(perBoat * boats);
     expect(w.foes.droppedSpawns).toBe(0);
   });
 
@@ -340,8 +360,10 @@ describe('Skarde Redsail', () => {
     expect(hall.hp).toBeLessThan(hall.maxHp);
   });
 
-  it('his crew ignore the geld and the time ashore', () => {
+  it('his crew ignore the geld and the time ashore, and take no silver', () => {
     const { game, w, log } = setup('saltmere');
+    // By the first landing, for the crew to wreck.
+    put(w, 'cot', 2, 8);
     w.town.silver = 500;
     run(game, 10);
     const crew = foesOf(w, 'raider');
@@ -351,7 +373,10 @@ describe('Skarde Redsail', () => {
     run(game, 40);
     expect(log).not.toContain('raider fled');
     expect(terror(w).state).not.toBe('flee');
-    expect(w.town.silver).toBeLessThan(500);
+    // They came to burn, not to carry: what they wreck and loot costs the hoard nothing.
+    expect(log).toContain('cot destroyed');
+    expect(log).toContain('raider loot 2,8');
+    expect(w.town.silver).toBe(500);
   });
 });
 
@@ -415,23 +440,39 @@ describe('Hrimfang', () => {
     expect(hall.hp).toBe(hpThen);
   });
 
-  it('picks the dearest building, the hall every third time, and leaves a fallen perch early', () => {
+  it('perches on the hall first and every few perches after, on the dearest building between, and leaves a fallen perch early', () => {
     const { game, w, log } = setup('wyrmfell');
+    const { hallEvery } = TERROR_RULES.hrimfang;
     const stone = put(w, 'runestone', 2, 4);
-    put(w, 'cot', 7, 3);
+    const cot = put(w, 'cot', 7, 3);
     const picks: string[] = [];
+    /** What each perch should have been, by the rule, from what stood when he chose it. */
+    const wanted: string[] = ['hall'];
+    const standing = (b: Building) => w.buildings.includes(b);
+    const dearest = () => (standing(stone) ? 'runestone' : standing(cot) ? 'cot' : null);
     run(game, 0.6);
     const h = terror(w);
     let was = h.state;
     let early = 0;
-    for (let i = 0; i < 60 / DT && picks.length < 6; i++) {
+    for (let i = 0; i < 120 / DT && (standing(stone) || standing(cot)); i++) {
+      // He chooses his next perch as he takes off; note what stands then.
+      if (h.targetTile < 0) {
+        const hall = w.buildings.some((b) => b.kind === 'hall') ? 'hall' : null;
+        const turn = picks.length % hallEvery === 0;
+        wanted[picks.length] = ((turn ? hall : null) ?? dearest() ?? hall)!;
+      }
       game.step(DT);
       if (h.state === 'act' && was !== 'act') picks.push(w.map.building[h.targetTile]!.kind);
       if (h.state === 'air' && was === 'act' && h.stateT === 0) early++;
       was = h.state;
     }
-    // The stone takes two perches to fall (100 hp, 72 a perch); then the cot is the dearest left.
-    expect(picks).toEqual(['runestone', 'runestone', 'hall', 'cot', 'hall', 'hall']);
+    // The hall first, then the stone (the dearest thing standing); the cot only once the stone is down.
+    expect(picks[0]).toBe('hall');
+    expect(picks).toEqual(wanted.slice(0, picks.length));
+    expect(picks).toContain('runestone');
+    expect(picks).toContain('cot');
+    expect(picks.indexOf('runestone')).toBeLessThan(picks.indexOf('cot'));
+    expect(picks.lastIndexOf('runestone')).toBeLessThan(picks.indexOf('cot'));
     expect(w.buildings).not.toContain(stone);
     expect(log).toContain('runestone destroyed');
     expect(log).toContain('cot destroyed');
@@ -450,22 +491,27 @@ describe('Hrimfang', () => {
   }
 
   it('is out of a huscarl’s reach in the air and in it on a roof, and snaps back', () => {
-    const { game, w, h, mine, home } = withHero('lodge');
+    const { game, w, h, mine } = withHero('lodge');
+    const { perchSeconds, airSeconds } = TERROR_RULES.hrimfang;
     expect(mine.kind).toBe('huscarl');
     const full = h.hp;
+    // His first perch is the hall, a short walk from the lodge: untouched until he lands.
+    const hall = hallOf(w);
     until(game, () => h.state === 'act');
-    expect(h.targetTile).toBe(tileIndex(home.tx, home.ty));
+    expect(h.targetTile).toBe(tileIndex(hall.tx, hall.ty));
     expect(h.hp).toBe(full);
-    until(game, () => h.hp < full, 6);
-    until(game, () => mine.hp < mine.maxHp, 6);
+    until(game, () => h.hp < full, perchSeconds);
     expect(h.state).toBe('act');
     until(game, () => h.state === 'air');
+    // What the huscarl had from him while he sat on that roof being hit.
+    const snapped = mine.maxHp - mine.hp;
     run(game, 0.5);
     const inAir = h.hp;
-    run(game, 3);
+    run(game, airSeconds - 1);
     expect(h.state).toBe('air');
     expect(h.hp).toBe(inAir);
     expect(w.terror.slain).toBe(false);
+    expect(snapped).toBeGreaterThan(0);
   });
 
   it('falls to a hunter’s arrows in the air', () => {

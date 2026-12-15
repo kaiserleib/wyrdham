@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { idleBot } from '../../../tests/sim/bots';
+import { idleBot, type Bot } from '../../../tests/sim/bots';
 import { runSim } from '../../../tests/sim/harness';
 import { FAVOR, REIGN_SECONDS, SEASON_SECONDS, YEAR_SECONDS } from '../../content/economy';
 import { PROMISE_LINES } from '../../content/lines';
@@ -482,7 +482,13 @@ describe('dooms', () => {
       });
       expect(w.town.mods, id).toEqual(
         def.effect.mood
-          ? [{ id: 'doom_' + id, amount: def.effect.mood, seasonsLeft: def.effect.moodSeasons }]
+          ? [
+              {
+                id: id === 'tithe' ? 'double_tithe' : id,
+                amount: def.effect.mood,
+                seasonsLeft: def.effect.moodSeasons,
+              },
+            ]
           : [],
       );
       expect(w.moot.cooldown[id], id).toBe(def.cooldown);
@@ -499,7 +505,7 @@ describe('dooms', () => {
     const s = rich({ startT: 2 * YEAR_SECONDS + 1 });
     s.doom('feast');
     expect(s.w.town.food).toBe(70);
-    expect(s.w.town.mods).toEqual([{ id: 'doom_feast', amount: 15, seasonsLeft: 2 }]);
+    expect(s.w.town.mods).toEqual([{ id: 'feast', amount: 15, seasonsLeft: 2 }]);
     s.doom('geld');
     // Year 3: 40 + 10 for each year so far.
     expect(s.w.town.silver).toBe(200 - 60);
@@ -562,7 +568,7 @@ describe('dooms', () => {
     s.doom('tithe');
     expect(w.town.silver).toBe(silver + DOOM_RULES.titheTimes * tithe);
     expect(s.of('tithePaid')).toEqual([{ type: 'tithePaid', silver: 14 }]);
-    expect(w.town.mods).toEqual([{ id: 'doom_tithe', amount: -15, seasonsLeft: 4 }]);
+    expect(w.town.mods).toEqual([{ id: 'double_tithe', amount: -15, seasonsLeft: 4 }]);
     expect(w.town.favor).toMatchObject({ ceorls: FAVOR.start - 10, monks: FAVOR.start + 5 });
     expect(w.moot.cooldown.tithe).toBe(4);
   });
@@ -622,7 +628,10 @@ describe('the whole game', () => {
   const LIMIT = REIGN_SECONDS + 4 * MOOT_RULES.autoAnswerSeconds + 10;
 
   it('an idle reign hears four petitions, one each autumn from year 2, and ends at Yule', () => {
-    const run = runSim('moot', idleBot(), LIMIT);
+    // Left alone the terror would end an idle reign in its last autumn or winter; under
+    // `world.god` the hall stands, so the whole reign and its clock can be counted.
+    const idleGod: Bot = { ...idleBot(), name: 'idle-god', god: true };
+    const run = runSim('moot', idleGod, LIMIT);
     expect(run.result.outcome).toBe('victory');
     expect(run.result.endT).toBe(REIGN_SECONDS);
     const raised = run.events.filter((e) => e.type === 'petitionRaised');

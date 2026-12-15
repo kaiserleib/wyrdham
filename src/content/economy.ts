@@ -50,9 +50,6 @@ export const HOUSES = {
   hallBeds: 6,
   upgradeDays: 5,
   downgradeDays: 8,
-  wellRange: 2,
-  aleRange: 3,
-  minsterRange: 3,
 } as const;
 
 export const FOLK = {

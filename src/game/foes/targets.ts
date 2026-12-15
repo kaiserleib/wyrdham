@@ -6,7 +6,7 @@ import { FOE_RULES } from '../../content/foes';
 import { HEIRLOOM_RULES } from '../../content/heirlooms';
 import { plotDist, tileCx, tileCy } from '../../sim/grid';
 import { isWorking } from '../../sim/queries';
-import { TILE, type Building } from '../../sim/types';
+import { MAP_COLS, MAP_Y, TILE, type Building, type Foe } from '../../sim/types';
 import type { World } from '../../sim/world';
 
 /** Centre of a building, playfield px (the hall's is the middle of its four plots). */
@@ -16,6 +16,11 @@ export function buildingCx(b: Building): number {
 
 export function buildingCy(b: Building): number {
   return tileCy(b.ty) + (b.kind === 'hall' ? TILE / 2 : 0);
+}
+
+/** Just below a building's plot(s): where a foe stands to be at it, so the town view (which sorts by feet) draws it in front. */
+export function doorY(b: Building): number {
+  return MAP_Y + (b.ty + (b.kind === 'hall' ? 2 : 1)) * TILE + 1;
 }
 
 function dist2(b: Building, x: number, y: number): number {
@@ -50,7 +55,7 @@ export function nearestBuilding(
   return best;
 }
 
-/** What an ettin wants: the dearest building (wood + silver), the nearer of equals. The hall costs nothing, so it is last. */
+/** What an ettin wants: the dearest building (wood + silver), the nearer of equals. Never the hall: that is the terror's to take. */
 export function costliestBuilding(w: World, x: number, y: number): Building | null {
   let best: Building | null = null;
   let bestCost = -1;
@@ -58,6 +63,7 @@ export function costliestBuilding(w: World, x: number, y: number): Building | nu
   let ties = 0;
   for (let i = 0; i < w.buildings.length; i++) {
     const b = w.buildings[i] as Building;
+    if (b.kind === 'hall') continue;
     const def = BUILDINGS[b.kind];
     const cost = def.wood + def.silver;
     const d = dist2(b, x, y);
@@ -87,6 +93,32 @@ export function warded(w: World, tx: number, ty: number): boolean {
 
 export function isWolfBait(b: Building): boolean {
   return (b.kind === 'farm' || b.kind === 'fisher' || b.kind === 'woodcutter') && isWorking(b);
+}
+
+// The wolf's filter needs to know who is asking; set just before each search.
+let packWorld: World | null = null;
+let packWolf: Foe | null = null;
+
+function freeBait(b: Building): boolean {
+  if (!isWolfBait(b) || !packWorld) return false;
+  const tile = b.ty * MAP_COLS + b.tx;
+  const foes = packWorld.foes;
+  for (let i = 0; i < foes.count; i++) {
+    const f = foes.items[i] as Foe;
+    if (f.active && f !== packWolf && f.kind === 'wolf' && f.targetTile === tile) return false;
+  }
+  return true;
+}
+
+/** What a wolf wants: the nearest work building no other wolf is at or heading for, else the nearest. */
+export function wolfBait(w: World, wolf: Foe): Building | null {
+  packWorld = w;
+  packWolf = wolf;
+  const b =
+    nearestBuilding(w, wolf.x, wolf.y, freeBait) ?? nearestBuilding(w, wolf.x, wolf.y, isWolfBait);
+  packWorld = null;
+  packWolf = null;
+  return b;
 }
 
 // The wight's filters need the world; it is set just before each search.

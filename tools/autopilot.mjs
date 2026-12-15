@@ -1,4 +1,4 @@
-// Puts the sim tests' bot on the controls of a running dev build. `installBot` runs
+// Puts the reeve bot (src/game/bots, through tests/sim/bots.ts) on the controls of a running dev build. `installBot` runs
 // inside the page (pass it to Playwright's `page.evaluate`), so it must stay
 // self-contained: no imports or closures from this file.
 // Used by tools/release/screenshots.mjs and tools/ads/capture.mjs.
@@ -31,6 +31,8 @@ export async function installBot({ skill = 'expert', events = [] } = {}) {
       out.x = out.y = 0;
     }
   };
+  // A petition stops the clock (and the tick that calls the bot): answer it from the event.
+  world().events.on('petitionRaised', () => queueMicrotask(() => bot.decide(world())));
   for (const ev of events) {
     world().events.on(ev, () =>
       ad.log.push({ ev, t: +world().run.time.toFixed(2), frame: window.__shots?.() ?? 0 }),

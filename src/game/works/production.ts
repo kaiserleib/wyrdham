@@ -86,10 +86,15 @@ function benchDryAlehouses(w: World): void {
   }
 }
 
-/** Sends everyone home (the fyrd is out). */
+/** The fyrd is out: everyone leaves their work, except the watch (`BuildingDef.keepsWatch`). */
 export function clearStaff(w: World): void {
-  for (let i = 0; i < w.buildings.length; i++) (w.buildings[i] as Building).staff = 0;
-  w.town.working = 0;
+  let working = 0;
+  for (let i = 0; i < w.buildings.length; i++) {
+    const b = w.buildings[i] as Building;
+    if (BUILDINGS[b.kind].keepsWatch) working += b.staff;
+    else b.staff = 0;
+  }
+  w.town.working = working;
 }
 
 function assign(w: World): void {
@@ -102,7 +107,7 @@ function assign(w: World): void {
   }
   town.jobs = jobs;
   town.working = 0;
-  if (w.moot.fyrdT > 0) return;
+  const fyrd = w.moot.fyrdT > 0;
   let free = Math.max(0, Math.floor(town.folk));
   for (let o = 0; o < STAFF_ORDERS.length && free > 0; o++) {
     const order = STAFF_ORDERS[o] as number;
@@ -111,6 +116,7 @@ function assign(w: World): void {
       const b = w.buildings[i] as Building;
       const def = BUILDINGS[b.kind];
       if (def.workers === 0 || def.staffOrder !== order || b.buildT > 0 || b.scaredT > 0) continue;
+      if (fyrd && !def.keepsWatch) continue;
       b.staff = Math.min(def.workers, free);
       free -= b.staff;
       town.working += b.staff;

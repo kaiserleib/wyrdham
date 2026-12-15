@@ -486,12 +486,13 @@ describe('bounties', () => {
 });
 
 describe('the fyrd', () => {
-  it('musters one fyrdman per three folk, up to eight, for 20 seconds', () => {
+  it('musters one fyrdman per so many folk, up to the cap, for a while', () => {
+    const { fyrdPerFolk, fyrdMax } = DOOM_RULES;
     for (const [folk, want] of [
-      [2, 0],
-      [13, 4],
-      [24, 8],
-      [90, 8],
+      [fyrdPerFolk - 1, 0],
+      [fyrdPerFolk * (fyrdMax - 2) + 1, fyrdMax - 2],
+      [fyrdPerFolk * fyrdMax, fyrdMax],
+      [fyrdPerFolk * fyrdMax * 4, fyrdMax],
     ] as const) {
       const { game, w, log } = setup();
       w.town.folk = folk;
@@ -499,7 +500,12 @@ describe('the fyrd', () => {
       const fyrd = heroes(w);
       expect(fyrd).toHaveLength(want);
       for (const h of fyrd) {
-        expect(h).toMatchObject({ kind: 'fyrd', name: 'Fyrdman', hp: 20, level: 1 });
+        expect(h).toMatchObject({
+          kind: 'fyrd',
+          name: HEROES.fyrd.name,
+          hp: HEROES.fyrd.hp,
+          level: 1,
+        });
       }
       expect(countHeroes(w)).toBe(0);
       run(game, DOOM_RULES.fyrdSeconds - 0.5);

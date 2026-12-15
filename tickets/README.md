@@ -42,7 +42,7 @@ Wave 4  T20 integration, bots, balance   then   T21 PWA + ship readiness  ∥  T
 | T17 | Sheets, chronicle, counsel | T10, T11, T12, T14, T15 | done |
 | T18 | The five terrors | T13, T14 | done |
 | T19 | Menus and flow | T04, T08, T11, T15 | done |
-| T20 | Integration, bots, balance | waves 1–3 | todo |
+| T20 | Integration, bots, balance | waves 1–3 | done |
 | T21 | PWA, icons, README, ship readiness | T20 | todo |
 | T22 | e2e and performance | T20 | todo |
 

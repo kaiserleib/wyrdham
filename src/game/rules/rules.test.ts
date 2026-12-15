@@ -147,21 +147,27 @@ describe('daily recount', () => {
   it('a goal can be met, lost and met again, and is announced once', () => {
     const { game, w, log } = setup();
     startRun(w);
+    // Meadowham's first goal is a head count.
+    const charter = SHIRES.meadowham.charter;
+    const goal = charter[0]!;
+    const need = goal.need.folk!;
+    const none = charter.map(() => false);
+    const first = charter.map((_, i) => i === 0);
     w.town.silver = 0;
-    w.town.folk = 20;
+    w.town.folk = need;
     day(game);
-    expect(w.charterMet).toEqual([true, false]);
-    expect(w.run.score).toBe(200 + RENOWN.charterGoal);
-    w.town.folk = 19;
+    expect(w.charterMet).toEqual(first);
+    expect(w.run.score).toBe(need * RENOWN.perFolk + RENOWN.charterGoal);
+    w.town.folk = need - 1;
     day(game);
-    expect(w.charterMet).toEqual([false, false]);
-    expect(w.run.score).toBe(190);
-    w.town.folk = 21;
+    expect(w.charterMet).toEqual(none);
+    expect(w.run.score).toBe((need - 1) * RENOWN.perFolk);
+    w.town.folk = need + 1;
     day(game);
-    expect(w.charterMet).toEqual([true, false]);
+    expect(w.charterMet).toEqual(first);
     expect(log.filter((l) => l.startsWith('goal'))).toEqual(['goal 0']);
     expect(log.filter((l) => l === 'sfx goal')).toHaveLength(1);
-    expect(log).toContain('chronicle good Charter met: 20 folk.');
+    expect(log).toContain(`chronicle good Charter met: ${goal.text}.`);
   });
 
   it('does not count between days', () => {
@@ -175,27 +181,43 @@ describe('daily recount', () => {
 });
 
 describe('endings', () => {
-  it('startRun announces the reign, asks for the song and can skip ahead', () => {
+  it('startRun announces the reign and asks for the song', () => {
+    const { w, log } = setup();
+    startRun(w);
+    expect(w.run.time).toBe(0);
+    expect(log).toEqual(['started 0', 'song hearth']);
+  });
+
+  it('startRun can skip ahead by playing the game it belongs to up to that second', () => {
     const { w, log } = setup();
     startRun(w, 90);
-    expect(w.run.time).toBe(90);
-    expect(log).toEqual(['started 90', 'song hearth']);
+    // Sixtieths don't add up to whole seconds: it stops on the first tick at or past the mark.
+    expect(w.run.time).toBeCloseTo(90, 1);
+    expect(w.cal.year).toBe(2);
+    // The days were lived (renown was counted on the way), and the reign is announced last.
+    // The music cues, not the rules, say which song a reign joined part-way is on.
+    expect(log.at(-1)).toMatch(/^started (89\.99|90)/);
+    expect(log.some((l) => l.startsWith('song'))).toBe(false);
+    expect(log.some((l) => l.startsWith('score'))).toBe(true);
   });
 
   it('the reign ends in victory at the last Yule, once, after a last count', () => {
     const { game, w, log } = setup('meadowham', [rulesModule]);
-    w.town.folk = 20;
+    // Enough folk for Meadowham's first goal, met only in the last count.
+    const goal = SHIRES.meadowham.charter[0]!;
+    const score = goal.need.folk! * RENOWN.perFolk + RENOWN.charterGoal;
+    w.town.folk = goal.need.folk!;
     w.town.silver = 0;
     w.run.time = REIGN_SECONDS;
     game.step(DT);
     expect(w.phase).toBe('over');
-    expect(w.run).toMatchObject({ victory: true, cause: 'yule', score: 350 });
+    expect(w.run).toMatchObject({ victory: true, cause: 'yule', score });
     const ended = [
       'goal 0',
       'sfx goal',
-      'chronicle good Charter met: 20 folk.',
-      'score 350 350',
-      'ended yule true 350',
+      `chronicle good Charter met: ${goal.text}.`,
+      `score ${score} ${score}`,
+      `ended yule true ${score}`,
       'sfx victory',
       'over true',
     ];
@@ -208,7 +230,7 @@ describe('endings', () => {
     game.step(DT);
     game.step(DT);
     expect(log).toEqual(ended);
-    expect(w.run).toMatchObject({ victory: true, cause: 'yule', score: 350 });
+    expect(w.run).toMatchObject({ victory: true, cause: 'yule', score });
   });
 
   it('the reign is lost when the hall is destroyed', () => {
@@ -270,8 +292,14 @@ describe('summary', () => {
   it('matches the world while the reign runs', () => {
     const { game, w } = setup('saltmere');
     startRun(w);
-    w.town.folk = 31;
-    w.town.silver = 151;
+    // Saltmere asks for folk and for silver: one over each.
+    const charter = SHIRES.saltmere.charter;
+    const folk = charter.find((g) => g.need.folk !== undefined)!.need.folk! + 1;
+    const silver = charter.find((g) => g.need.silver !== undefined)!.need.silver! + 1;
+    const met = charter.map((g) => g.need.folk !== undefined || g.need.silver !== undefined);
+    const goalsMet = met.filter(Boolean).length;
+    w.town.folk = folk;
+    w.town.silver = silver;
     house(w, 0, 2);
     hero(w, 'hunter', 2);
     w.lairsCleared = 1;
@@ -283,25 +311,22 @@ describe('summary', () => {
       victory: null,
       cause: null,
       renown: w.run.score,
-      goalsMet: 2,
+      goalsMet,
       goldRenown: SHIRES.saltmere.goldRenown,
       terrorSlain: true,
-      folk: 31,
+      folk,
       lairsCleared: 1,
     });
-    expect(s.goals).toEqual([
-      { text: '30 folk', met: true },
-      { text: '150 silver in the hoard', met: true },
-      { text: '2 heroes', met: false },
-    ]);
+    expect(goalsMet).toBeGreaterThanOrEqual(2);
+    expect(s.goals).toEqual(charter.map((g, i) => ({ text: g.text, met: met[i] })));
     expect(s.parts).toEqual([
-      { label: 'Folk', amount: 310 },
-      { label: 'Crofts', amount: 10 },
-      { label: 'Hoard', amount: 75 },
-      { label: 'Charter', amount: 300 },
-      { label: 'Terror slain', amount: 200 },
-      { label: 'Heroes', amount: 20 },
-      { label: 'Lairs cleared', amount: 50 },
+      { label: 'Folk', amount: folk * RENOWN.perFolk },
+      { label: 'Crofts', amount: RENOWN.croft },
+      { label: 'Hoard', amount: Math.floor(silver * RENOWN.perSilver) },
+      { label: 'Charter', amount: goalsMet * RENOWN.charterGoal },
+      { label: 'Terror slain', amount: RENOWN.terrorSlain },
+      { label: 'Heroes', amount: RENOWN.heroLevel },
+      { label: 'Lairs cleared', amount: RENOWN.lairCleared },
     ]);
     expect(s.parts.reduce((n, p) => n + p.amount, 0)).toBe(s.renown);
   });
@@ -317,8 +342,9 @@ describe('summary', () => {
 });
 
 describe('the whole game', () => {
-  it('an idle reign ends at the last Yule with its renown counted', () => {
-    const game = createHeadlessGame({ seed: 'idle' });
+  it('an idle reign that outlasts its terror ends at the last Yule with its renown counted', () => {
+    // Left alone the terror would take the hall first; under `world.god` it can't.
+    const game = createHeadlessGame({ seed: 'idle', god: true });
     const w = game.world;
     const ends: string[] = [];
     w.events.on('reignEnded', (e) => ends.push(`${e.cause} ${e.renown}`));

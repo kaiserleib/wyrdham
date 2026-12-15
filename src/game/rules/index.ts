@@ -4,6 +4,8 @@ import { SHIRES, type CharterGoal } from '../../content/shires';
 import { countBuildings, countHouses, needMet } from '../../sim/queries';
 import { FACTIONS, type EndCause, type FactionId, type Hero, type ShireId } from '../../sim/types';
 import type { System, World } from '../../sim/world';
+import { stepSim } from '../../sim/stepper';
+import { reeveBot, SKILLS } from '../bots';
 import type { GameModule } from '../module';
 
 // The scorekeeping: charter goals and renown recounted every day, and the three ways a
@@ -146,10 +148,39 @@ function endReign(w: World, victory: boolean, cause: EndCause): void {
  * (`?t=`): store screenshots and ad capture skip straight to a photogenic point.
  */
 export function startRun(w: World, startT = 0): void {
-  // TODO(integration ticket): a skip should also leave the town a reign that far along would have.
-  if (startT > 0) w.run.time = Math.min(startT, REIGN_SECONDS);
+  if (startT > 0) fastForward(w, startT);
   w.events.emit('runStarted', { time: w.run.time });
-  w.events.emit('songRequested', { id: 'hearth' });
+  // A reign joined part-way already has its song: the music cues followed the skip and
+  // ask again on `runStarted`.
+  if (w.run.time === 0) w.events.emit('songRequested', { id: 'hearth' });
+}
+
+const SKIP_DT = 1 / 60;
+
+/**
+ * Plays the expert bot on this world until the reign clock reads `startT`, so the town
+ * found there is one a good reeve would have built: houses, heroes, whatever the shire
+ * has thrown at it. Only the simulation steps (sim/stepper.ts); the bot answers the
+ * petitions. Does nothing if the reign is already that far along. `world.god` is kept
+ * as the caller set it.
+ */
+export function fastForward(w: World, startT: number): void {
+  const until = Math.min(startT, REIGN_SECONDS);
+  if (w.run.time >= until) return;
+  const god = w.god;
+  const bot = reeveBot(SKILLS.expert);
+  bot.start(w);
+  w.god = god;
+  // Petitions freeze the clock for a tick or two each; the cap only guards against a stuck one.
+  let ticks = Math.ceil(until / SKIP_DT) + 600;
+  while (w.run.time < until - 1e-9 && w.phase === 'play' && ticks-- > 0) {
+    bot.decide(w);
+    if (!stepSim(w, SKIP_DT)) {
+      // A bare world with no game around it: only the clock can move.
+      w.run.time = until;
+      break;
+    }
+  }
 }
 
 /** The reign so far (or as it ended), read fresh from the world. Allocates: call it from UI, not per tick. */

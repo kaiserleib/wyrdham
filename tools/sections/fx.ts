@@ -6,7 +6,7 @@ import { BUILDINGS } from '../../src/content/buildings';
 import { FOES } from '../../src/content/foes';
 import { HEROES } from '../../src/content/heroes';
 import { CanvasRenderer } from '../../src/gfx/canvasRenderer';
-import { buildingFlash, buildingLift, fxFor, fxModule, musicFor } from '../../src/gfx/fx';
+import { fxFor, fxModule, musicFor } from '../../src/gfx/fx';
 import { INK } from '../../src/gfx/palette';
 import { hasSprite } from '../../src/gfx/sprite';
 import { createGame } from '../../src/game/game';
@@ -327,15 +327,14 @@ registerGallerySection('FX', (root, g) => {
     const alpha = acc / DT;
     shakeLayer!.draw(w, r, alpha);
     for (const layer of landModule.layers ?? []) layer.draw(w, r, alpha);
-    // A stand-in for the town view: it reads the pop and the flash the same way.
+    // A stand-in for the town view (which draws its own pop and flash).
     const sorted = [...w.buildings].sort((a, b) => a.ty - b.ty);
     for (const b of sorted) {
       const size = b.kind === 'hall' ? 2 : 1;
       r.sprite(
         buildingSprite(w, b),
         tileCx(b.tx) + (size - 1) * (TILE / 2),
-        MAP_Y + (b.ty + size) * TILE - buildingLift(w, b.id),
-        { flash: buildingFlash(w, b.id) },
+        MAP_Y + (b.ty + size) * TILE,
       );
     }
     r.sprite(HEROES.huscarl.sprite + (hero.level > 1 ? `_${hero.level}` : ''), HERO.x, HERO.y);

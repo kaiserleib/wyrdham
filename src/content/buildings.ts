@@ -15,6 +15,8 @@ export interface BuildingDef {
   needs?: 'water' | 'forest';
   /** Lower is staffed first when there are too few folk. */
   staffOrder: number;
+  /** Stays staffed while the fyrd is out (the watchtower, the smithy). */
+  keepsWatch?: boolean;
   /** Two short lines for the card, ≤ 34 characters each. */
   desc: readonly [string, string];
 }
@@ -150,6 +152,7 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingDef>> = {
     workers: 1,
     range: 0,
     staffOrder: 8,
+    keepsWatch: true,
     desc: ['Heroes, fyrd and towers', 'strike a quarter harder.'],
   },
   tower: {
@@ -161,6 +164,7 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingDef>> = {
     workers: 1,
     range: 3,
     staffOrder: 4,
+    keepsWatch: true,
     desc: ['Looses arrows at foes', 'within 3 plots.'],
   },
   lodge: {

@@ -44,6 +44,7 @@ export class MusicCues {
       ev.on('foeDied', this.onGone),
       ev.on('foeFled', this.onGone),
       ev.on('runOver', this.onOver),
+      ev.on('runStarted', this.onStarted),
     ];
     return () => this.detach();
   }
@@ -107,6 +108,15 @@ export class MusicCues {
   private readonly onGone = (e: GameEvents['foeDied'] | GameEvents['foeFled']): void => {
     this.remove(e.id);
     this.sync();
+  };
+
+  /** A reign joined part-way (`?t=`): the audio was not listening while it was skipped to. */
+  private readonly onStarted = (e: GameEvents['runStarted']): void => {
+    if (e.time <= 0 || this.song === '') return;
+    const song = this.song;
+    this.song = '';
+    this.sync();
+    if (this.song === '') this.song = song;
   };
 
   private readonly onOver = (): void => {

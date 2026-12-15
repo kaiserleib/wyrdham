@@ -2,22 +2,14 @@
 import { describe, expect, it } from 'vitest';
 import { SFX_IDS } from '../../audio';
 import { TERROR_LINES } from '../../content/lines';
+import { SHIRES } from '../../content/shires';
 import type { GameEvents } from '../../engine/events';
 import { tileCx, tileCy } from '../../sim/grid';
 import { FOE_KINDS, MAP_H, MAP_W, MAP_X, MAP_Y, type Hero } from '../../sim/types';
 import { createWorld, type World } from '../../sim/world';
 import type { Renderer } from '../renderer';
 import { BANNER_TIME } from './banner';
-import {
-  Fx,
-  HIT_SFX_GAP,
-  PARTICLE_BUDGET,
-  SMASH_SFX_GAP,
-  buildingFlash,
-  buildingLift,
-  fxFor,
-  initFx,
-} from './fxSystem';
+import { Fx, HIT_SFX_GAP, PARTICLE_BUDGET, SMASH_SFX_GAP } from './fxSystem';
 import { HITSTOP_MAX } from './hitstop';
 import { PK, type ParticleKind } from './particles';
 import { SHAKE_MAX } from './shake';
@@ -72,18 +64,10 @@ describe('building rows', () => {
     expect(sfx).toEqual([]);
   });
 
-  it('buildingFinished: 6 gold sparkles and the sprite stands 2 px tall for 3 frames', () => {
+  it('buildingFinished: 6 gold sparkles (the pop is the town view’s)', () => {
     const { w, fx, sfx } = rig();
     w.events.emit('buildingFinished', { id: 5, kind: 'cot', ...PLOT });
     expect(count(fx, PK.sparkle)).toBe(6);
-    expect(fx.buildingLift(5)).toBe(2);
-    expect(fx.buildingLift(6)).toBe(0);
-    fx.update(DT);
-    fx.update(DT);
-    expect(fx.buildingLift(5)).toBe(2);
-    fx.update(DT);
-    fx.update(DT);
-    expect(fx.buildingLift(5)).toBe(0);
     expect(sfx).toEqual([]);
   });
 
@@ -99,17 +83,12 @@ describe('building rows', () => {
     w.events.emit('houseChanged', { id: 9, ...PLOT, from: 1, to: 2 });
     expect(count(fx, PK.sparkle)).toBe(10);
     expect(count(fx, PK.flash)).toBe(1);
-    expect(fx.buildingFlash(9)).toBe(true);
     expect(texts(fx)).toEqual(['CROFT!']);
     for (let i = 0; i < fx.particles.count; i++) {
       if (fx.particles.kind[i] === PK.sparkle) expect(fx.particles.vy[i] as number).toBeLessThan(0);
     }
     w.events.emit('houseChanged', { id: 9, ...PLOT, from: 2, to: 3 });
     expect(texts(fx)).toEqual(['CROFT!', 'LONGHOUSE!']);
-    fx.update(DT);
-    fx.update(DT);
-    fx.update(DT);
-    expect(fx.buildingFlash(9)).toBe(false);
     expect(sfx).toEqual([]);
   });
 
@@ -133,13 +112,12 @@ describe('building rows', () => {
     expect(sfx).toEqual([]);
   });
 
-  it('buildingDamaged: shake 1 px 0.1 s, a flash for the town view, embers', () => {
+  it('buildingDamaged: shake 1 px 0.1 s, embers', () => {
     const { w, fx, shakes, hitstops } = rig();
     w.events.emit('buildingDamaged', { id: 9, kind: 'cot', ...PLOT, hp: 20 });
     expect(shakes).toEqual([{ mag: 1, dur: 0.1 }]);
     expect(hitstops).toEqual([]);
     expect(count(fx, PK.ember)).toBe(4);
-    expect(fx.buildingFlash(9)).toBe(true);
     expect(fx.shake.active).toBe(true);
   });
 
@@ -160,19 +138,6 @@ describe('building rows', () => {
     let sum = 0;
     for (let i = 0; i < fx.particles.count; i++) sum += fx.particles.x[i] as number;
     expect(Math.abs(sum / fx.particles.count - (tileCx(hall.tx) + 12))).toBeLessThan(6);
-  });
-
-  it('the module-level lift and flash read the world’s own Fx, and are 0 without one', () => {
-    const w = createWorld({ seed: 'marks' });
-    expect(buildingLift(w, 1)).toBe(0);
-    expect(buildingFlash(w, 1)).toBe(false);
-    initFx(w);
-    w.events.emit('buildingFinished', { id: 1, kind: 'cot', ...PLOT });
-    w.events.emit('buildingDamaged', { id: 2, kind: 'cot', ...PLOT, hp: 5 });
-    expect(buildingLift(w, 1)).toBe(2);
-    expect(buildingFlash(w, 2)).toBe(true);
-    expect(buildingFlash(w, 1)).toBe(false);
-    expect(fxFor(w)).toBeDefined();
   });
 });
 
@@ -416,7 +381,8 @@ describe('banners and toasts', () => {
   it('charterGoalMet: a gold toast naming the goal', () => {
     const { w, fx, sfx } = rig();
     w.events.emit('charterGoalMet', { index: 0 });
-    expect(fx.toasts.text).toBe('CHARTER: 20 FOLK');
+    const goal = SHIRES[w.run.shire].charter[0]!;
+    expect(fx.toasts.text).toBe(`CHARTER: ${goal.text.toUpperCase()}`);
     expect(fx.toasts.gold).toBe(true);
     w.events.emit('charterGoalMet', { index: 99 });
     expect(fx.toasts.queued).toBe(0);

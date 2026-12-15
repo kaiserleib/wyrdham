@@ -175,8 +175,9 @@ const ctx = await browser.newContext({
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
 await page.addInitScript(virtualClock, { seconds: BOOT_S + pre + clip.len + 2 });
-const seed = clip.seed ?? 'ad';
-const run = clip.song || clip.scene ? '&mute' : `&god&t=${clip.t}`;
+const seed = clip.seed ?? 'moment';
+const shire = clip.shire ? `&shire=${clip.shire}` : '';
+const run = clip.song || clip.scene ? '&mute' : `&god${shire}&t=${clip.t}`;
 await page.goto(`${BASE}/?save=all&seed=${seed}${run}`);
 const step = (n, grab = false) => page.evaluate(([k, g]) => window.__step(k, g), [n, grab]);
 const scene = () => page.evaluate(() => window.__scene?.name?.() ?? '');

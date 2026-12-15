@@ -12,7 +12,8 @@ export const TOAST_QUEUE_MAX = 8;
 export const TOAST_Y = 112;
 const TOAST_H = 13;
 const TICK_W = 11;
-const TEXT_OPTS: TextOpts = { font: 'ui', color: VELLUM.light, align: 'left' };
+// Ink on vellum, like every other panel: the shadow that suits the map smears on parchment.
+const TEXT_OPTS: TextOpts = { font: 'ui', color: INK, align: 'left', shadow: false };
 
 /** One-line banners, one at a time; the rest wait in a short queue. */
 export class Toasts {
@@ -70,13 +71,14 @@ export class Toasts {
     const w = Math.round(this.w * k);
     if (w < 2) return;
     const x = Math.round(cx - w / 2);
-    r.rect(x, TOAST_Y, w, TOAST_H, INK);
-    r.rect(x, TOAST_Y, w, 1, this.gold ? GOLDLEAF.base : VELLUM.edge);
-    r.rect(x, TOAST_Y + TOAST_H - 1, w, 1, this.gold ? GOLDLEAF.base : VELLUM.edge);
+    // A strip of vellum with an ink edge; good news gets a gold rule inside it.
+    r.rect(x - 1, TOAST_Y - 1, w + 2, TOAST_H + 2, INK);
+    r.rect(x, TOAST_Y, w, TOAST_H, VELLUM.base);
+    r.rect(x, TOAST_Y, w, 1, this.gold ? GOLDLEAF.base : VELLUM.light);
+    r.rect(x, TOAST_Y + TOAST_H - 1, w, 1, this.gold ? GOLDLEAF.base : VELLUM.shade);
     if (k < 1) return;
     const inner = this.textW + (this.gold ? TICK_W : 0);
     const tx = Math.round(cx - inner / 2);
-    TEXT_OPTS.color = this.gold ? GOLDLEAF.light : VELLUM.light;
     r.text(this.text, tx, TOAST_Y + 3, TEXT_OPTS);
     // The font has no tick glyph; the icon is the same size as a capital.
     if (this.gold) r.sprite('icon_tick', tx + this.textW + 6, TOAST_Y + 6);
