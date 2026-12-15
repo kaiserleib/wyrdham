@@ -45,7 +45,7 @@ In a fresh git worktree there is no `node_modules`: run `npm ci` there (or symli
 ## Display & resolution
 
 - **Playfield:** fixed **240 × 400 logical px** (`WORLD_W`, `WORLD_H`). Top bar y 0..30, the map (10 × 12 plots of 24 px) y 30..318, chronicle strip and bottom bar y 318..400. Everything the player needs is inside it, so every device sees the same town.
-- **HUD bands:** the logical buffer is 240 wide and **400..520** tall (`engine/display.ts`). Extra height on tall phones becomes bands above and below the playfield; with no room, the HUD overlays the playfield's top and bottom edges (`game/hud/layout.ts` decides).
+- **HUD bands:** the logical buffer is 240 wide and **400..520** tall (`engine/display.ts`). Extra height on tall phones becomes bands above and below the playfield; the top and bottom bars themselves stay inside the playfield (`game/playui/layout.ts` works out the bands, the safe area and the pause target).
 - **Scaling:** the frame is drawn to an offscreen canvas at logical resolution, then blitted with smoothing off: an integer scale if it fills ≥ 85% of the width, otherwise fractional nearest-neighbor, letterboxed.
 - **Coordinates:** origin at the playfield's top-left, +y down. `Renderer` primitives take playfield coordinates and add `offsetY` (the top band) and the shake; menus and the HUD zero both and draw in buffer coordinates.
 
@@ -66,8 +66,8 @@ src/
     module.ts             CONTRACT: GameModule
     modules.ts            the ordered module list (SIM_MODULES, MODULES)
     game.ts               createGame / createHeadlessGame: wires modules, owns the tick
-    hud/                  HUD layout and drawing
-    placeholder/          PLACEHOLDER GAME (deleted by the first build wave)
+    <feature>/            one folder per module in the order table below (most are stubs until their ticket)
+    playui/               top bar, pause button, `playUi` (what GameScene and the dev hooks call)
   gfx/                    renderer (CONTRACT: renderer.ts), sprites, sprite cache, fonts, palette, ui widgets
     fx/                   particles, popups, toasts, shake, hitstop: reacts to events only
   art/                    *.sprites.ts (sprite definitions), grid helpers
@@ -189,10 +189,10 @@ Parsed in `src/debug/flags.ts`. Dev builds only, except `?seed`.
 |---|---|
 | `?debug` | Hitboxes and the perf readout (FPS, ticks/s, sim / render / frame ms, entity and particle counts) |
 | `?perf` | `window.__perf` without drawing anything extra (`?debug` implies it) |
-| `?god` | The player can't be hurt (`world.god`) |
+| `?god` | The hall can't be hurt and the folk never leave (`world.god`) |
 | `?seed=XXXX` | Seed for the run's RNG (works in production builds too) |
 | `?t=N` | **Jump to moment:** boot straight into a run, `N` seconds in (`flow.launch({ startT })` → `startRun(world, startT)`). Store screenshots and ad capture depend on it; a game with levels adds `?level=` beside it and makes the skip restore whatever a level script would have done by then |
-| `?sandbox` | Boot straight into a run with the feature tickets' test keys live (placeholder: `1` / `2` drop a faller on the player) |
+| `?sandbox` | Boot straight into a run with the feature tickets' test keys live (none yet: `bindSandboxKeys` in `GameScene.ts` is the hook) |
 | `?save=fresh` / `?save=all` | A throwaway in-memory save: a new player, or one who has everything (`src/ui/debugSaves.ts`). The stored save is untouched |
 | `?mute` | Start with audio muted |
 | `?h=480` | Force the logical buffer height (400..520), for HUD layout checks |
@@ -208,7 +208,7 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 | `__scene.items()` | The top menu's items: `{ id, x, y, w, h, cssX, cssY }[]` (buffer px, plus the CSS-px centre to click); `[]` outside menus |
 | `__scene.flow` | The scene router (`flow.launch({ seed, startT })`, `flow.title()`…) |
 | `__game.world` | The running `World`, also under a pause or results overlay; `null` in menus |
-| `__game.pause()` | `{ cssX, cssY }`: centre of the HUD pause button |
+| `__game.pause()` | `{ cssX, cssY }`: centre of the play UI's pause button (`playUi.pausePoint()`) |
 | `__perf()` | With `?perf` or `?debug`: the last one-second window (`fps`, `tps`, `sim`, `render`, `frame` ms and maxima), `entities`, `particles`, and `run` (totals since `__perf.reset()`) |
 
 **Bot contract** (`tests/sim/bots.ts`, also loaded in the browser by `tools/autopilot.mjs` via `import('/tests/sim/bots.ts')`, so it must not import Node or Vitest): `Bot { name, god, start(w), decide(w) }`, `idleBot()`, `reeveBot(skill?)`, `godBot(skill?)`, `SKILLS { novice, typical, expert }`. A bot plays by calling `issue(world, cmd)` in `decide` and draws randomness only from its own rng. The autopilot replaces `input.writeIntent` with a function that calls `bot.decide(world)`.
@@ -216,10 +216,10 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 ## Testing
 
 - Pure logic gets Vitest unit tests beside the source.
-- `createHeadlessGame()` (`src/game/game.ts`) builds a DOM-free game: write `game.world.input`, call `game.step(1/60)`, assert on state and events (`src/game/placeholder/placeholder.test.ts` is the pattern).
-- `tests/sim/harness.ts`: `runSim(seed, bot, seconds, opts?)` plays a run and returns the event log, a determinism hash, the outcome and stats; `createSimWorld(seed)` builds the world as GameScene does. Balance and playthrough tests build on these.
-- `tests/ids.test.ts` audits event, sfx, song and sprite ids across the source.
-- `e2e/smoke.spec.ts`: boots, reaches the title, starts a run by touch, pauses and resumes, reaches results, with no console errors.
+- `createHeadlessGame()` (`src/game/game.ts`) builds a DOM-free game: `issue()` commands, call `game.step(1/60)`, assert on state and events. To test one module alone, `createGame({ modules: [yourModule] })` (`src/game/calendar/calendar.test.ts` and `src/game/rules/rules.test.ts` are the pattern).
+- `tests/sim/harness.ts`: `runSim(seed, bot, seconds, opts?)` plays a run and returns the event log, a determinism hash, the outcome and stats; `createSimGame(seed, { shire?, startT? })` / `createSimWorld` build the game as GameScene does. Stats are the town at the end (`folk`, `food`, `wood`, `silver`, `mood`, `buildings`, `renown`). Balance and playthrough tests build on these.
+- `tests/ids.test.ts` audits event, sfx, song and sprite ids across the source. Sprite families named by content but not drawn yet are listed in its `UNDRAWN_PREFIXES`; the art ticket that draws one removes it.
+- `e2e/smoke.spec.ts`: boots, reaches the title, starts a reign by touch, pauses and resumes, reaches results at the last Yule (`?t=295`), with no console errors.
 
 ## Tools
 

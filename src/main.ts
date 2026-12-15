@@ -5,7 +5,7 @@ import { DebugOverlay } from './debug/overlay';
 import { Display } from './engine/display';
 import { Loop } from './engine/loop';
 import { SceneManager } from './engine/scene';
-import { hudLayout, setHudViewport } from './game/hud';
+import { playUi, setPlayUiViewport } from './game/playui';
 import { CanvasRenderer } from './gfx/canvasRenderer';
 import { setHitstopSink } from './gfx/fx';
 import { attachInput, input, setInputSettingsProvider } from './input';
@@ -23,7 +23,7 @@ const display = new Display(canvas, flags.h);
 const renderer = new CanvasRenderer(display.ctx);
 display.onResize((l) => {
   renderer.offsetY = l.playfieldOffsetY;
-  setHudViewport(l);
+  setPlayUiViewport(l);
   // Menu tap targets stay at least 44 CSS px on every display.
   setMinHitSize((44 * l.dpr * l.logicalW) / l.destW);
 });
@@ -79,11 +79,11 @@ if (import.meta.env.DEV) {
     get world() {
       return currentWorld();
     },
-    /** CSS-px centre of the HUD's pause button. */
+    /** CSS-px centre of the play UI's pause button. */
     pause: () => {
       const l = display.layout;
-      const hit = hudLayout().pauseHit;
-      return { cssX: css(hit.x + hit.w / 2, l.destX), cssY: css(hit.y + hit.h / 2, l.destY) };
+      const p = playUi.pausePoint();
+      return { cssX: css(p.x, l.destX), cssY: css(p.y, l.destY) };
     },
   };
 }

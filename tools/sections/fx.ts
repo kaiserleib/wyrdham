@@ -1,5 +1,5 @@
 import { CanvasRenderer } from '../../src/gfx/canvasRenderer';
-import { Fx } from '../../src/gfx/fx';
+import { Fx, RAMP } from '../../src/gfx/fx';
 import { VOID } from '../../src/gfx/palette';
 import { WORLD_H, WORLD_W } from '../../src/sim/types';
 import { createWorld, type World } from '../../src/sim/world';
@@ -8,20 +8,21 @@ import { el, pixelCanvas, registerGallerySection } from '../galleryRegistry';
 const DT = 1 / 60;
 
 /** Each button fires the events a gameplay module would; `n` counts presses to vary them. */
-const ACTIONS: readonly (readonly [string, (w: World, n: number) => void])[] = [
-  // PLACEHOLDER GAME reactions: replace with the real game's events.
+const ACTIONS: readonly (readonly [string, (w: World, n: number, fx: Fx) => void])[] = [
+  // The fx ticket adds the game's own events (hits, shots, fires) as buttons here.
   [
-    'catch',
-    (w, n) => {
+    'ring + sparks',
+    (_w, n, fx) => {
       const x = 40 + ((n * 53) % 160);
-      w.events.emit('fallerCaught', { kind: 'good', x, y: 300 });
-      w.events.emit('scoreChanged', { score: 0, delta: [10, 50, 100][n % 3]!, x, y: 300 });
+      fx.ring(x, 300, RAMP.yellow, 2, 60, 0.25);
+      fx.sparks(5, x, 300, -Math.PI / 2, Math.PI, RAMP.yellow, 70);
+      fx.popups.spawn(x, 300, [10, 50, 100][n % 3]!);
     },
   ],
   [
-    'hit',
-    (w, n) => {
-      w.events.emit('playerHit', { x: 60 + ((n * 37) % 120), y: 340 });
+    'shards',
+    (w, n, fx) => {
+      fx.shards(6, 60 + ((n * 37) % 120), 340, RAMP.steel);
       w.events.emit('shake', { mag: 3, dur: 0.25 });
     },
   ],
@@ -45,7 +46,7 @@ registerGallerySection('FX', (root, g) => {
   ACTIONS.forEach(([name, fire]) => {
     let n = 0;
     const b = el('button', { text: name });
-    b.addEventListener('click', () => fire(w, n++));
+    b.addEventListener('click', () => fire(w, n++, fx));
     bar.append(b);
   });
 

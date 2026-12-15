@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createRng } from '../../engine/rng';
 import { createGame, createHeadlessGame, type Game } from '../../game/game';
 import { MODULES, SIM_MODULES } from '../../game/modules';
-import { startRun } from '../../game/placeholder';
+import { startRun } from '../../game/rules';
 import { platform, setPlatform, type HapticKind } from '../../platform';
 import { WORLD_H } from '../../sim/types';
 import { createWorld, type World } from '../../sim/world';
@@ -206,29 +206,21 @@ describe('ScorePopups', () => {
 });
 
 describe('Fx reactions', () => {
-  it('fallerCaught: a ring, sparks and a light haptic', () => {
-    const log: string[] = [];
-    const { w, fx } = setup(log);
-    w.events.emit('fallerCaught', { kind: 'good', x: 100, y: 200 });
+  it('ring, sparks and shards spawn what they say', () => {
+    const { fx } = setup();
+    fx.ring(100, 200, RAMP.yellow, 2, 60, 0.25);
+    fx.sparks(5, 100, 200, -Math.PI / 2, Math.PI, RAMP.yellow, 70);
+    fx.shards(6, 100, 300, RAMP.steel);
     expect(countKind(fx.particles, PK.ring)).toBe(1);
     expect(countKind(fx.particles, PK.spark)).toBe(5);
-    expect(log).toEqual(['haptic light']);
-  });
-
-  it('playerHit: shards, a ring and a short hitstop', () => {
-    const log: string[] = [];
-    const { w, fx } = setup(log);
-    w.events.emit('playerHit', { x: 100, y: 300 });
     expect(countKind(fx.particles, PK.shard)).toBe(6);
-    expect(countKind(fx.particles, PK.ring)).toBe(1);
-    expect(log).toEqual(['hitstop 0.06']);
   });
 
-  it('scoreChanged: a +N popup; none for zero', () => {
+  it('a renown recount draws nothing: it has no place on the map', () => {
     const { w, fx } = setup();
-    w.events.emit('scoreChanged', { score: 10, delta: 10, x: 50, y: 60 });
-    w.events.emit('scoreChanged', { score: 10, delta: 0, x: 50, y: 60 });
-    expect(fx.popups.count).toBe(1);
+    w.events.emit('scoreChanged', { score: 10, delta: 10, x: 0, y: 0 });
+    expect(fx.popups.count).toBe(0);
+    fx.popups.spawn(50, 60, 10);
     expect(fx.popups.items[0]!.text).toBe('+10');
   });
 
@@ -244,11 +236,11 @@ describe('Fx reactions', () => {
     expect(fx.toasts.text).toBe('HELLO');
   });
 
-  it('a flood of events never overflows the pool', () => {
-    const { w, fx } = setup();
+  it('a flood of effects never overflows the pool', () => {
+    const { fx } = setup();
     for (let i = 0; i < 400; i++) {
-      w.events.emit('fallerCaught', { kind: 'good', x: i % 240, y: 100 });
-      w.events.emit('playerHit', { x: i % 240, y: 300 });
+      fx.sparks(5, i % 240, 100, 0, Math.PI, RAMP.yellow);
+      fx.shards(6, i % 240, 300, RAMP.steel);
     }
     expect(fx.particles.count).toBeLessThanOrEqual(PARTICLE_CAPACITY);
     expect(fx.particles.dropped).toBeGreaterThan(0);
@@ -259,8 +251,10 @@ describe('Fx reactions', () => {
   it('detach stops reacting', () => {
     const { w, fx } = setup();
     fx.detach();
-    w.events.emit('playerHit', { x: 1, y: 1 });
-    expect(fx.particles.count).toBe(0);
+    w.events.emit('shake', { mag: 2, dur: 0.2 });
+    w.events.emit('toast', { text: 'HELLO' });
+    expect(fx.shake.active).toBe(false);
+    expect(fx.toasts.text).toBe('');
   });
 });
 
@@ -304,9 +298,10 @@ describe('drawing', () => {
       circle: () => void calls.circle++,
     } as unknown as Renderer;
     const { w, fx } = setup();
-    w.events.emit('fallerCaught', { kind: 'good', x: 100, y: 200 });
-    w.events.emit('playerHit', { x: 100, y: 300 });
-    w.events.emit('scoreChanged', { score: 10, delta: 10, x: 50, y: 60 });
+    fx.ring(100, 200, RAMP.yellow, 2, 60, 0.25);
+    fx.sparks(5, 100, 200, -Math.PI / 2, Math.PI, RAMP.yellow, 70);
+    fx.shards(6, 100, 300, RAMP.steel);
+    fx.popups.spawn(50, 60, 10);
     w.events.emit('toast', { text: 'HELLO' });
     for (let i = 0; i < 8; i++) fx.update(DT);
     fx.draw(r, 0.5);
@@ -317,25 +312,18 @@ describe('drawing', () => {
   });
 });
 
-// A scripted player that sweeps the field, so fallers are caught and hit.
-function drive(g: Game, t: number): void {
-  g.world.input.x = Math.sin(t / 37);
-  g.world.input.y = 0;
-}
-
+// The empty town runs and events reach the fx.
 function snapshot(g: Game): string {
   const w = g.world;
-  let s = `${w.tick}|${w.run.score}|${w.run.lives}|${w.player.x}|${w.rng.next()}`;
-  w.fallers.each((f) => {
-    s += `|${f.kind}:${f.x}:${f.y}`;
-  });
-  return s;
+  const t = w.town;
+  return `${w.tick}|${w.run.time}|${w.run.score}|${t.food}|${t.wood}|${t.silver}|${t.folk}|${t.mood}|${w.buildings.length}|${w.rng.next()}`;
 }
 
 function run(g: Game, ticks: number): void {
   startRun(g.world, 60);
   for (let t = 1; t <= ticks; t++) {
-    drive(g, t);
+    // Stands in for the sim's own juice until the feature modules emit some.
+    if (t % 30 === 0) g.world.events.emit('shake', { mag: 2, dur: 0.2 });
     g.step(DT);
   }
 }
@@ -355,7 +343,7 @@ describe('fx never changes the sim', () => {
     run(withFx, 1200);
     run(headless, 1200);
     // The fx really ran: otherwise this test proves nothing.
-    expect(fx!.particles.spawned).toBeGreaterThan(10);
+    expect(fx!.shake.active).toBe(true);
     expect(snapshot(withFx)).toBe(snapshot(headless));
   });
 });

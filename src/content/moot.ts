@@ -86,7 +86,11 @@ export const PETITIONS: readonly PetitionDef[] = [
     id: 'monks_minster',
     faction: 'monks',
     speaker: 'Abbot Cuthwin',
-    text: ['A burh without a minster is', 'a field without a hedge. Raise', 'one before next Yule.'],
+    text: [
+      'A burh without a minster is',
+      'a field without a hedge. Raise',
+      'one before next Yule.',
+    ],
     options: [
       {
         label: 'SWEAR IT',

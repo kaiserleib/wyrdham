@@ -143,7 +143,7 @@ function virtualClock({ seconds }) {
 }
 
 /** Events worth finding again when choosing cut points (log.json). */
-const LOG_EVENTS = ['runStarted', 'lifeLost', 'runOver'];
+const LOG_EVENTS = ['runStarted', 'seasonChanged', 'reignEnded', 'runOver'];
 
 /** Clips carry effects only: the edit lays one unbroken song under the cuts. */
 async function muteMusic() {

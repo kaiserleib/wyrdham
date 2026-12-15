@@ -38,9 +38,15 @@ export function createGame(opts: GameOptions = {}): Game {
     step(dt) {
       world.tick++;
       world.time += dt;
-      for (let i = 0; i < systems.length; i++) (systems[i] as System).update(world, dt);
+      // A petition stops the clock: only the systems that hear the answer keep running.
+      const frozen = world.moot.pending !== null;
+      for (let i = 0; i < systems.length; i++) {
+        const s = systems[i] as System;
+        if (!frozen || s.whileFrozen) s.update(world, dt);
+      }
       // Cleanup: pools compact once per tick, after every system has run.
-      world.fallers.compact();
+      world.foes.compact();
+      world.heroes.compact();
       world.input.action = false;
     },
     render(r, alpha) {
@@ -49,7 +55,7 @@ export function createGame(opts: GameOptions = {}): Game {
   };
 }
 
-/** A headless game: sim modules only. Write `game.world.input` before each `step`. */
+/** A headless game: sim modules only. `issue()` commands before each `step`. */
 export function createHeadlessGame(opts: WorldOptions = {}): Game {
   return createGame({ ...opts, modules: SIM_MODULES });
 }

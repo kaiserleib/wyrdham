@@ -1,20 +1,22 @@
 import '../../src/art';
 import { CanvasRenderer } from '../../src/gfx/canvasRenderer';
 import { createGame } from '../../src/game/game';
-import { hudModule } from '../../src/game/hud';
-import { SIM_MODULES } from '../../src/game/modules';
-import { startRun } from '../../src/game/placeholder';
-import { fxModule } from '../../src/gfx/fx';
+import { MODULES } from '../../src/game/modules';
+import { startRun } from '../../src/game/rules';
+import { inputModule } from '../../src/input';
 import { WORLD_H, WORLD_W } from '../../src/sim/types';
 import { godBot } from '../../tests/sim/bots';
 import { el, pixelCanvas, registerGallerySection } from '../galleryRegistry';
 
 const DT = 1 / 60;
 
-// PLACEHOLDER: the sim, fx and HUD running outside the app, flown by the test bot.
+// The whole game minus input, running outside the app with the test bot giving orders.
 // Feature tickets add sections like this for their own module in isolation.
 registerGallerySection('Game (bot)', (root, g) => {
-  const game = createGame({ seed: 'gallery', modules: [...SIM_MODULES, fxModule, hudModule] });
+  const game = createGame({
+    seed: 'gallery',
+    modules: MODULES.filter((m) => m !== inputModule),
+  });
   const bot = godBot();
   startRun(game.world, 45);
   bot.start(game.world);

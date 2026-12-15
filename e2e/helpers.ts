@@ -1,4 +1,4 @@
-import { expect, type CDPSession, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 // Everything here goes through the dev-only hooks `window.__scene`, `window.__game` and
 // `window.__perf` (src/main.ts, docs/tech-stack.md → "Dev hooks"), so taps land on real
@@ -9,15 +9,15 @@ export interface Point {
   y: number;
 }
 
-/** PLACEHOLDER: the handful of world fields the smoke test reads. Extend it per game. */
+/** The handful of world fields the smoke test reads. */
 export interface WorldProbe {
   tick: number;
   phase: string;
   time: number;
-  playerX: number;
-  score: number;
-  lives: number;
-  fallers: number;
+  folk: number;
+  food: number;
+  year: number;
+  season: number;
 }
 
 export interface PerfRun {
@@ -97,9 +97,9 @@ export function probe(page: Page): Promise<WorldProbe | null> {
     interface W {
       tick: number;
       phase: string;
-      player: { x: number };
-      fallers: { count: number };
-      run: { score: number; lives: number; time: number };
+      run: { time: number };
+      town: { folk: number; food: number };
+      cal: { year: number; season: number };
     }
     const w = (window as unknown as { __game?: { world: W | null } }).__game?.world;
     if (!w) return null;
@@ -107,15 +107,15 @@ export function probe(page: Page): Promise<WorldProbe | null> {
       tick: w.tick,
       phase: w.phase,
       time: w.run.time,
-      playerX: w.player.x,
-      score: w.run.score,
-      lives: w.run.lives,
-      fallers: w.fallers.count,
+      folk: w.town.folk,
+      food: w.town.food,
+      year: w.cal.year,
+      season: w.cal.season,
     };
   });
 }
 
-/** CSS-px centre of the HUD pause button. */
+/** CSS-px centre of the play UI's pause button. */
 export function pausePoint(page: Page): Promise<Point> {
   return page.evaluate(() => {
     const p = (
@@ -123,53 +123,6 @@ export function pausePoint(page: Page): Promise<Point> {
     ).__game.pause();
     return { x: p.cssX, y: p.cssY };
   });
-}
-
-/** A spot in the lower playfield, clear of the HUD: where a thumb rests. */
-export async function thumbPoint(page: Page): Promise<Point> {
-  const v = page.viewportSize();
-  if (!v) throw new Error('no viewport');
-  return { x: v.width / 2, y: v.height * 0.7 };
-}
-
-/** One finger held on the screen: the floating stick. */
-export class Finger {
-  private downAt: Point | null = null;
-
-  private constructor(private readonly cdp: CDPSession) {}
-
-  static async on(page: Page): Promise<Finger> {
-    return new Finger(await page.context().newCDPSession(page));
-  }
-
-  get isDown(): boolean {
-    return this.downAt !== null;
-  }
-
-  private send(type: 'touchStart' | 'touchMove' | 'touchEnd', p: Point | null): Promise<unknown> {
-    return this.cdp.send('Input.dispatchTouchEvent', {
-      type,
-      touchPoints: p ? [{ x: p.x, y: p.y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] : [],
-    });
-  }
-
-  async down(p: Point): Promise<void> {
-    if (this.downAt) await this.up();
-    this.downAt = p;
-    await this.send('touchStart', p);
-  }
-
-  /** Moves to an offset (CSS px) from where the finger landed. */
-  async offset(dx: number, dy: number): Promise<void> {
-    if (!this.downAt) throw new Error('finger is up');
-    await this.send('touchMove', { x: this.downAt.x + dx, y: this.downAt.y + dy });
-  }
-
-  async up(): Promise<void> {
-    if (!this.downAt) return;
-    this.downAt = null;
-    await this.send('touchEnd', null);
-  }
 }
 
 export function perfStats(page: Page): Promise<PerfStats> {

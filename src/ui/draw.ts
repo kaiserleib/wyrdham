@@ -253,7 +253,7 @@ const BACKDROP_STARS: readonly (readonly [number, number, number])[] = Array.fro
   (_, i) => [(i * 97) % 240, (i * 53) % 520, 6 + (i % 3) * 8] as const,
 );
 
-/** PLACEHOLDER menu backdrop: drifting stars on the background color. `t` in seconds. */
+/** Menu backdrop: drifting stars on the background color. `t` in seconds. TODO(T-ship): real art. */
 export function drawBackdrop(r: Renderer, t: number): void {
   r.rect(0, 0, r.width, r.height, VOID.void);
   for (let i = 0; i < BACKDROP_STARS.length; i++) {

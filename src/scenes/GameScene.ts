@@ -2,16 +2,19 @@ import { attachAudio } from '../audio';
 import { flags } from '../debug/flags';
 import type { Scene, ScenePointer } from '../engine/scene';
 import { createGame, type Game } from '../game/game';
-import { hudPauseHit } from '../game/hud';
-import { spawnFaller, startRun } from '../game/placeholder';
+import { playUi } from '../game/playui';
+import { startRun } from '../game/rules';
 import type { Renderer } from '../gfx/renderer';
-import { input } from '../input';
+import type { UiEvent } from '../input';
 import { recordRun, type RunResult } from '../meta';
+import type { Foe, Hero, ShireId } from '../sim/types';
 import { DEFAULT_SEED, type World } from '../sim/world';
 import { flow } from './flow';
 
 export interface GameSceneData {
   seed?: string;
+  /** Default: the first shire. */
+  shire?: ShireId;
   /** Start this many seconds into the run ("jump to moment", `?t=`). */
   startT?: number;
 }
@@ -40,9 +43,9 @@ export class GameScene implements Scene {
     return this.game?.world ?? null;
   }
 
-  /** What RESTART and RETRY relaunch: the same seed, from the start. */
+  /** What RESTART and RETRY relaunch: the same seed and shire, from the start. */
   get relaunch(): GameSceneData {
-    return { seed: this.data.seed };
+    return { seed: this.data.seed, shire: this.data.shire };
   }
 
   enter(data?: unknown): void {
@@ -50,6 +53,7 @@ export class GameScene implements Scene {
     this.game = createGame({
       seed: this.data.seed ?? flags.seed ?? DEFAULT_SEED,
       god: flags.god,
+      shire: this.data.shire,
     });
     const w = this.game.world;
     GameScene.current = this;
@@ -87,16 +91,23 @@ export class GameScene implements Scene {
   }
 
   onPointer(e: ScenePointer): void {
-    if (e.type !== 'down' || this.result || !hudPauseHit(e.x, e.y)) return;
-    // The same press also started the stick.
-    input.releaseStick();
-    this.pauseWanted = true;
+    const w = this.world;
+    if (w && !this.result) playUi.onPointer(w, e);
+  }
+
+  /** Menu keys (main.ts sends them to whichever scene is on top). Esc/P pause by `pauseRequested`. */
+  onUi(e: UiEvent): void {
+    const w = this.world;
+    if (w && !this.result) playUi.onUi(w, e);
   }
 
   update(dt: number): void {
     const game = this.game;
     if (!game) return;
-    game.step(dt);
+    const w = game.world;
+    // An open sheet stops the sim; 2x steps it twice a frame.
+    const steps = playUi.modal(w) ? 0 : playUi.speed(w);
+    for (let i = 0; i < steps; i++) game.step(dt);
     if (this.result) {
       this.pauseWanted = false;
       if (this.overT <= 0) return;
@@ -117,18 +128,19 @@ export class GameScene implements Scene {
   }
 }
 
-/** `?debug`: collision shapes straight from the sim, so a module can be seen before its art exists. */
+/** `?debug`: reach circles straight from the sim, so a module can be seen before its art exists. */
 function drawHitboxes(w: World, r: Renderer): void {
-  r.circle(w.player.x, w.player.y, w.player.r, '#0ff');
-  w.fallers.each((f) => r.circle(f.x, f.y, f.r, f.kind === 'good' ? '#0f0' : '#f0f'));
+  for (let i = 0; i < w.foes.count; i++) {
+    const f = w.foes.items[i] as Foe;
+    if (f.active) r.circle(f.x, f.y, f.r, '#f0f');
+  }
+  for (let i = 0; i < w.heroes.count; i++) {
+    const h = w.heroes.items[i] as Hero;
+    if (h.active) r.circle(h.x, h.y, h.r, '#0ff');
+  }
 }
 
-/** `?sandbox` test keys (PLACEHOLDER): 1 drops a good faller on the player, 2 a bad one. */
-function bindSandboxKeys(w: World): () => void {
-  const onKey = (e: KeyboardEvent): void => {
-    if (e.code === 'Digit1') spawnFaller(w, 'good', w.player.x);
-    else if (e.code === 'Digit2') spawnFaller(w, 'bad', w.player.x);
-  };
-  window.addEventListener('keydown', onKey);
-  return () => window.removeEventListener('keydown', onKey);
+/** `?sandbox` test keys: none yet. A feature ticket that wants one binds it here. */
+function bindSandboxKeys(_w: World): () => void {
+  return () => {};
 }

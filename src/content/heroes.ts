@@ -13,9 +13,36 @@ export interface HeroDef {
 }
 
 export const HEROES: Readonly<Record<HeroKind, HeroDef>> = {
-  huscarl: { name: 'Huscarl', sprite: 'hero_huscarl', hp: 60, dmg: 8, attackEvery: 0.8, reach: 10, speed: 22, r: 5 },
-  hunter: { name: 'Hunter', sprite: 'hero_hunter', hp: 35, dmg: 5, attackEvery: 1, reach: 60, speed: 32, r: 5 },
-  fyrd: { name: 'Fyrdman', sprite: 'hero_fyrd', hp: 20, dmg: 3, attackEvery: 1, reach: 10, speed: 26, r: 5 },
+  huscarl: {
+    name: 'Huscarl',
+    sprite: 'hero_huscarl',
+    hp: 60,
+    dmg: 8,
+    attackEvery: 0.8,
+    reach: 10,
+    speed: 22,
+    r: 5,
+  },
+  hunter: {
+    name: 'Hunter',
+    sprite: 'hero_hunter',
+    hp: 35,
+    dmg: 5,
+    attackEvery: 1,
+    reach: 60,
+    speed: 32,
+    r: 5,
+  },
+  fyrd: {
+    name: 'Fyrdman',
+    sprite: 'hero_fyrd',
+    hp: 20,
+    dmg: 3,
+    attackEvery: 1,
+    reach: 10,
+    speed: 26,
+    r: 5,
+  },
 };
 
 export const HERO_RULES = {

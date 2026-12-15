@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYFIELD_H } from '../../engine/display';
-import { formatHudScore, NumberText } from './index';
 import { BAND_MIN, computeHudLayout, defaultViewport, inRect, PAUSE_HIT_CSS } from './layout';
 
 describe('HUD layout', () => {
@@ -36,17 +35,5 @@ describe('HUD layout', () => {
     const l = computeHudLayout(v);
     expect(l.topRowY).toBeGreaterThanOrEqual(12);
     expect(l.right).toBeLessThanOrEqual(230);
-  });
-});
-
-describe('NumberText', () => {
-  it('rebuilds the string only when the number changes', () => {
-    const t = new NumberText(formatHudScore);
-    expect(t.get(120)).toBe('000120');
-    t.get(120);
-    t.get(120);
-    expect(t.builds).toBe(1);
-    expect(t.get(130)).toBe('000130');
-    expect(t.builds).toBe(2);
   });
 });

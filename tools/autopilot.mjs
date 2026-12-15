@@ -4,9 +4,9 @@
 // Used by tools/release/screenshots.mjs and tools/ads/capture.mjs.
 
 /**
- * Hands `world.input` to a god bot and returns nothing; `window.__ad` then holds
- * `{ world(), pin, log }`. `pin = {x, y}` holds the player at a spot instead of
- * where the bot would go; `log` collects the `events` named, with the frame they fired on.
+ * Lets a god bot give the town's orders and returns nothing; `window.__ad` then holds
+ * `{ world(), pin, log }`. `pin = {x, y}` overrides the pointer intent (nothing in this
+ * game reads it); `log` collects the `events` named, with the frame they fired on.
  */
 export async function installBot({ skill = 'expert', events = [] } = {}) {
   const [{ godBot, SKILLS }, { input }] = await Promise.all([

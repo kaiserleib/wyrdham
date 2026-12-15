@@ -15,7 +15,7 @@ const OUT = process.argv[3] ?? 'store/ads/stills';
 
 /**
  * [name, clip, frame, focus y]: the frame row the crop centers on when it can't show it all.
- * PLACEHOLDER shots: the ad ticket replaces them.
+ * TODO(T-ship): the ad ticket replaces these shots.
  */
 const SHOTS = [
   ['late', 'late', 300, 250],

@@ -3,7 +3,8 @@
 // (a run that ends sooner stops the clip). `cues` run in the page at `at` seconds
 // after the skip with the `__ad` handle (world, pin): e.g.
 //   cues: [{ at: 3, run: '(ad) => { ad.pin = { x: 120, y: 300 }; }' }]
-// PLACEHOLDER clips: the ad ticket replaces them with the real game's moments.
+// TODO(T-ship): the ad ticket replaces these with the real game's moments.
+// `t` runs 0..300 (the reign).
 export const CLIPS = {
   early: { t: 10, pre: 2, len: 12 },
   late: { t: 100, pre: 4, len: 12 },

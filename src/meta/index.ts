@@ -86,7 +86,7 @@ export function updateSettings(patch: Partial<Settings>): Readonly<Settings> {
   return store.data.settings;
 }
 
-/** Records a finished run: counts it and keeps the best score. PLACEHOLDER rule set. */
+/** Records a finished run: counts it and keeps the best score. The save ticket replaces it. */
 export function recordRun(score: number): RunResult {
   const s = store.data;
   const n = Number.isFinite(score) ? Math.max(0, Math.floor(score)) : 0;

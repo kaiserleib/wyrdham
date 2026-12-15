@@ -77,9 +77,7 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
       { text: '3 crofts', need: { houses: { level: 2, count: 3 } } },
     ],
     goldRenown: 700,
-    threats: [
-      { kind: 'wolf', fromYear: 1, seasons: [3], every: 8, party: 2, perYear: 1, max: 5 },
-    ],
+    threats: [{ kind: 'wolf', fromYear: 1, seasons: [3], every: 8, party: 2, perYear: 1, max: 5 }],
     terror: 'greyback',
   },
   barrowdown: placeholderShire('Barrowdown', 'barrowking'),

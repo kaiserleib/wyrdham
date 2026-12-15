@@ -18,7 +18,7 @@ const FPS = 60;
 const W = 240;
 const H = 427;
 
-// PLACEHOLDER cut lists: the ad ticket replaces them. The bed's bpm is its song's.
+// TODO(T-ship): the ad ticket replaces these cut lists. The bed's bpm is its song's.
 const BED = { clip: 'bed', bpm: 120 };
 const BEAT = (60 / BED.bpm) * FPS;
 

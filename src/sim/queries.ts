@@ -18,7 +18,12 @@ export function isWorking(b: Building): boolean {
 }
 
 /** Why `kind` can't be raised on (tx, ty) right now, or null if it can. */
-export function canBuild(w: World, kind: BuildingKind, tx: number, ty: number): RejectReason | null {
+export function canBuild(
+  w: World,
+  kind: BuildingKind,
+  tx: number,
+  ty: number,
+): RejectReason | null {
   if (kind === 'hall' || !SHIRES[w.run.shire].buildings.includes(kind)) return 'nothing';
   if (!inMap(tx, ty)) return 'terrain';
   const i = tileIndex(tx, ty);
@@ -26,7 +31,8 @@ export function canBuild(w: World, kind: BuildingKind, tx: number, ty: number): 
   if (w.map.building[i] || w.map.lair[i]) return 'occupied';
   const def = BUILDINGS[kind];
   if (def.needs === 'water' && countNear(w.map, tx, ty, 'water', false) === 0) return 'needsWater';
-  if (def.needs === 'forest' && countNear(w.map, tx, ty, 'forest', true) === 0) return 'needsForest';
+  if (def.needs === 'forest' && countNear(w.map, tx, ty, 'forest', true) === 0)
+    return 'needsForest';
   if (w.town.wood < def.wood || w.town.silver < def.silver) return 'cost';
   return null;
 }

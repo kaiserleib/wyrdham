@@ -3,7 +3,7 @@ import { createDefaultSave, type SaveData } from '../meta';
 
 /**
  * Crafted saves for `?save=`: `fresh` is a new player, `all` is a player who has seen
- * everything. PLACEHOLDER: the real game fills `all` with every unlock, so store
+ * everything. TODO(T-ship): the save ticket fills `all` with every unlock, so store
  * screenshots and ad capture can reach any screen.
  */
 export function debugSave(id: DebugSaveId): SaveData {

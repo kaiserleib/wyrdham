@@ -1,8 +1,7 @@
 // App icons composed from the game's own sprites and palette, so the PWA carries no
 // hand-made image files. Pure: returns RGBA buffers.
-import '../../src/art/placeholder.sprites';
-import { VOID, WHITE } from '../../src/gfx/palette';
-import { getSpriteEntry, parseHex, type PixelBuffer } from '../../src/gfx/sprite';
+import { snes, VOID, WHITE } from '../../src/gfx/palette';
+import { parseHex, type PixelBuffer } from '../../src/gfx/sprite';
 
 export type IconStyle =
   /** Full-bleed square (PWA "any", apple-touch-icon, favicon). */
@@ -25,12 +24,6 @@ function rgb(hex: string): Rgb {
   return [(c >> 16) & 255, (c >> 8) & 255, c & 255];
 }
 
-function spritePixels(id: string): PixelBuffer {
-  const e = getSpriteEntry(id);
-  if (!e || e.kind !== 'grid') throw new Error(`pwa icon: sprite "${id}" missing`);
-  return e.pixels[0] as PixelBuffer;
-}
-
 function put(dst: PixelBuffer, x: number, y: number, c: Rgb): void {
   if (x < 0 || y < 0 || x >= dst.w || y >= dst.h) return;
   const i = (y * dst.w + x) * 4;
@@ -51,9 +44,16 @@ function blit(dst: PixelBuffer, src: PixelBuffer, ox: number, oy: number, k = 1)
   }
 }
 
-// PLACEHOLDER icon scene: the placeholder game's sprites on a starry backdrop. The
-// art ticket redraws `renderScene` from the real game's sprites; everything below
-// it (scaling, maskable margin, native assets) stays.
+// TODO(T-ship): a block mead hall under a few stars stands in for the icon. The art
+// ticket redraws `renderScene` from the real game's sprites; everything below it
+// (scaling, maskable margin, native assets) stays.
+const HALL_WALL = rgb(snes('#805030'));
+const HALL_ROOF = rgb(snes('#c89040'));
+const HALL_DOOR = rgb(snes('#302018'));
+
+function fill(dst: PixelBuffer, x: number, y: number, w: number, h: number, c: Rgb): void {
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(dst, x + i, y + j, c);
+}
 const STARS: readonly (readonly [number, number, string])[] = [
   [6, 9, VOID.haze],
   [51, 5, WHITE],
@@ -75,9 +75,11 @@ export function renderScene(margin = 0): PixelBuffer {
     put(img, margin + x, margin + y, rgb(color));
     if (margin > 0) put(img, (x * 5) % size, (y * 7) % margin, rgb(VOID.grid));
   }
-  blit(img, spritePixels('ph_star'), margin + 8, margin + 6, 2);
-  blit(img, spritePixels('ph_rock'), margin + 36, margin + 10, 2);
-  blit(img, spritePixels('ph_player'), margin + 14, margin + 26, 3);
+  // A gabled roof over a wall with a door.
+  for (let i = 0; i < 14; i++)
+    fill(img, margin + 30 - i * 2, margin + 16 + i, 4 + i * 4, 1, HALL_ROOF);
+  fill(img, margin + 10, margin + 30, 44, 20, HALL_WALL);
+  fill(img, margin + 27, margin + 36, 10, 14, HALL_DOOR);
   return img;
 }
 

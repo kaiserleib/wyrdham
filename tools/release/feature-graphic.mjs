@@ -1,6 +1,6 @@
 // Composes the Play Store feature graphic (1024×500) from the Android screenshots.
 // Run after tools/release/screenshots.mjs:  node tools/release/feature-graphic.mjs
-// PLACEHOLDER layout: the shot names and the logo crop follow screenshots.mjs and the
+// TODO(T-ship) layout: the shot names and the logo crop follow screenshots.mjs and the
 // title screen's layout, so revisit both when either changes.
 import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';

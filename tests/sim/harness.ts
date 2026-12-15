@@ -2,7 +2,8 @@
 // smoke test here and by balance and playthrough tests the integration ticket adds.
 import type { GameEvents } from '../../src/engine/events';
 import { createHeadlessGame, type Game } from '../../src/game/game';
-import { startRun } from '../../src/game/placeholder';
+import { startRun } from '../../src/game/rules';
+import type { ShireId } from '../../src/sim/types';
 import type { World } from '../../src/sim/world';
 import type { Bot } from './bots';
 
@@ -10,11 +11,8 @@ export const DT = 1 / 60;
 
 /** Every event type, so a run's log and hash cover all of them. Append with GameEvents. */
 export const EVENT_TYPES: readonly (keyof GameEvents)[] = [
-  'fallerCaught',
-  'playerHit',
   'runStarted',
   'scoreChanged',
-  'lifeLost',
   'runOver',
   'songRequested',
   'sfx',
@@ -23,10 +21,52 @@ export const EVENT_TYPES: readonly (keyof GameEvents)[] = [
   'haptic',
   'toast',
   'pauseRequested',
+  'dayPassed',
+  'seasonChanged',
+  'buildingPlaced',
+  'buildingFinished',
+  'buildingRazed',
+  'commandRejected',
+  'houseChanged',
+  'folkArrived',
+  'folkLeft',
+  'tithePaid',
+  'almsArrived',
+  'petitionRaised',
+  'petitionAnswered',
+  'promiseJudged',
+  'doomProclaimed',
+  'foeSpawned',
+  'foeDied',
+  'foeFled',
+  'foeStruck',
+  'hit',
+  'shot',
+  'buildingDamaged',
+  'buildingDestroyed',
+  'lairCleared',
+  'heroArrived',
+  'heroLeveled',
+  'heroDied',
+  'bountyPosted',
+  'bountyPaid',
+  'terrorArrived',
+  'terrorSlain',
+  'charterGoalMet',
+  'reignEnded',
+  'chronicle',
 ];
 
 /** Too frequent to be worth reading in a log (still hashed). */
-const NOISY = new Set<keyof GameEvents>(['sfx', 'shake', 'hitstop', 'haptic']);
+const NOISY = new Set<keyof GameEvents>([
+  'sfx',
+  'shake',
+  'hitstop',
+  'haptic',
+  'dayPassed',
+  'hit',
+  'shot',
+]);
 
 export interface LoggedEvent {
   tick: number;
@@ -47,11 +87,15 @@ export interface SimResult {
 export interface RunStats {
   seed: string;
   bot: string;
-  score: number;
-  livesLost: number;
-  caught: number;
-  peakFallers: number;
-  /** Spawns refused by a full pool: should stay 0. */
+  /** The town at the end of the run. */
+  folk: number;
+  food: number;
+  wood: number;
+  silver: number;
+  mood: number;
+  buildings: number;
+  renown: number;
+  /** Foe and hero spawns refused by a full pool: should stay 0. */
   droppedSpawns: number;
 }
 
@@ -65,15 +109,17 @@ export interface SimRun {
 }
 
 export interface SimOptions {
+  /** Default: the first shire. */
+  shire?: ShireId;
   /** Start this many seconds into the run (the `?t=` hook). */
   startT?: number;
   /** Called after every tick (for test probes). */
   onTick?: (w: World) => void;
 }
 
-/** Builds a game exactly as GameScene.enter does, minus input, fx, HUD and audio. */
+/** Builds a game exactly as GameScene.enter does, minus input, fx, the play UI and audio. */
 export function createSimGame(seed: string, opts: SimOptions = {}): Game {
-  const game = createHeadlessGame({ seed });
+  const game = createHeadlessGame({ seed, shire: opts.shire });
   startRun(game.world, opts.startT ?? 0);
   return game;
 }
@@ -92,23 +138,26 @@ function fnv(h: number, s: string): number {
   return h >>> 0;
 }
 
-/** Plays one run until `runOver`, or for `seconds` of sim time, whichever is first. */
+/** Plays one reign until `runOver`, or for `seconds` of sim time, whichever is first. */
 export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions = {}): SimRun {
   // Listeners go on before the run starts, so the log opens with `runStarted`.
-  const game = createHeadlessGame({ seed });
+  const game = createHeadlessGame({ seed, shire: opts.shire });
   const w = game.world;
   const events: LoggedEvent[] = [];
   const stats: RunStats = {
     seed,
     bot: bot.name,
-    score: 0,
-    livesLost: 0,
-    caught: 0,
-    peakFallers: 0,
+    folk: 0,
+    food: 0,
+    wood: 0,
+    silver: 0,
+    mood: 0,
+    buildings: 0,
+    renown: 0,
     droppedSpawns: 0,
   };
   let hash = FNV_OFFSET;
-  let over: boolean | null = null;
+  let over = false;
   for (const type of EVENT_TYPES) {
     w.events.on(type, (payload: unknown) => {
       const data = JSON.stringify(payload);
@@ -116,10 +165,8 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
       if (!NOISY.has(type)) events.push({ tick: w.tick, type, data });
     });
   }
-  w.events.on('lifeLost', () => stats.livesLost++);
-  w.events.on('fallerCaught', () => stats.caught++);
-  w.events.on('runOver', (e) => {
-    over = e.victory;
+  w.events.on('runOver', () => {
+    over = true;
   });
 
   startRun(w, opts.startT ?? 0);
@@ -127,21 +174,30 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
   bot.start(w);
   const limit = Math.round(seconds / DT);
   let ticks = 0;
-  while (ticks < limit && over === null) {
+  while (ticks < limit && !over) {
     bot.decide(w);
     game.step(DT);
     ticks++;
-    if (w.fallers.count > stats.peakFallers) stats.peakFallers = w.fallers.count;
     opts.onTick?.(w);
   }
-  stats.score = w.run.score;
-  stats.droppedSpawns = w.fallers.droppedSpawns;
-  hash = fnv(hash, `${w.tick}|${w.run.score}|${w.run.lives}|${w.player.x}|${w.player.y}`);
+  const t = w.town;
+  stats.folk = t.folk;
+  stats.food = t.food;
+  stats.wood = t.wood;
+  stats.silver = t.silver;
+  stats.mood = t.mood;
+  stats.buildings = w.buildings.length;
+  stats.renown = w.run.score;
+  stats.droppedSpawns = w.foes.droppedSpawns + w.heroes.droppedSpawns;
+  hash = fnv(
+    hash,
+    `${w.tick}|${w.run.time}|${t.food}|${t.wood}|${t.silver}|${t.folk}|${t.mood}|${w.buildings.length}`,
+  );
   return {
     events,
     hash: hash.toString(16).padStart(8, '0'),
     result: {
-      outcome: over === null ? 'timeout' : over ? 'victory' : 'death',
+      outcome: w.run.victory === null ? 'timeout' : w.run.victory ? 'victory' : 'death',
       endT: w.run.time,
       ticks,
     },

@@ -20,7 +20,7 @@ const SIZES = {
 
 /**
  * [name, query, seconds the bot plays before the shot | null for a menu].
- * PLACEHOLDER moments: `t=` jumps to a point in the run ("jump to moment"); the store
+ * TODO(T-ship): `t=` jumps to a point in the run ("jump to moment"); the store
  * ticket lists the real game's photogenic ones (`level=`, `t=`, `save=all`).
  */
 const SHOTS = [

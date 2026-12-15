@@ -1,4 +1,3 @@
-import { hudLayout } from '../game/hud';
 import { fxFor } from '../gfx/fx';
 import type { Renderer } from '../gfx/renderer';
 import type { World } from '../sim/world';
@@ -38,7 +37,7 @@ export interface PerfStats extends PerfWindow {
     /** Largest gap between two frames (the display's side of the story). */
     intervalMax: number;
   };
-  /** Live entities across the world's pools (PLACEHOLDER: fallers), and fx particles. */
+  /** Live entities across the world's pools (foes and heroes), and fx particles. */
   entities: number;
   particles: number;
 }
@@ -149,12 +148,12 @@ export class DebugOverlay {
         slowFrames: this.runSlow,
         intervalMax: this.runIntervalMax,
       },
-      entities: world ? world.fallers.count : 0,
+      entities: world ? world.foes.count + world.heroes.count : 0,
       particles: world ? (fxFor(world)?.particles.count ?? 0) : 0,
     };
   }
 
-  /** Drawn in buffer coordinates, under the HUD's top row. */
+  /** Drawn in buffer coordinates, under the top bar. */
   draw(r: Renderer, world: World | null): void {
     const offsetY = r.offsetY;
     const sx = r.shakeX;
@@ -162,15 +161,15 @@ export class DebugOverlay {
     r.offsetY = r.shakeX = r.shakeY = 0;
     const s = this.last;
     const o = { color: COLOR, font: 'small' } as const;
-    // Clear of the HUD's 9 px top row, band or no band.
-    const y = hudLayout().topRowY + 12;
+    // Clear of the 30 px top bar.
+    const y = offsetY + 32;
     r.text(`FPS ${s.fps.toFixed(0)} TPS ${s.tps.toFixed(0)}`, 2, y, o);
     r.text(`SIM ${s.sim.toFixed(2)} MAX ${s.simMax.toFixed(1)}`, 2, y + 7, o);
     r.text(`RND ${s.render.toFixed(2)} MAX ${s.renderMax.toFixed(1)}`, 2, y + 14, o);
     r.text(`FRM ${s.frame.toFixed(2)} MAX ${s.frameMax.toFixed(1)}`, 2, y + 21, o);
     if (world) {
       const particles = fxFor(world)?.particles.count ?? 0;
-      r.text(`E${world.fallers.count} P${particles}`, 2, y + 28, o);
+      r.text(`E${world.foes.count + world.heroes.count} P${particles}`, 2, y + 28, o);
     }
     r.offsetY = offsetY;
     r.shakeX = sx;

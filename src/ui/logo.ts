@@ -1,4 +1,4 @@
-// PLACEHOLDER title logo: the game's name in the ui font, one word per line, scaled up
+// TODO(T-ship) title logo: the game's name in the ui font, one word per line, scaled up
 // with banded colors. The menus ticket replaces it with real lettering; keep
 // `logoCanvas()` returning one canvas, because the ad tools compose with it.
 import { GAME_TITLE } from '../config';

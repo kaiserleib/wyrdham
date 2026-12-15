@@ -12,12 +12,16 @@ describe('createWorld', () => {
     expect(createWorld().run.seed).toBe(DEFAULT_SEED);
   });
 
-  it('the same seed gives the same random stream; ids count up from 1', () => {
+  it('the same seed gives the same random stream; ids count up', () => {
     const a = createWorld({ seed: 's' });
     const b = createWorld({ seed: 's' });
     expect([a.rng.next(), a.rng.next()]).toEqual([b.rng.next(), b.rng.next()]);
     expect(createWorld({ seed: 't' }).rng.next()).not.toBe(createWorld({ seed: 's' }).rng.next());
-    expect([a.nextId(), a.nextId()]).toEqual([1, 2]);
+    // The hall and the lairs took the first ids.
+    const next = a.nextId();
+    expect(next).toBeGreaterThan(1);
+    expect(a.nextId()).toBe(next + 1);
+    expect(b.nextId()).toBe(next);
   });
 
   it('worlds do not share state', () => {

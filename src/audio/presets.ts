@@ -76,37 +76,7 @@ export function voicePitch(v: SfxVoice, pitch: number, rep = 0): number {
 // Soft edges: triangles and sines, pulses behind a low-pass, a few ms of attack.
 // Chatty sounds stay quiet; only rare, important ones get real weight.
 export const SFX = {
-  // --- PLACEHOLDER GAME: replace with the real game's sounds. ---
-  catch: [
-    {
-      wave: 'triangle',
-      freq: 880,
-      attack: 0.002,
-      decay: 0.06,
-      vol: 0.22,
-      arp: [0, 7],
-      arpRate: 0.04,
-    },
-    { wave: 'square', duty: 0.25, freq: 1760, decay: 0.05, vol: 0.04, lowpass: 4000, delay: 0.04 },
-  ],
-  hit: [
-    { wave: 'saw', freq: 220, freqEnd: 60, decay: 0.22, vol: 0.28, lowpass: 1800, lowpassEnd: 300 },
-    { wave: 'noise', freq: 0.7, freqEnd: 0.2, decay: 0.18, vol: 0.3, lowpass: 2500 },
-  ],
-  game_over: [
-    {
-      wave: 'triangle',
-      freq: 440,
-      attack: 0.005,
-      decay: 0.12,
-      sustain: 0.6,
-      hold: 0.5,
-      release: 0.3,
-      vol: 0.26,
-      arp: [0, -3, -7, -12],
-      arpRate: 0.16,
-    },
-  ],
+  // The audio ticket adds the game's sounds here.
   // --- Menus (used by src/ui). ---
   ui_move: [{ wave: 'triangle', freq: 880, attack: 0.002, decay: 0.04, vol: 0.2 }],
   ui_confirm: [
@@ -151,7 +121,5 @@ export const SFX = {
 export type SfxId = keyof typeof SFX;
 
 /** Per-id voice limits tighter than the limiter's defaults (3 voices, 30 ms apart). */
-export const SFX_LIMITS: Partial<Record<SfxId, { perId: number; minGap: number }>> = {
-  catch: { perId: 2, minGap: 0.05 },
-};
+export const SFX_LIMITS: Partial<Record<SfxId, { perId: number; minGap: number }>> = {};
 export const SFX_IDS = Object.keys(SFX) as SfxId[];
