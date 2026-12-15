@@ -6,6 +6,15 @@ import type { World } from '../sim/world';
 export const SLOW_FRAME_MS = 50;
 const WINDOW_MS = 1000;
 const COLOR = '#78f878';
+/** Samples kept for the percentiles: nine minutes of frames at 60 Hz, then the oldest go. */
+export const SAMPLE_CAPACITY = 32768;
+
+/** `p` in 0..1 of the first `n` samples (nearest rank). Sorts a copy: not for the frame loop. */
+export function percentile(samples: Float32Array, n: number, p: number): number {
+  if (n <= 0) return 0;
+  const sorted = samples.slice(0, n).sort();
+  return sorted[Math.min(n - 1, Math.max(0, Math.ceil(p * n) - 1))] as number;
+}
 
 /** One window's numbers, all ms except the rates. */
 export interface PerfWindow {
@@ -36,10 +45,19 @@ export interface PerfStats extends PerfWindow {
     slowFrames: number;
     /** Largest gap between two frames (the display's side of the story). */
     intervalMax: number;
+    /** 95th percentiles, ms: one tick, all of a frame's ticks, its render pass, the whole frame. */
+    tickP95: number;
+    simP95: number;
+    renderP95: number;
+    frameP95: number;
   };
   /** Live entities across the world's pools (foes and heroes), and fx particles. */
   entities: number;
   particles: number;
+  /** Spawns the foe and hero pools refused since the world was made. Should stay 0. */
+  poolOverflows: number;
+  /** Particles refused (pool full, or sparks over the soft cap, which is by design). */
+  particlesDropped: number;
 }
 
 /**
@@ -77,12 +95,17 @@ export class DebugOverlay {
   private runFrameMax = 0;
   private runSlow = 0;
   private runIntervalMax = 0;
+  // Rings of the run's samples, for the percentiles.
+  private readonly tickSamples = new Float32Array(SAMPLE_CAPACITY);
+  private readonly simSamples = new Float32Array(SAMPLE_CAPACITY);
+  private readonly renderSamples = new Float32Array(SAMPLE_CAPACITY);
 
   recordTick(ms: number): void {
     this.ticks++;
     this.simMs += ms;
     this.pendingSim += ms;
     if (ms > this.simMax) this.simMax = ms;
+    this.tickSamples[this.runTicks % SAMPLE_CAPACITY] = ms;
     this.runTicks++;
     this.runSimMs += ms;
   }
@@ -90,6 +113,8 @@ export class DebugOverlay {
   /** Ends a display frame: `renderMs` is its render pass, `nowMs` any monotonic clock. */
   recordFrame(renderMs: number, nowMs: number): void {
     const frame = this.pendingSim + renderMs;
+    this.simSamples[this.runFrames % SAMPLE_CAPACITY] = this.pendingSim;
+    this.renderSamples[this.runFrames % SAMPLE_CAPACITY] = renderMs;
     this.pendingSim = 0;
     this.frames++;
     this.renderMs += renderMs;
@@ -136,6 +161,12 @@ export class DebugOverlay {
   /** Allocates; for the dev hook, not for the frame loop. */
   stats(world: World | null = null): PerfStats {
     const f = this.runFrames;
+    const n = Math.min(f, SAMPLE_CAPACITY);
+    const frames = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      frames[i] = (this.simSamples[i] as number) + (this.renderSamples[i] as number);
+    }
+    const particles = world ? fxFor(world)?.particles : undefined;
     return {
       ...this.last,
       run: {
@@ -147,9 +178,15 @@ export class DebugOverlay {
         frameMax: this.runFrameMax,
         slowFrames: this.runSlow,
         intervalMax: this.runIntervalMax,
+        tickP95: percentile(this.tickSamples, Math.min(this.runTicks, SAMPLE_CAPACITY), 0.95),
+        simP95: percentile(this.simSamples, n, 0.95),
+        renderP95: percentile(this.renderSamples, n, 0.95),
+        frameP95: percentile(frames, n, 0.95),
       },
       entities: world ? world.foes.count + world.heroes.count : 0,
-      particles: world ? (fxFor(world)?.particles.count ?? 0) : 0,
+      particles: particles?.count ?? 0,
+      poolOverflows: world ? world.foes.droppedSpawns + world.heroes.droppedSpawns : 0,
+      particlesDropped: particles?.dropped ?? 0,
     };
   }
 

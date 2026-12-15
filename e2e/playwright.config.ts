@@ -17,7 +17,15 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'iphone', use: { ...devices['iPhone 13'], browserName: 'chromium' } },
+    // The descriptor's viewport leaves room for Safari's bars; the game runs full screen.
+    {
+      name: 'iphone',
+      use: {
+        ...devices['iPhone 13'],
+        browserName: 'chromium',
+        viewport: { width: 390, height: 844 },
+      },
+    },
     { name: 'pixel', use: { ...devices['Pixel 7'], browserName: 'chromium' } },
   ],
   webServer: {
