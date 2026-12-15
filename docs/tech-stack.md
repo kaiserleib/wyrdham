@@ -178,7 +178,7 @@ All tunables live in `src/content/*.ts` as typed `const` records, never inside s
 - Per-world module state goes in a `WeakMap<World, State>` (or on the world, as a contract change), never in module-level variables: tests build many worlds.
 - Sounds: `world.events.emit('sfx', { id, x })`. Ids are the keys of `SFX` in `src/audio/presets.ts`; an unknown id warns once and is silent, so an id can be emitted before its preset lands.
 - Songs: `world.events.emit('songRequested', { id })` (ids: `src/audio/songs/index.ts`). Song format: one step string per channel (`p1`, `p2`, `tri`, `noise`), notes like `C4`, `.` rest, `-` hold; see `src/audio/songs/theme.ts`.
-- Saves: read and write through `src/meta` (`getSave`, `updateSettings`, `recordRun`…), never storage directly. Every field is normalized on load, so add fields with defaults.
+- Saves: read and write through `src/meta` (`getSave`, `updateSettings`, `recordReign`, `hintSeen`/`markHint`…), never storage directly. Every field is normalized on load, so add fields with defaults.
 - Menus extend `MenuScene` (`src/ui/menuScene.ts`); scene changes go through `flow` (`src/scenes/flow.ts`) and `later()`.
 
 ## Dev URL flags

@@ -1,7 +1,7 @@
 import { playSong } from '../audio';
 import { VOID } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { getSave } from '../meta';
+import { bestRenown, getSave } from '../meta';
 import {
   DIM,
   drawButton,
@@ -60,7 +60,7 @@ export class TitleScene extends MenuScene {
         t: this.t,
       });
     }
-    const best = getSave().progress.highScore;
+    const best = bestRenown(getSave());
     const last = this.menu.items[this.menu.items.length - 1];
     if (best > 0 && last) {
       const y = last.y + last.h + 16;

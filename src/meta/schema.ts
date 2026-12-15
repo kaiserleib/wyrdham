@@ -1,6 +1,9 @@
 // Persistent save format. Pure data + validation; no I/O.
+import { HEIRLOOMS } from '../content/heirlooms';
+import { HEIRLOOM_IDS, SHIRE_IDS, type HeirloomId, type ShireId } from '../sim/types';
 
-export const SAVE_VERSION = 1;
+/** v1 was the scaffold's `{ highScore, runs }`; v2 is torcs, renown, records and hints. */
+export const SAVE_VERSION = 2;
 
 export const STICK_RADIUS_SCALE_MIN = 0.5;
 export const STICK_RADIUS_SCALE_MAX = 2;
@@ -17,15 +20,46 @@ export interface Settings {
   stickRadiusScale: number;
 }
 
-// PLACEHOLDER progress and stats: the save ticket replaces these with the real game's
-// (levels, unlocks, currency). Keep the pattern: plain data, every field normalized.
+/** 0 none, 1 bronze, 2 silver, 3 gold. Also the torc's worth in torc points. */
+export type Torc = 0 | 1 | 2 | 3;
+
+export interface ShireProgress {
+  /** Best torc earned here. */
+  torc: Torc;
+  /** Best renown of any reign here, won or lost. */
+  renown: number;
+  /** Reigns finished here. */
+  reigns: number;
+}
+
+export const RECORD_KINDS = ['huscarl', 'hunter'] as const;
+
+/** A hero who reached level 3: one line in the hall of records. */
+export interface HeroRecord {
+  /** Name with byname. */
+  name: string;
+  kind: (typeof RECORD_KINDS)[number];
+  shire: ShireId;
+  kills: number;
+  /** Year of the reign in which they reached level 3. */
+  year: number;
+}
+
+export const MAX_RECORDS = 30;
+const MAX_NAME = 40;
+const MAX_HINTS = 64;
+
 export interface Progress {
-  /** Best score of any run. */
-  highScore: number;
+  shires: Record<ShireId, ShireProgress>;
+  /** Newest first, at most MAX_RECORDS. */
+  records: HeroRecord[];
+  /** Ids of the counsel hints already shown. */
+  hints: string[];
 }
 
 export interface SaveStats {
-  runs: number;
+  /** Reigns finished, in any shire. */
+  reigns: number;
 }
 
 export interface SaveData {
@@ -47,9 +81,15 @@ export function createDefaultSave(): SaveData {
   return {
     version: SAVE_VERSION,
     settings: { ...DEFAULT_SETTINGS },
-    progress: { highScore: 0 },
-    stats: { runs: 0 },
+    progress: createDefaultProgress(),
+    stats: { reigns: 0 },
   };
+}
+
+export function createDefaultProgress(): Progress {
+  const shires = {} as Record<ShireId, ShireProgress>;
+  for (const id of SHIRE_IDS) shires[id] = { torc: 0, renown: 0, reigns: 0 };
+  return { shires, records: [], hints: [] };
 }
 
 export class SaveFormatError extends Error {}
@@ -85,16 +125,67 @@ export function normalizeSettings(v: unknown): Settings {
   };
 }
 
-/** Coerces any object into a valid SaveData: bad fields defaulted, unknown fields dropped. */
+function normalizeShire(v: unknown): ShireProgress {
+  const s = isObj(v) ? v : {};
+  return {
+    torc: Math.floor(clamped(s.torc, 0, 0, 3)) as Torc,
+    renown: count(s.renown, 0),
+    reigns: count(s.reigns, 0),
+  };
+}
+
+/** A record with a bad name, kind or shire is dropped; bad numbers are repaired. */
+export function normalizeRecord(v: unknown): HeroRecord | null {
+  if (!isObj(v)) return null;
+  const name = typeof v.name === 'string' ? v.name.trim().slice(0, MAX_NAME) : '';
+  const kind = RECORD_KINDS.find((k) => k === v.kind);
+  const shire = SHIRE_IDS.find((id) => id === v.shire);
+  if (!name || !kind || !shire) return null;
+  return { name, kind, shire, kills: count(v.kills, 0), year: Math.max(1, count(v.year, 1)) };
+}
+
+/** Keeps the valid records, in order, up to the cap. */
+export function normalizeRecords(v: unknown): HeroRecord[] {
+  const out: HeroRecord[] = [];
+  if (!Array.isArray(v)) return out;
+  for (const raw of v) {
+    if (out.length >= MAX_RECORDS) break;
+    const rec = normalizeRecord(raw);
+    if (rec) out.push(rec);
+  }
+  return out;
+}
+
+function normalizeHints(v: unknown): string[] {
+  const out: string[] = [];
+  if (!Array.isArray(v)) return out;
+  for (const id of v) {
+    if (out.length >= MAX_HINTS) break;
+    if (typeof id === 'string' && id && id.length <= MAX_NAME && !out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+export function normalizeProgress(v: unknown): Progress {
+  const p = isObj(v) ? v : {};
+  const from = isObj(p.shires) ? p.shires : {};
+  const shires = {} as Record<ShireId, ShireProgress>;
+  for (const id of SHIRE_IDS) shires[id] = normalizeShire(from[id]);
+  return { shires, records: normalizeRecords(p.records), hints: normalizeHints(p.hints) };
+}
+
+/**
+ * Coerces any object into a valid SaveData: bad fields defaulted, unknown fields dropped.
+ * That is also the whole v1 migration: its settings carry over and its score is dropped.
+ */
 export function normalize(raw: unknown): SaveData {
   const r = isObj(raw) ? raw : {};
-  const progress = isObj(r.progress) ? r.progress : {};
   const stats = isObj(r.stats) ? r.stats : {};
   return {
     version: SAVE_VERSION,
     settings: normalizeSettings(r.settings),
-    progress: { highScore: count(progress.highScore, 0) },
-    stats: { runs: count(stats.runs, 0) },
+    progress: normalizeProgress(r.progress),
+    stats: { reigns: count(stats.reigns, 0) },
   };
 }
 
@@ -119,4 +210,43 @@ export function parseSave(json: string): SaveData {
 
 export function serializeSave(save: SaveData): string {
   return JSON.stringify(save);
+}
+
+/** Bronze: the hall stands. Silver: and every charter goal is met. Gold: and renown ≥ `goldRenown`. */
+export function torcFor(
+  victory: boolean,
+  goalsMet: number,
+  goals: number,
+  renown: number,
+  goldRenown: number,
+): Torc {
+  if (!victory) return 0;
+  if (goalsMet < goals) return 1;
+  return renown >= goldRenown ? 3 : 2;
+}
+
+/** Total torc points: the sum of the best torc in every shire. */
+export function torcPoints(save: Readonly<SaveData>): number {
+  let n = 0;
+  for (const id of SHIRE_IDS) n += save.progress.shires[id].torc;
+  return n;
+}
+
+/** Heirlooms unlocked by the save's torc points, in `HEIRLOOM_IDS` order. */
+export function heirloomsOwned(save: Readonly<SaveData>): HeirloomId[] {
+  const points = torcPoints(save);
+  return HEIRLOOM_IDS.filter((id) => points >= HEIRLOOMS[id].torcs);
+}
+
+/** The first shire is always open; each other needs a torc in the one before it. */
+export function shireUnlocked(save: Readonly<SaveData>, id: ShireId): boolean {
+  const prev = SHIRE_IDS[SHIRE_IDS.indexOf(id) - 1];
+  return prev === undefined || save.progress.shires[prev].torc >= 1;
+}
+
+/** Best renown of any reign in any shire. */
+export function bestRenown(save: Readonly<SaveData>): number {
+  let n = 0;
+  for (const id of SHIRE_IDS) n = Math.max(n, save.progress.shires[id].renown);
+  return n;
 }
