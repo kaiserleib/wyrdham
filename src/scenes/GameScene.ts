@@ -101,10 +101,18 @@ export class GameScene implements Scene {
     if (w && !this.result) playUi.onUi(w, e);
   }
 
+  /** Every other key (main.ts): digits pick a sheet button, F is speed, D and C the bar. */
+  onKey(code: string): void {
+    const w = this.world;
+    if (w && !this.result) playUi.onKey(w, code);
+  }
+
   update(dt: number): void {
     const game = this.game;
     if (!game) return;
     const w = game.world;
+    // Sheets slide and buttons spring back on the frame clock, also while the sim is stopped.
+    playUi.update(w, dt);
     // An open sheet stops the sim; 2x steps it twice a frame.
     const steps = playUi.modal(w) ? 0 : playUi.speed(w);
     for (let i = 0; i < steps; i++) game.step(dt);

@@ -39,7 +39,14 @@ input.onUi = (e) => {
 };
 bindWasdNav((dx, dy) => {
   const top = scenes.top;
-  if (isUiScene(top)) top.onUi({ kind: 'nav', dx, dy });
+  // In a reign D is DOOMS, so only the arrows steer there.
+  if (isUiScene(top) && !(top instanceof GameScene)) top.onUi({ kind: 'nav', dx, dy });
+});
+// The reign's own keys: digits, F, D, C (design.md → Controls).
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const top = scenes.top;
+  if (top instanceof GameScene) top.onKey(e.code);
 });
 setInputSettingsProvider(getSettings);
 
@@ -60,9 +67,11 @@ if (import.meta.env.DEV) {
     depth: (): number => scenes.depth,
     items: () => {
       const top = scenes.top;
-      if (!(top instanceof MenuScene)) return [];
       const l = display.layout;
-      return top.menuItems().map(({ id, x, y, w, h }) => ({
+      // In a reign: the open sheet's buttons, else the bars'.
+      const world = top instanceof GameScene ? top.world : null;
+      const list = world ? playUi.items(world) : top instanceof MenuScene ? top.menuItems() : [];
+      return list.map(({ id, x, y, w, h }) => ({
         id,
         x,
         y,

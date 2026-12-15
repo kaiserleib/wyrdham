@@ -269,6 +269,22 @@ export class SheetHost {
     return true;
   }
 
+  /**
+   * Puts the keyboard highlight on button `id` (a sheet opened or changed by a key).
+   * False if there is no such pressable button.
+   */
+  focusButton(id: string): boolean {
+    const s = this.sheet;
+    if (!s) return false;
+    for (let i = 0; i < s.buttons.length; i++) {
+      if ((s.buttons[i] as SheetButton).id !== id || !this.pressable(s, i)) continue;
+      this.keys = true;
+      this.focus = i;
+      return true;
+    }
+    return false;
+  }
+
   /** Number keys: presses the nth button (1-based, in `buttons` order; key 0 is the 10th). */
   pick(n: number): boolean {
     const s = this.sheet;
