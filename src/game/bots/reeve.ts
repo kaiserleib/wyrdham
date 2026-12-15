@@ -18,7 +18,7 @@ import {
   tileTx,
   tileTy,
 } from '../../sim/grid';
-import { canBuild, canDoom, countHeroes, doomSilver, heroPrice, rangeOf } from '../../sim/queries';
+import { canBuild, canDoom, doomSilver, heroPrice, rangeOf } from '../../sim/queries';
 import {
   MAP_COLS,
   TILE,
@@ -485,18 +485,6 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     const charterLair = skill.plans && (charterNeed(w, 'lairsCleared') ?? 0) > w.lairsCleared;
     const spare = t.silver - (charterLair ? 0 : silverKept(w));
     if (spare < 20) return false;
-    // The terror first, so the heroes go out to meet it.
-    if (skill.tricks && w.terror.arrived && !w.terror.slain && w.terror.foeId !== 0) {
-      let on = 0;
-      for (let i = 0; i < w.bounties.length; i++) {
-        const b = w.bounties[i];
-        if (b && b.target === 'foe' && b.targetId === w.terror.foeId) on = b.silver;
-      }
-      if (on < price) {
-        issue(w, { type: 'bounty', target: 'foe', targetId: w.terror.foeId });
-        return true;
-      }
-    }
     if (!skill.clearsLairs || town.dangers > 0) return false;
     // Silver that could be a market is better spent on one: it pays every season after.
     if (town.n.market < 1 && offers(w, 'market') && w.run.time < 120) return false;

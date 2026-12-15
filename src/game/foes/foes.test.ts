@@ -26,6 +26,7 @@ import {
   setRelentless,
   spawnFoe,
 } from './index';
+import { buildingCx, doorY } from './targets';
 
 const DT = 1 / 60;
 const WINTER = SEASON_SECONDS * 3;
@@ -119,6 +120,15 @@ function landing(w: World, i = 0): { x: number; y: number; tile: number } {
 
 const dist = (a: { x: number; y: number }, x: number, y: number) => Math.hypot(a.x - x, a.y - y);
 
+/** A foe at a building stands in front of it: just below its plot, a few px either side of its middle. */
+function expectAtDoor(f: Foe, b: Building): void {
+  expect(Math.abs(f.x - buildingCx(b))).toBeLessThanOrEqual(5);
+  expect(f.y).toBeGreaterThanOrEqual(doorY(b));
+  expect(f.y).toBeLessThanOrEqual(doorY(b) + 3);
+  // Below the plot's bottom edge, so the town view draws it in front.
+  expect(tileAtPx(f.x, f.y)).toBe(tileIndex(b.tx, b.ty + (b.kind === 'hall' ? 2 : 1)));
+}
+
 describe('spawnFoe', () => {
   it('fills every field of a recycled foe and says so', () => {
     const { w } = setup('meadowham');
@@ -198,7 +208,8 @@ describe('nearestBuilding', () => {
 });
 
 describe('wolves', () => {
-  it('steals 5 food, scares the workers off, and goes home at spring', () => {
+  it('steals food, scares the workers off, and goes home at spring', () => {
+    const { steal } = FOE_RULES.wolf;
     const { game, w, log } = setup('meadowham', WINTER + 5);
     const farm = put(w, 'farm', 3, 2);
     w.town.food = 40;
@@ -209,14 +220,14 @@ describe('wolves', () => {
     expect(walked).toBeGreaterThan(1);
     expect(walked).toBeLessThan(2);
     expect(wolf.targetTile).toBe(tileIndex(3, 2));
-    expect(tileAtPx(wolf.x, wolf.y)).toBe(tileIndex(3, 2));
+    expectAtDoor(wolf, farm);
     expect(farm.scaredT).toBe(0);
 
     run(game, FOE_RULES.wolf.harrySeconds - 0.1);
     expect(w.town.food).toBe(40);
     run(game, 0.2);
-    expect(w.town.food).toBe(35);
-    expect(wolf.loot).toBe(5);
+    expect(w.town.food).toBe(40 - steal);
+    expect(wolf.loot).toBe(steal);
     expect(farm.scaredT).toBe(FOE_RULES.wolf.scareSeconds);
     expect(w.town.fear).toBe(FOES.wolf.fear);
     expect(log).toEqual(['wolf steal 3,2']);
@@ -224,13 +235,13 @@ describe('wolves', () => {
     // Nothing else is working, so it waits where it is until the season turns.
     run(game, 1);
     expect(wolf.state).toBe('approach');
-    expect(tileAtPx(wolf.x, wolf.y)).toBe(tileIndex(3, 2));
+    expectAtDoor(wolf, farm);
     until(game, () => w.cal.season === 0);
     run(game, 0.1);
     expect(wolf.state).toBe('flee');
     until(game, () => !wolf.active);
     expect(dist(wolf, den.x, den.y)).toBe(0);
-    expect(log).toEqual(['wolf steal 3,2', 'wolf fled with 5']);
+    expect(log).toEqual(['wolf steal 3,2', `wolf fled with ${steal}`]);
     expect(w.foes.count).toBe(0);
   });
 
@@ -402,8 +413,9 @@ describe('wights', () => {
 
 describe('raiders', () => {
   // Saltmere: landings at (2,10) and (8,10); the hall at (3..4, 5..6).
-  it('wrecks a cot, takes 15 silver and rows away with it', () => {
+  it('wrecks a cot, takes its loot in silver and rows away with it', () => {
     const { game, w, log } = setup('saltmere', YEAR_SECONDS + SEASON_SECONDS);
+    const { loot } = FOE_RULES.raider;
     const cot = put(w, 'cot', 2, 8);
     w.town.silver = 40;
     const at = landing(w);
@@ -412,34 +424,40 @@ describe('raiders', () => {
 
     until(game, () => raider.state === 'act');
     expect(raider.targetTile).toBe(tileIndex(2, 8));
+    expectAtDoor(raider, cot);
     run(game, 0.6);
     expect(cot.hp).toBe(cot.maxHp - FOES.raider.dmg);
     expect(cot.sinceHit).toBe(0);
     until(game, () => raider.state === 'flee');
     expect(w.buildings).not.toContain(cot);
-    expect(w.town.silver).toBe(25);
-    expect(raider.loot).toBe(15);
+    expect(w.town.silver).toBe(40 - loot);
+    expect(raider.loot).toBe(loot);
     expect(w.town.fear).toBe(FOES.raider.fear);
     until(game, () => !raider.active);
     expect(dist(raider, at.x, at.y)).toBe(0);
-    expect(log).toEqual(['cot destroyed', 'raider loot 2,8', 'raider fled with 15']);
+    expect(log).toEqual(['cot destroyed', 'raider loot 2,8', `raider fled with ${loot}`]);
     // The silver is gone.
-    expect(w.town.silver).toBe(25);
+    expect(w.town.silver).toBe(40 - loot);
   });
 
-  it('takes what it can at the hall after 6 s without wrecking it', () => {
+  it('takes what it can at the hall after a while without wrecking it', () => {
     const { game, w, log } = setup('saltmere', YEAR_SECONDS + SEASON_SECONDS);
+    const { loot, lootSeconds, hallDmgMul } = FOE_RULES.raider;
     const hall = w.buildings[0]!;
-    w.town.silver = 9.5;
+    // Less than a raider's full loot: it takes the whole coins and leaves the clippings.
+    w.town.silver = loot - 0.5;
     const at = landing(w);
     const raider = spawnFoe(w, 'raider', at.x, at.y, 0)!;
     until(game, () => raider.state === 'act');
     run(game, FOE_RULES.raider.lootSeconds - 0.1);
     expect(raider.loot).toBe(0);
     run(game, 0.2);
-    expect(raider.loot).toBe(9);
+    expect(raider.loot).toBe(loot - 1);
     expect(w.town.silver).toBe(0.5);
-    expect(hall.hp).toBe(hall.maxHp - 6 * FOES.raider.dmg);
+    // Its blows on the hall are softened: sea-wolves come for the silver, not the roof.
+    const blows = Math.round(lootSeconds / FOES.raider.attackEvery);
+    expect(hall.maxHp - hall.hp).toBeCloseTo(blows * FOES.raider.dmg * hallDmgMul, 5);
+    expect(hallDmgMul).toBeLessThan(1);
     expect(log).toEqual(['raider loot 3,5']);
     expect(raider.state).toBe('flee');
   });
@@ -487,6 +505,7 @@ describe('raiders', () => {
 
   it('the geld sends every raider home and the hoard gets its silver back', () => {
     const { game, w, log } = setup('saltmere', YEAR_SECONDS + SEASON_SECONDS);
+    const { loot } = FOE_RULES.raider;
     put(w, 'cot', 2, 8);
     w.town.silver = 40;
     const at = landing(w);
@@ -497,7 +516,7 @@ describe('raiders', () => {
     setRelentless(w, crew);
     const wolf = spawnFoe(w, 'wolf', 30, 60, 0)!;
     run(game, 1);
-    expect(w.town.silver).toBe(25);
+    expect(w.town.silver).toBe(40 - loot);
 
     w.events.emit('doomProclaimed', { id: 'feast' });
     expect(late.state).toBe('approach');
@@ -512,10 +531,14 @@ describe('raiders', () => {
       'raider fled with 0',
       'raider fled with 0',
     ]);
-    // The crew of a terror outstays the time ashore too, and loots again.
+    // The crew of a terror outstays the time ashore too, and strikes again and again,
+    // but it came to burn, not to carry: it takes no silver.
+    const before = log.filter((l) => l.startsWith('raider loot')).length;
     run(game, FOE_RULES.raider.ashoreSeconds);
     expect(crew.active).toBe(true);
-    expect(crew.loot).toBeGreaterThan(15);
+    expect(log.filter((l) => l.startsWith('raider loot')).length).toBeGreaterThan(before + 1);
+    expect(crew.loot).toBe(0);
+    expect(w.town.silver).toBe(40);
   });
 });
 
@@ -542,15 +565,30 @@ describe('ettins', () => {
     expect(w.buildings.map((b) => b.kind)).toEqual(['hall', 'cot', 'alehouse']);
   });
 
-  it('goes for the hall only when nothing else stands, and picks again if its mark is razed', () => {
-    const { game, w } = setup('ettinmoor', YEAR_SECONDS);
+  it('picks again if its mark is razed, never takes the hall, and goes home with nothing else standing', () => {
+    const { game, w, log } = setup('ettinmoor', YEAR_SECONDS);
+    const hall = w.buildings[0]!;
     const cot = put(w, 'cot', 3, 2);
+    const other = put(w, 'cot', 7, 4);
     const ettin = fromLair(w, 'ettin');
     run(game, 0.1);
     expect(ettin.targetTile).toBe(tileIndex(3, 2));
     removeBuilding(w, cot);
     run(game, 0.6);
-    expect(ettin.targetTile).toBe(tileIndex(4, 6));
+    expect(ettin.targetTile).toBe(tileIndex(7, 4));
+    // Only the hall is left: that is the terror's to take. It looks about, then goes home.
+    removeBuilding(w, other);
+    run(game, 0.6);
+    expect(ettin.targetTile).toBe(-1);
+    run(game, FOE_RULES.ettin.waitSeconds - 1);
+    expect(ettin.state).toBe('approach');
+    expect(dist(ettin, ettin.prevX, ettin.prevY)).toBe(0);
+    run(game, 1);
+    expect(ettin.state).toBe('flee');
+    until(game, () => !ettin.active, 120);
+    expect(log).toEqual(['ettin fled with 0']);
+    expect(hall.hp).toBe(hall.maxHp);
+    expect(w.town.fear).toBe(0);
   });
 });
 

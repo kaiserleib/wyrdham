@@ -13,7 +13,7 @@ export interface BotSkill {
   defenceFrom: number;
   /** Puts silver on lairs. */
   clearsLairs: boolean;
-  /** Knows the late tricks: a double tithe in the last winter, a bounty on the terror. */
+  /** Knows the late tricks: a double tithe in the last winter, a lair cleared before it pays. */
   tricks: boolean;
 }
 

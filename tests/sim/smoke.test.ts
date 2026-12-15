@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { REIGN_SECONDS } from '../../src/content/economy';
+import { CAL, REIGN_SECONDS, SEASON_SECONDS, YEAR_SECONDS } from '../../src/content/economy';
+import { TERROR_RULES } from '../../src/content/foes';
 import { SHIRES } from '../../src/content/shires';
 import { godBot, idleBot, reeveBot, SKILLS } from './bots';
 import { createSimWorld, EVENT_TYPES, runSim } from './harness';
@@ -30,15 +31,26 @@ describe('headless runs', () => {
     ]);
   });
 
-  it('an idle reign runs its 300 seconds and ends in victory at Yule', () => {
+  it('an idle reign lasts until its terror comes, and is lost to it before Yule', () => {
     // Four unanswered petitions each hold the clock for 20 s before the moot answers itself.
     const run = runSim('smoke', idleBot(), REIGN_SECONDS + 90);
-    expect(run.result.outcome).toBe('victory');
-    expect(run.result.endT).toBe(REIGN_SECONDS);
-    expect(run.events.filter((e) => e.type === 'seasonChanged')).toHaveLength(20);
-    expect(run.events.at(-2)).toMatchObject({ type: 'reignEnded' });
-    expect(run.events.at(-1)).toMatchObject({ type: 'runOver' });
-    expect(run.stats.buildings).toBe(1);
+    // The terror comes in the last year; nobody fights it, so it takes the hall or the last of the folk.
+    const lastYear = REIGN_SECONDS - YEAR_SECONDS;
+    const arrival =
+      lastYear + TERROR_RULES.season * SEASON_SECONDS + TERROR_RULES.day * CAL.daySeconds;
+    expect(run.result.outcome).toBe('death');
+    expect(['hallBurned', 'abandoned']).toContain(run.stats.cause);
+    expect(run.result.endT).toBeGreaterThanOrEqual(arrival);
+    expect(run.result.endT).toBeLessThan(REIGN_SECONDS);
+    // Every season up to the terror's, and perhaps the winter after it.
+    const seasons = run.events.filter((e) => e.type === 'seasonChanged').length;
+    expect(seasons).toBeGreaterThanOrEqual((CAL.years - 1) * 4 + TERROR_RULES.season + 1);
+    expect(seasons).toBeLessThanOrEqual(CAL.years * 4);
+    const ended = run.events.findIndex((e) => e.type === 'reignEnded');
+    expect(run.events.filter((e) => e.type === 'reignEnded')).toHaveLength(1);
+    expect(run.events[ended + 1]).toMatchObject({ type: 'runOver' });
+    // Nothing was ever built: the hall, if it still stands, is all there is.
+    expect(run.stats.buildings).toBeLessThanOrEqual(1);
   });
 
   it('the reeve and god bots give orders without breaking anything', () => {

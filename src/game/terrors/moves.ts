@@ -93,7 +93,9 @@ export function heroNear(w: World, f: Foe): Hero | null {
 export function bite(w: World, f: Foe, h: Hero): void {
   const dx = h.x - f.x;
   const dy = h.y - f.y;
-  if (dx * dx + dy * dy > FOE_RULES.meleePx * FOE_RULES.meleePx || f.attackT > 0) return;
+  // A big body reaches as far as a blade reaches it (heroes stand off by the same margin).
+  const reach = FOE_RULES.meleePx + Math.max(0, f.r - 5);
+  if (dx * dx + dy * dy > reach * reach || f.attackT > 0) return;
   f.attackT = FOES[f.kind].attackEvery;
   damageHero(w, h, FOES[f.kind].dmg);
 }

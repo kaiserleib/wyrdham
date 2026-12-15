@@ -481,7 +481,8 @@ describe('walkers, foes and the sky', () => {
     expect(rec.rects).toHaveLength(4);
     expect(rec.texts).toEqual([]);
 
-    spawnFoe(w, 'greyback', 150, 250, { hp: 75 });
+    // At half his hp: half the bar.
+    spawnFoe(w, 'greyback', 150, 250, { hp: FOES.greyback.hp / 2 });
     rec = draw(game);
     expect(rec.texts).toEqual(['GREYBACK']);
     // Two small bars as before, plus the terror's bed, trough and two fill strips.

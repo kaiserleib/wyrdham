@@ -81,7 +81,8 @@ export function greyback(w: World, f: Foe, ex: TerrorExtra, dt: number): void {
       setState(f, 'approach');
       return;
     }
-    b = (ex.visited.length < TERROR_RULES.greyback.stops ? nextHouse(w, f, ex, hall) : null) ?? hall;
+    b =
+      (ex.visited.length < TERROR_RULES.greyback.stops ? nextHouse(w, f, ex, hall) : null) ?? hall;
     aimAt(f, ex, b, centreX(b), doorY(b));
     setState(f, 'approach');
   }

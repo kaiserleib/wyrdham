@@ -201,11 +201,12 @@ describe('shires', () => {
     expect(count('wyrmfell', 'L')).toBe(1);
   });
 
-  it('asks for more renown in each later shire', () => {
-    for (let i = 1; i < SHIRE_IDS.length; i++) {
-      const prev = SHIRES[SHIRE_IDS[i - 1] as (typeof SHIRE_IDS)[number]];
-      const here = SHIRES[SHIRE_IDS[i] as (typeof SHIRE_IDS)[number]];
-      expect(here.goldRenown).toBeGreaterThan(prev.goldRenown);
+  it('sets a sane gold mark in every shire', () => {
+    // Tuned shire by shire from the balance table, so not rising from one to the next.
+    for (const id of SHIRE_IDS) {
+      const gold = SHIRES[id].goldRenown;
+      expect(Number.isInteger(gold), id).toBe(true);
+      expect(gold, id).toBeGreaterThanOrEqual(500);
     }
   });
 });

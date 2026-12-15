@@ -151,7 +151,7 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
       { text: 'A minster', need: { building: { kind: 'minster', count: 1 } } },
       { text: '2 longhouses', need: { houses: { level: 3, count: 2 } } },
     ],
-    goldRenown: 1900,
+    goldRenown: 2000,
     threats: [WOLVES, WIGHTS],
     terror: 'barrowking',
   },
@@ -208,7 +208,7 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
       { text: '10 crofts', need: { houses: { level: 2, count: 10 } } },
       { text: 'A rune stone', need: { building: { kind: 'runestone', count: 1 } } },
     ],
-    goldRenown: 1410,
+    goldRenown: 1440,
     threats: [
       { ...ETTINS, every: 28 },
       { ...WIGHTS, every: 11 },

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import '../../art';
 import { HERO_RULES } from '../../content/heroes';
 import { DOOMS, PETITIONS } from '../../content/moot';
+import { SHIRES } from '../../content/shires';
 import type { ScenePointer } from '../../engine/scene';
 import { measure } from '../../gfx/font';
 import type { Renderer, TextOpts } from '../../gfx/renderer';
@@ -267,8 +268,8 @@ describe('charter sheet', () => {
     playUi.onKey(w, 'KeyC');
     const strs = drawn(w).texts.map((t) => t.str);
     expect(strs).toContain('BARROWDOWN');
-    expect(strs).toContain('28 folk');
-    expect(strs).toContain('2 longhouses');
+    expect(SHIRES.barrowdown.charter.length).toBeGreaterThan(0);
+    for (const goal of SHIRES.barrowdown.charter) expect(strs).toContain(goal.text);
     expect(strs.some((s) => s.startsWith('RENOWN '))).toBe(true);
     expect(strs).toContain('BRONZE NOW');
     expect(strs).toContain('BOON');

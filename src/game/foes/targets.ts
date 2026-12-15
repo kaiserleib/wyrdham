@@ -114,7 +114,8 @@ function freeBait(b: Building): boolean {
 export function wolfBait(w: World, wolf: Foe): Building | null {
   packWorld = w;
   packWolf = wolf;
-  const b = nearestBuilding(w, wolf.x, wolf.y, freeBait) ?? nearestBuilding(w, wolf.x, wolf.y, isWolfBait);
+  const b =
+    nearestBuilding(w, wolf.x, wolf.y, freeBait) ?? nearestBuilding(w, wolf.x, wolf.y, isWolfBait);
   packWorld = null;
   packWolf = null;
   return b;

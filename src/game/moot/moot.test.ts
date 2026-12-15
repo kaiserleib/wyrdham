@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { idleBot } from '../../../tests/sim/bots';
+import { idleBot, type Bot } from '../../../tests/sim/bots';
 import { runSim } from '../../../tests/sim/harness';
 import { FAVOR, REIGN_SECONDS, SEASON_SECONDS, YEAR_SECONDS } from '../../content/economy';
 import { PROMISE_LINES } from '../../content/lines';
@@ -622,7 +622,10 @@ describe('the whole game', () => {
   const LIMIT = REIGN_SECONDS + 4 * MOOT_RULES.autoAnswerSeconds + 10;
 
   it('an idle reign hears four petitions, one each autumn from year 2, and ends at Yule', () => {
-    const run = runSim('moot', idleBot(), LIMIT);
+    // Left alone the terror would end an idle reign in its last autumn or winter; under
+    // `world.god` the hall stands, so the whole reign and its clock can be counted.
+    const idleGod: Bot = { ...idleBot(), name: 'idle-god', god: true };
+    const run = runSim('moot', idleGod, LIMIT);
     expect(run.result.outcome).toBe('victory');
     expect(run.result.endT).toBe(REIGN_SECONDS);
     const raised = run.events.filter((e) => e.type === 'petitionRaised');
