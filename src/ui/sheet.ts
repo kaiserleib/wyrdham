@@ -50,6 +50,8 @@ export interface Sheet {
   onButton(id: string): void;
   /** The ✕, a tap outside or `close()` closed it. Not called when another sheet replaces it. */
   onClose?(): void;
+  /** Id of the button the 0 key presses, on a sheet with fewer than ten (the oath sheet's "none"). */
+  zeroId?: string;
 }
 
 export interface SheetItem {
@@ -288,7 +290,12 @@ export class SheetHost {
   /** Number keys: presses the nth button (1-based, in `buttons` order; key 0 is the 10th). */
   pick(n: number): boolean {
     const s = this.sheet;
-    const i = Math.floor(n) - 1;
+    let i = Math.floor(n) - 1;
+    if (s && i === 9 && s.zeroId !== undefined) {
+      for (let b = 0; b < s.buttons.length; b++) {
+        if ((s.buttons[b] as SheetButton).id === s.zeroId) i = b;
+      }
+    }
     if (!s || i < 0 || i >= s.buttons.length || !this.pressable(s, i)) return false;
     this.fire(s, i);
     return true;

@@ -733,6 +733,7 @@ describe('the whole game', () => {
       // The autumn petition would freeze the clock: answer it at once.
       for (let i = 0; i < 60 * 60; i++) {
         if (w.moot.pending !== null) w.commands.push({ type: 'petition', choice: 1 });
+        if (w.moot.oathOffer !== null) w.commands.push({ type: 'oath', choice: -1 });
         game.step(1 / 60);
       }
       const foes = w.foes.items.slice(0, w.foes.count).map((f) => [f.kind, f.state, f.x, f.y]);
@@ -755,6 +756,8 @@ describe('the whole game', () => {
       let spawned = 0;
       w.events.on('foeSpawned', () => spawned++);
       for (let i = 0; i < 310 / DT && w.phase === 'play'; i++) {
+        // The spring moot would hold the clock: swear nothing at once.
+        if (w.moot.oathOffer !== null) w.commands.push({ type: 'oath', choice: -1 });
         game.step(DT);
         peak = Math.max(peak, w.foes.count);
       }

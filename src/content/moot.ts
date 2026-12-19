@@ -83,8 +83,9 @@ export const MOOT_RULES = {
 } as const;
 
 /**
- * Eighteen petitions, six per faction: two promises, two pay-now trades and two dilemmas
- * each. Every promise can be kept in any shire where it can be asked (`needsBuilding`).
+ * Twenty-four petitions, eight per faction: two promises, three pay-now trades and three
+ * dilemmas each (the last six came with 1.1, so an eight-year reign never runs out).
+ * Every promise can be kept in any shire where it can be asked (`needsBuilding`).
  */
 export const PETITIONS: readonly PetitionDef[] = [
   // --- Monks ---
@@ -392,6 +393,91 @@ export const PETITIONS: readonly PetitionDef[] = [
     options: [
       { label: 'TURNIPS IT IS', effect: { ceorls: 10, monks: -8, mood: 5, moodSeasons: 2 } },
       { label: 'PAY IN FLEECE', effect: { ceorls: -6, monks: 5 } },
+    ],
+  },
+  // --- 1.1: a trade and a dilemma more for each ---
+  {
+    id: 'monks_relic',
+    faction: 'monks',
+    speaker: 'Abbot Cuthwin',
+    text: [
+      'A pedlar sells the finger of a',
+      'saint. It is his ninth finger.',
+      'Thirty silver and we ask no more.',
+    ],
+    options: [
+      { label: 'BUY THE FINGER', effect: { silver: -30, monks: 10, mood: 5, moodSeasons: 2 } },
+      { label: 'COUNT AGAIN', effect: { monks: -6 } },
+    ],
+  },
+  {
+    id: 'monks_vespers',
+    faction: 'monks',
+    speaker: 'Sister Hildeburg',
+    text: [
+      'The alehouse sings through',
+      'vespers. Loudly, and in parts.',
+      'Shut its doors on holy days.',
+    ],
+    options: [
+      { label: 'SHUT THEM', effect: { monks: 10, ceorls: -8 } },
+      { label: 'SING ALONG', effect: { monks: -7, ceorls: 4 } },
+    ],
+  },
+  {
+    id: 'thegns_stable',
+    faction: 'thegns',
+    speaker: 'Lady Aethelswith',
+    text: [
+      'My horses are thin and my',
+      'guests have begun to notice.',
+      'Twenty-five food for the stable.',
+    ],
+    options: [
+      { label: 'FEED THEM', effect: { food: -25, thegns: 10 } },
+      { label: 'THIN IS FAST', effect: { thegns: -6 } },
+    ],
+  },
+  {
+    id: 'thegns_hare',
+    faction: 'thegns',
+    speaker: 'Thegn Osric',
+    text: [
+      'A ceorl took a hare from my',
+      'wood. A fine hare. I had plans',
+      'for it. I want him flogged.',
+    ],
+    options: [
+      { label: 'FLOG HIM', effect: { thegns: 10, ceorls: -8 } },
+      { label: 'IT WAS A HARE', effect: { thegns: -8, ceorls: 5 } },
+    ],
+  },
+  {
+    id: 'ceorls_weights',
+    faction: 'ceorls',
+    speaker: 'Goody Tate',
+    text: [
+      'The miller weighs with his',
+      'thumb. It is a heavy thumb.',
+      'Fifteen silver for true weights.',
+    ],
+    options: [
+      { label: 'BUY WEIGHTS', effect: { silver: -15, ceorls: 10, mood: 5, moodSeasons: 2 } },
+      { label: 'MIND THE THUMB', effect: { ceorls: -6 } },
+    ],
+  },
+  {
+    id: 'ceorls_matins',
+    faction: 'ceorls',
+    speaker: 'Old Wuffa',
+    text: [
+      'The monks ring for prayers',
+      'before the cock is up. The cock',
+      'has complained. Ring at dawn.',
+    ],
+    options: [
+      { label: 'RING AT DAWN', effect: { ceorls: 10, monks: -8 } },
+      { label: 'WAKE THE COCK', effect: { ceorls: -6, monks: 4 } },
     ],
   },
 ];
