@@ -7,8 +7,8 @@ import './index';
 import { ICON_PAL } from './icons.sprites';
 
 /** Every id in docs/art-direction.md → "Icons and UI (T04)", with its size. */
-/** Heirlooms whose icons have not landed yet (the meta ticket, T28, draws them and empties this). */
-const UNDRAWN_HEIRLOOMS: readonly string[] = ['ledger', 'moothorn', 'linden', 'harp', 'crown'];
+/** Heirlooms whose icons have not landed yet: none since T28. */
+const UNDRAWN_HEIRLOOMS: readonly string[] = [];
 
 const WANT: [string, number, number][] = [
   ...['food', 'wood', 'silver', 'folk'].map((n): [string, number, number] => [`icon_${n}`, 9, 9]),

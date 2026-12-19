@@ -58,7 +58,7 @@ Wave 7  integration, e2e, docs, ship                            (coordinator)
 | T25 | Errands and the tutorial | T00b | todo |
 | T26 | Five new shires | T00b | todo |
 | T27 | The Wyrdmark generator | T00b | todo |
-| T28 | Meta: save v3, heirlooms, slots, titles, ladder | T00b | todo |
+| T28 | Meta: save v3, heirlooms, slots, titles, ladder | T00b | done |
 | T29 | Menus for 1.1 | T24, T27, T28 | todo |
 | T30 | Bots and balance for 1.1 | wave 5 | todo |
 

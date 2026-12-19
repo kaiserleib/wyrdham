@@ -2,6 +2,7 @@
 // apart and still agree on what a hit does and which event says so.
 import { FOLK } from '../content/economy';
 import { FOES } from '../content/foes';
+import { HEIRLOOM_RULES } from '../content/heirlooms';
 import type { Building, EntityId, Foe, Hero, Lair } from './types';
 import { removeBuilding, type World } from './world';
 
@@ -70,7 +71,7 @@ export function damageHero(w: World, h: Hero, dmg: number): void {
 export function damageBuilding(w: World, b: Building, dmg: number): void {
   if (dmg <= 0 || b.hp <= 0) return;
   if (b.kind === 'hall' && w.god) return;
-  b.hp -= dmg;
+  b.hp -= w.perks.linden ? dmg * HEIRLOOM_RULES.lindenMul : dmg;
   b.sinceHit = 0;
   w.events.emit('buildingDamaged', { id: b.id, kind: b.kind, tx: b.tx, ty: b.ty, hp: b.hp });
   if (b.hp > 0) return;

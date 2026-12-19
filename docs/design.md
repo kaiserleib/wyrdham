@@ -204,17 +204,32 @@ Five shires (`src/content/shires.ts`): a hand-made 10 × 12 map, starting stores
 
 ## Meta progression
 
-The save holds: per shire, the best torc (0–3) and best renown; the hall of records (up to 30 entries: hero name with byname, kind, shire, kills, year reached level 3); reigns played; settings; which hints have been seen. A bronze torc in a shire opens the next. **Heirlooms** (`HEIRLOOMS`) unlock at total torc points 2, 4, 7, 10, 13 and are always in force once unlocked:
+*(As of 1.1; the rules are in "Meta progression, 1.1" and "Save v3" below, the code in `src/meta/`.)*
 
-| Heirloom | Gift |
-|---|---|
-| Seed-corn | +30 starting food |
-| The Old Sword | the first hero of a reign arrives at level 2 |
-| Saint Wynn's Bell | minsters reach one plot further |
-| The King's Writ | tithes × 1.2 |
-| Wayland's Anvil | the smithy gives × 1.5 instead of × 1.25 |
+The save (v3) holds: per shire, for each of the ten, the best torc (0–3), best renown and reigns played; the heirlooms taken; the Wyrdmark's ladder (deepest depth opened, best renown at each depth, the last eight seeds with their depth, best renown and best torc); the hall of records (up to 30 entries: hero name with byname, kind, shire or the Wyrdmark, kills, year reached level 3); reigns played; settings; which hints have been seen. A bronze torc in a shire opens the next, and a bronze torc in Kingsburh opens the Wyrdmark. Older saves load: a v2 save keeps everything, starts the five new shires empty and the Wyrdmark at depth 1, and takes its first owned heirlooms; a v1 save keeps its settings.
 
-RESET PROGRESS erases torcs, renown, records and hints; settings stay.
+**Torc points** are the sum of the best torc in each of the ten shires (up to 30). Wyrdmark torcs give none.
+
+**Heirlooms** (`HEIRLOOMS`, `HEIRLOOM_RULES`) are owned once the torc points reach their number. Only the ones **taken** are in force in a reign: at most 3, 4 from 15 torc points, 5 from 25 (`HEIRLOOM_RULES.slots`, `moreSlotsAt`). A newly unlocked heirloom is taken if a slot is free; it never pushes out one the player chose.
+
+| Heirloom | Torcs | Gift |
+|---|---|---|
+| Seed-corn | 2 | +30 starting food |
+| The Old Sword | 4 | the first hero of a reign arrives at level 2 |
+| Saint Wynn's Bell | 7 | minsters reach one plot further |
+| The King's Writ | 10 | tithes × 1.2 |
+| Wayland's Anvil | 13 | the smithy gives × 1.5 instead of × 1.25 |
+| The Abbot's Ledger | 16 | kept oaths are worth × 1.25 renown |
+| The Moot-Horn | 19 | every faction starts at 60 favor |
+| Linden Shields | 22 | harm to buildings × 0.8 |
+| The Scop's Harp | 25 | the wait between newcomers is a day shorter (never under 1) |
+| The Bretwalda's Crown | 28 | +40 starting wood and silver |
+
+**Titles** (`REEVE_TITLES`): Reeve (0 torc points), High-Reeve (6), Thegn (12), Ealdorman (18), Atheling (24), Bretwalda (30); a Bretwalda who has opened Wyrdmark depth 2 or deeper is "Bretwalda, Wyrd N".
+
+**The Wyrdmark ladder.** A silver torc or better at the deepest depth opened opens the next. Each depth keeps its best renown; each seed played keeps its best renown and torc at that depth, newest first, eight in all.
+
+RESET PROGRESS erases torcs, renown, the loadout, the ladder, records and hints; settings stay.
 
 ## Menus and flow
 

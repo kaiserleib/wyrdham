@@ -50,6 +50,7 @@ function reign(
       torcPoints: 4,
       newHeirlooms: [],
       unlockedShire: null,
+      unlockedDepth: null,
       ...result,
     },
   };

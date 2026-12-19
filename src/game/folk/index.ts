@@ -258,7 +258,8 @@ function leave(w: World, cause: 'mood' | 'hunger'): void {
 function comingsAndGoings(w: World, st: FolkState): void {
   const t = w.town;
   if (t.mood >= FOLK.arriveMood && t.folk < t.beds) {
-    const wait = t.mood >= FOLK.eagerMood ? FOLK.eagerDays : FOLK.arriveDays;
+    const days = t.mood >= FOLK.eagerMood ? FOLK.eagerDays : FOLK.arriveDays;
+    const wait = w.perks.harp ? Math.max(1, days - HEIRLOOM_RULES.harpDays) : days;
     if (++st.arriveT >= wait) {
       st.arriveT = 0;
       t.folk++;

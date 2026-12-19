@@ -40,3 +40,13 @@ export const HEIRLOOM_RULES = {
   slots: 3,
   moreSlotsAt: [15, 25],
 } as const;
+
+/** The reeve's rank on the title screen, by total torc points (ascending). */
+export const REEVE_TITLES: readonly { torcs: number; name: string }[] = [
+  { torcs: 0, name: 'Reeve' },
+  { torcs: 6, name: 'High-Reeve' },
+  { torcs: 12, name: 'Thegn' },
+  { torcs: 18, name: 'Ealdorman' },
+  { torcs: 24, name: 'Atheling' },
+  { torcs: 30, name: 'Bretwalda' },
+];
