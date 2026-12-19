@@ -1,9 +1,10 @@
 // Staffing and daily production. Rules: docs/design.md → "The economy".
 import { BUILDINGS } from '../../content/buildings';
-import { ECON, FAVOR } from '../../content/economy';
+import { ECON } from '../../content/economy';
 import { countNear } from '../../sim/grid';
 import { BUILDING_KINDS, type Building } from '../../sim/types';
 import type { World } from '../../sim/world';
+import { ceorlsYield } from '../favor';
 
 export interface Output {
   food: number;
@@ -21,12 +22,9 @@ const STAFF_ORDERS: readonly number[] = [
   ),
 ].sort((a, b) => a - b);
 
-/** Farms and fishers: the ceorls' boon or bane. */
+/** Farms and fishers: the ceorls' tier. */
 export function ceorlsMul(w: World): number {
-  const favor = w.town.favor.ceorls;
-  if (favor >= FAVOR.boon) return FAVOR.ceorlsBoon;
-  if (favor <= FAVOR.bane) return FAVOR.ceorlsBane;
-  return 1;
+  return ceorlsYield(w);
 }
 
 /** Forest plots a woodcutter at (tx, ty) draws on, capped. Also what the reach preview rings. */

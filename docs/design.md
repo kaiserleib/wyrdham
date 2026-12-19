@@ -101,13 +101,13 @@ The player builds only the cot. Each day every finished house checks the needs o
 `okDays` counts consecutive days the next level's needs hold; at `upgradeDays` (5) the house goes up one level (`houseChanged`, max hp and hp rise to the level's). `badDays` counts consecutive days the current level's needs fail; at `downgradeDays` (8) it drops one level. A haunted house (`hauntT > 0`) fails every need. The well needs no workers. While the fyrd is out the counts stand still: a house neither betters itself nor slides back.
 
 ### The moot
-**Factions.** Ceorls, Thegns, Monks: `town.favor`, 0..100, start 50. They move only through petitions, promises and dooms. At ≥ `FAVOR.boon` (70) / ≤ `FAVOR.bane` (25):
+**Factions.** Ceorls, Thegns, Monks: `town.favor`, 0..100, start 50. Favor moves through petitions, promises, oaths and dooms, and at every season turn by what each faction wanted and got (the `favor` module; "Factions that matter" below is the spec). Four tiers: bane ≤ `FAVOR.bane` (25), boon ≥ `FAVOR.boon` (70), devoted ≥ `FAVOR_RULES.devoted` (90):
 
-| Faction | Boon | Bane |
-|---|---|---|
-| Ceorls | farms and fishers × 1.2 | × 0.8 |
-| Thegns | hero and fyrd damage × 1.2 | heroes ask double for a bounty |
-| Monks | tithe × 1.25 | minsters no longer turn wights |
+| Faction | Bane | Boon | Devoted |
+|---|---|---|---|
+| Ceorls | farms and fishers × 0.75; one head leaves at every season turn | farms and fishers × 1.2 | × 1.4 |
+| Thegns | heroes ask double for a bounty; Call the Fyrd can't be proclaimed | hero, fyrd and tower damage × 1.2 | × 1.4, and heroes heal twice as fast |
+| Monks | minsters no longer turn wights; tithe × 0.75 | tithe × 1.25 | × 1.5 |
 
 **Petitions.** On day `MOOT_RULES.day` (3) of each autumn from year `fromYear` (2): one petition not yet asked this reign, chosen by `world.rng` among those whose own `fromYear` has come, preferring a faction that has not spoken yet this reign. `moot.pending` is set, the clock stops, the petition sheet opens. Option 0 is the yes, option 1 the no. The answer (`{ type: 'petition', choice }`) applies the option's `Effect` and, if it has a `promise`, adds it to `moot.promises`. Promises are judged when their seasons run out (at a season change): `needMet` → `kept` effect, else `broken` (`promiseJudged`, a chronicle line). Headless only: unanswered for `autoAnswerSeconds`, option 1 is taken.
 
@@ -198,7 +198,7 @@ Five shires (`src/content/shires.ts`): a hand-made 10 × 12 map, starting stores
 
 ## Scoring
 
-**Renown** (`RENOWN`; `run.score`, recounted daily and at the end): 10 per folk + 10 per croft + 25 per longhouse + 0.5 per silver in the hoard + 150 per charter goal met + 200 if the terror was slain + 20 per hero level above 1 (living heroes) + 50 per lair cleared + 50 per faction at its boon + 40 per rune stone.
+**Renown** (`RENOWN`; `run.score`, recounted daily and at the end): 10 per folk + 10 per croft + 25 per longhouse + 0.5 per silver in the hoard + 150 per charter goal met + 200 if the terror was slain + 20 per hero level above 1 (living heroes) + 50 per lair cleared + `perFavor` (3) per point of each faction's favor above 50 + 40 per rune stone.
 
 **Torcs.** Bronze: the hall stands at the last Yule. Silver: and every charter goal is met at that moment. Gold: and renown ≥ the shire's `goldRenown`. Torc points: 1 / 2 / 3.
 

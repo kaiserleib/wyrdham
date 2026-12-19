@@ -1,5 +1,5 @@
 # T23 — Factions that matter
-Status: todo
+Status: done
 Wave: 5 · Depends on: T00b · Blocks: T30
 
 ## Goal
@@ -23,12 +23,12 @@ Favor becomes a thing the reeve manages every season: each faction wants three t
 Wants judged on the season just ended; the first turn judges nothing; drift; clamping; each tier's effect on production, damage, tithe, bounty price, fyrd rejection, the ceorls' bane departure (floor and god respected); `favorTier` emitted once per crossing; renown term. Existing moot, folk, heroes, works, rules tests stay green (update numbers that moved, and say which).
 
 ## Acceptance criteria
-- [ ] Favor moves every season by the wants, and the Charter sheet shows why
-- [ ] All four tiers have their effects and announce themselves
-- [ ] Favor is renown as specified
-- [ ] `favorTier` off both allowlists in `tests/ids.test.ts`
-- [ ] `docs/design.md` "The moot" table updated to the tiers (the 1.1 section stays the spec)
-- [ ] build, test, lint pass; committed
+- [x] Favor moves every season by the wants, and the Charter sheet shows why
+- [x] All four tiers have their effects and announce themselves
+- [x] Favor is renown as specified
+- [x] `favorTier` off both allowlists in `tests/ids.test.ts`
+- [x] `docs/design.md` "The moot" table updated to the tiers (the 1.1 section stays the spec)
+- [x] build, test, lint pass; committed
 
 ## Out of scope
 Oaths (T24). Errand logic (T25; you only show its text). Bot use of favor (T30). Balance numbers beyond the design's (T30).
@@ -37,5 +37,36 @@ Oaths (T24). Errand logic (T25; you only show its text). Bot use of favor (T30).
 Reads `FavorTier`, `favorTier` event. No new contract fields expected; favor's per-season tracking is module state (WeakMap per world, as the moot does).
 
 ## Contract changes
+None to the contract files. Edits outside Owns, each one line plus an import, because the spec's effect lives there:
+- `src/game/towers/index.ts`: tower damage × `thegnsDamage(w)` (the design's "hero, fyrd and tower damage").
+- `src/game/heroes/behaviour.ts`: the two `heal(...)` calls × `thegnsHeal(w)` (healing is in `behaviour.ts`, not `state.ts`).
+- `tests/ids.test.ts`: `favorTier` off both allowlists.
+- `src/game/folk/folk.test.ts`: one line (the Writ case set the monks to 90, which is now devoted; it uses `FAVOR.boon`).
+- `docs/design.md`: "The moot" factions table and the Renown sentence under "Scoring".
 
 ## Notes
+**API for later tickets** (`src/game/favor/index.ts`):
+- `favorTier(w, f): FavorTier`. The pure threshold reader is `tierOf(favor)` in `content/factions.ts` (what `sim/queries.ts` uses, since `sim` can't import `game`).
+- `wantsNow(w, f): { label, met, offered }[]`: the three wants in table order, as the next season turn would judge them if it came now. Allocates: for sheets and bots, not per tick.
+- `ceorlsYield(w)`, `thegnsDamage(w)`, `thegnsHeal(w)`, `monksTithe(w)`: the tier multipliers (numbers in `FAVOR`).
+- Content: `WANTS`, `FAVOR_RULES` (`drift`, `devoted`, `cheerMood` 60, `peaceSeasons` 4), `TIER_ORDER`, `TIER_LINES[faction].up/.down[tier]`.
+- `favorState` in the moot is untouched (still boon/bane/none by the old two thresholds, so devoted reads as `'boon'`); the Charter sheet now uses `favorTier`.
+
+**Calls made (the user was away):**
+- The ceorls' bane departure emits `folkLeft` with cause `'mood'` (no new cause: the union is a contract and the chronicle has lines per cause). It is judged on the tier *after* that turn's wants and drift.
+- The meal eaten on the first tick of a new season counts toward the season just ended (it eats the old season's last harvest), so Bread is judged days-then-turn.
+- Peace: a Double Tithe fails Peace at the next `peaceSeasons` (4) season turns, the one ending its own season included.
+- "A hero" has no `needsAny` (the design lists buildings for three wants only), so it is never greyed.
+- A crossing of more than one tier at once is one `favorTier` and one line, for the tier landed in. The chronicle line is written by the favor module's own `favorTier` listener (that is the event's listener for `ids.test.ts`). No extra sfx: the chronicle's tone already picks the sound.
+- The tithe at a season turn is paid by the folk system before favor moves, so it uses the tier of the season just ended.
+- Renown: floored per faction; at most 150 each.
+- Charter sheet: the UI font has no ◆, ✓ or ✗, and `gfx/font.ts` isn't this ticket's, so the errand's lozenge and the wants' tick / cross / dash are drawn with `r.rect`. To fit 210 px: goal pitch 11 → 10, renown block 14 → 12, list pitch 10 → 9, faction block 12 → 18 (bar, then wants). Mood rows and promise lines now share whatever room is left (the longer list gives way first, the cut becomes "+N more"), instead of fixed caps; `MOOD_SHOWN` and `PROMISES_SHOWN` remain as upper caps. With an errand, three goals, eight mood parts and many promises it shows 3 mood rows and 3 promise lines.
+
+**Numbers that moved in existing tests:** `rules.test.ts` "counts factions at their boon" rewritten for `perFavor`; `sheets.test.ts` charter tests (DEVOTED, want labels, an errand line, the overflow rule); `folk.test.ts` one favor value (above). `works.test.ts` and `heroes.test.ts` read `FAVOR` constants and pass unchanged (`ceorlsBane` is now 0.75).
+
+**For T30 (balance) and T25 (errands):**
+- Meadowham offers no minster, tower or smithy, so there the monks can gain at most +4 − 3 and the thegns +4 − 3 a season; the thegns need the hide's hunter to hold level. The playthrough and bot tests pass unchanged, but no bot plays to the wants yet.
+- Bot run hashes have probably moved (favor now drifts every season, and the bane can cost a head); the hash probe was not run here.
+- `currentErrand(w)` is only read; the gallery fakes one by replacing `w.shire`.
+
+**Not verified / failing:** `npm run e2e` has 4 failures (2 tests × 2 devices), both from wave 0 and not this ticket: `smoke.spec.ts` still expects five shire banners and five heirlooms (T29's menus). The other 14 pass. The charter sheet was checked by eye in the gallery only, not on a phone.

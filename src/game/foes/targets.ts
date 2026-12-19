@@ -1,13 +1,13 @@
 // Which building a foe wants. Ties are broken with `world.rng` (reservoir pick), and
 // only then, so a run stays the same for a seed.
 import { BUILDINGS } from '../../content/buildings';
-import { FAVOR } from '../../content/economy';
 import { FOE_RULES } from '../../content/foes';
 import { HEIRLOOM_RULES } from '../../content/heirlooms';
 import { plotDist, tileCx, tileCy } from '../../sim/grid';
 import { isWorking } from '../../sim/queries';
 import { MAP_COLS, MAP_Y, TILE, type Building, type Foe } from '../../sim/types';
 import type { World } from '../../sim/world';
+import { favorTier } from '../favor';
 
 /** Centre of a building, playfield px (the hall's is the middle of its four plots). */
 export function buildingCx(b: Building): number {
@@ -82,7 +82,7 @@ export function costliestBuilding(w: World, x: number, y: number): Building | nu
 
 /** True if a working minster turns wights on plot (tx, ty). Never at the monks' bane. */
 export function warded(w: World, tx: number, ty: number): boolean {
-  if (w.town.favor.monks <= FAVOR.bane) return false;
+  if (favorTier(w, 'monks') === 'bane') return false;
   const range = FOE_RULES.wight.wardRange + (w.perks.bell ? HEIRLOOM_RULES.bellRange : 0);
   for (let i = 0; i < w.buildings.length; i++) {
     const b = w.buildings[i] as Building;

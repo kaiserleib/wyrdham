@@ -65,9 +65,10 @@ function countParts(w: World, out: number[]): void {
     const h = w.heroes.items[i] as Hero;
     if (h.active && h.kind !== 'fyrd') levels += h.level - 1;
   }
-  let boons = 0;
+  let favor = 0;
   for (let i = 0; i < FACTIONS.length; i++) {
-    if (w.town.favor[FACTIONS[i] as FactionId] >= FAVOR.boon) boons++;
+    const above = w.town.favor[FACTIONS[i] as FactionId] - FAVOR.start;
+    if (above > 0) favor += Math.floor(above * RENOWN.perFavor);
   }
   out[0] = Math.max(0, w.town.folk) * RENOWN.perFolk;
   out[1] = (countHouses(w, 2) - longhouses) * RENOWN.croft;
@@ -78,7 +79,7 @@ function countParts(w: World, out: number[]): void {
   out[5] = w.terror.slain ? RENOWN.terrorSlain : 0;
   out[6] = levels * RENOWN.heroLevel;
   out[7] = w.lairsCleared * RENOWN.lairCleared;
-  out[8] = boons * RENOWN.favorBoon;
+  out[8] = favor;
   out[9] = countBuildings(w, 'runestone') * RENOWN.runestone;
   out[10] = Math.floor(w.run.oathRenown);
   out[11] = Math.floor(w.run.errandRenown);

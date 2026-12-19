@@ -1,6 +1,7 @@
 // The Charter sheet: what the king asked for, how the reign stands, and who is pleased.
 // It opens by itself once at the start of a reign, with a BEGIN button under it.
 import { FAVOR } from '../../content/economy';
+import { FAVOR_RULES } from '../../content/factions';
 import { measure } from '../../gfx/font';
 import { GOLDLEAF, INK, MADDER, WOAD } from '../../gfx/palette';
 import type { Renderer } from '../../gfx/renderer';
@@ -8,8 +9,10 @@ import { torcFor } from '../../meta';
 import { FACTIONS, type FactionId } from '../../sim/types';
 import type { World } from '../../sim/world';
 import { kit, SHEET_MAX_H, type Sheet, type SheetButton } from '../../ui';
+import { currentErrand } from '../errands';
+import { favorTier, wantsNow, type WantNow } from '../favor';
 import { moodParts } from '../folk';
-import { favorState, promiseText } from '../moot';
+import { promiseText } from '../moot';
 import { summary } from '../rules';
 
 export const CHARTER_ID = 'charter';
@@ -21,9 +24,14 @@ export const MOOD_SHOWN = 8;
 
 const X = 12;
 const RIGHT = 228;
-const GOAL_H = 11;
-const FAVOR_H = 12;
-const LINE_H = 10;
+const GOAL_H = 10;
+const ERRAND_H = 10;
+/** A faction: its bar, then its three wants under it. */
+const FAVOR_H = 18;
+const WANTS_DY = 9;
+const WANT_X = X + 14;
+const WANT_W = 68;
+const LINE_H = 9;
 const BAR_X = 74;
 const BAR_W = 104;
 const COL_W = 108;
@@ -35,6 +43,7 @@ const FACTION_NAMES: Readonly<Record<FactionId, string>> = {
   thegns: 'THEGNS',
   monks: 'MONKS',
 };
+const TIER_NAMES = { bane: 'BANE', none: '', boon: 'BOON', devoted: 'DEVOTED' } as const;
 const FACTION_ICONS: Readonly<Record<FactionId, string>> = {
   ceorls: 'icon_ceorls',
   thegns: 'icon_thegns',
@@ -71,6 +80,9 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
   const none: SheetButton[] = [];
 
   let title = '';
+  let errand = '';
+  let yGoals = 0;
+  let wants: WantNow[][] = [];
   let goals: { text: string; met: boolean }[] = [];
   let renown = '';
   let torc = 0;
@@ -89,6 +101,8 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
     const s = summary(w);
     const def = w.shire;
     title = def.name.toUpperCase();
+    errand = currentErrand(w)?.text ?? '';
+    wants = FACTIONS.map((f) => wantsNow(w, f));
     goals = s.goals;
     renown = `RENOWN ${s.renown}`;
     // The torc if the last Yule came now with the hall standing.
@@ -109,29 +123,40 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
       const n = Math.round(p.amount);
       if (n !== 0) cells.push({ label: p.label, amount: signed(n), good: n > 0 });
     }
-    // The BEGIN button needs the room of two rows and a promise (there are none at a real start).
-    const moodMax = showBegin ? MOOD_SHOWN - 4 : MOOD_SHOWN;
-    const promiseMax = showBegin ? PROMISES_SHOWN - 1 : PROMISES_SHOWN;
-    if (cells.length > moodMax) {
-      const more = cells.length - (moodMax - 1);
-      cells.length = moodMax - 1;
-      cells.push({ label: `+${more} more`, amount: '', good: true });
-    }
-
     const sworn = w.moot.promises;
-    promises = [];
-    for (let i = 0; i < sworn.length && i < promiseMax; i++) {
-      promises.push(promiseText(sworn[i]!));
-    }
-    if (sworn.length > promiseMax) promises.push(`+${sworn.length - promiseMax} more`);
 
-    let y = 21 + goals.length * GOAL_H + 2;
+    yGoals = 21 + (errand ? ERRAND_H : 0);
+    let y = yGoals + goals.length * GOAL_H + 2;
     yRenown = y;
-    y += 14;
+    y += 12;
     yFavor = y + 3;
     y = yFavor + FACTIONS.length * FAVOR_H + 2;
     yMood = y + 3;
-    y = yMood + LINE_H + Math.ceil(cells.length / 2) * LINE_H;
+    y = yMood + LINE_H;
+
+    // Mood rows and promise lines share what is left of the sheet; the longer list gives way
+    // first, and what is cut becomes "+N more".
+    const fixed = y + 2 + 8 + (showBegin ? 4 + BEGIN_H : 0);
+    const room = Math.max(1, Math.floor((SHEET_MAX_H - fixed) / LINE_H));
+    let moodRows = Math.min(Math.ceil(cells.length / 2), MOOD_SHOWN / 2);
+    let promiseRows = Math.min(sworn.length, PROMISES_SHOWN + 1);
+    while (moodRows + promiseRows > room) {
+      if (moodRows > promiseRows && moodRows > 1) moodRows--;
+      else if (promiseRows > 0) promiseRows--;
+      else moodRows--;
+    }
+    if (cells.length > moodRows * 2) {
+      const kept = Math.max(0, moodRows * 2 - 1);
+      const more = cells.length - kept;
+      cells.length = kept;
+      if (moodRows > 0) cells.push({ label: `+${more} more`, amount: '', good: true });
+    }
+    promises = [];
+    const whole = sworn.length <= promiseRows ? sworn.length : Math.max(0, promiseRows - 1);
+    for (let i = 0; i < whole; i++) promises.push(promiseText(sworn[i]!));
+    if (sworn.length > whole && promiseRows > 0) promises.push(`+${sworn.length - whole} more`);
+
+    y += Math.ceil(cells.length / 2) * LINE_H;
     yPromises = y + 2;
     y = yPromises + promises.length * LINE_H;
     if (showBegin) {
@@ -145,9 +170,17 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
   function draw(r: Renderer, top: number): void {
     kit.text(r, title, X, top + 8);
     kit.text(r, "THE KING'S CHARTER", X + measure(title) + 8, top + 8, kit.INK_SOFT);
+    if (errand) {
+      // A gold lozenge: the UI font has no ◆.
+      const ey = top + 19;
+      r.rect(X + 2, ey, 1, 5, GOLDLEAF.dark);
+      r.rect(X + 1, ey + 1, 3, 3, GOLDLEAF.dark);
+      r.rect(X, ey + 2, 5, 1, GOLDLEAF.dark);
+      kit.text(r, errand, X + 8, ey - 1);
+    }
     for (let i = 0; i < goals.length; i++) {
       const g = goals[i]!;
-      const y = top + 21 + i * GOAL_H;
+      const y = top + yGoals + i * GOAL_H;
       kit.icon(r, g.met ? 'icon_tick' : 'icon_cross', X, y - 1);
       kit.text(r, g.text, X + 12, y, g.met ? kit.GREEN_TEXT : kit.INK_TEXT);
     }
@@ -157,22 +190,50 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
     const name = gold || (TORC_NAMES[torc] as string);
     kit.text(r, name, RIGHT, y + 1, torc > 0 ? kit.GOLD_TEXT : kit.INK_SOFT, 'right');
     kit.icon(r, torcIcon, RIGHT - measure(name) - 18, y - 1);
-    kit.rule(r, X, y + 13, RIGHT - X);
+    kit.rule(r, X, y + 11, RIGHT - X);
 
     for (let i = 0; i < FACTIONS.length; i++) {
       const f = FACTIONS[i] as FactionId;
-      const state = favorState(w, f);
+      const tier = favorTier(w, f);
+      const high = tier === 'boon' || tier === 'devoted';
       y = top + yFavor + i * FAVOR_H;
       kit.icon(r, FACTION_ICONS[f], X, y - 2);
       kit.text(r, FACTION_NAMES[f], X + 14, y);
-      const color = state === 'boon' ? GOLDLEAF.base : state === 'bane' ? MADDER.base : WOAD.base;
+      const color = high ? GOLDLEAF.base : tier === 'bane' ? MADDER.base : WOAD.base;
       kit.bar(r, BAR_X, y, BAR_W, 7, w.town.favor[f] / 100, color);
-      // Where the bane ends and the boon begins.
+      // Where the bane ends, the boon begins and devotion begins.
       const inner = BAR_W - 2;
       r.rect(BAR_X + 1 + Math.round((inner * FAVOR.bane) / 100), y - 1, 1, 9, INK);
       r.rect(BAR_X + 1 + Math.round((inner * FAVOR.boon) / 100), y - 1, 1, 9, INK);
-      if (state === 'boon') kit.text(r, 'BOON', BAR_X + BAR_W + 6, y, kit.GOLD_TEXT);
-      else if (state === 'bane') kit.text(r, 'BANE', BAR_X + BAR_W + 6, y, kit.RED_TEXT);
+      r.rect(BAR_X + 1 + Math.round((inner * FAVOR_RULES.devoted) / 100), y - 1, 1, 9, INK);
+      if (tier !== 'none') {
+        kit.text(r, TIER_NAMES[tier], BAR_X + BAR_W + 6, y, high ? kit.GOLD_TEXT : kit.RED_TEXT);
+      }
+      const list = wants[i]!;
+      for (let j = 0; j < list.length; j++) {
+        const want = list[j]!;
+        const wx = WANT_X + j * WANT_W;
+        const wy = y + WANTS_DY;
+        if (!want.offered) {
+          // Not in the drawer yet: it will come.
+          r.rect(wx + 1, wy + 3, 3, 1, kit.INK_FAINT);
+          kit.text(r, want.label, wx + 8, wy, kit.INK_FAINT);
+        } else if (want.met) {
+          r.rect(wx, wy + 3, 1, 1, kit.GREEN_TEXT);
+          r.rect(wx + 1, wy + 4, 1, 1, kit.GREEN_TEXT);
+          r.rect(wx + 2, wy + 3, 1, 1, kit.GREEN_TEXT);
+          r.rect(wx + 3, wy + 2, 1, 1, kit.GREEN_TEXT);
+          r.rect(wx + 4, wy + 1, 1, 1, kit.GREEN_TEXT);
+          kit.text(r, want.label, wx + 8, wy, kit.GREEN_TEXT);
+        } else {
+          r.rect(wx + 1, wy + 1, 1, 1, kit.RED_TEXT);
+          r.rect(wx + 3, wy + 1, 1, 1, kit.RED_TEXT);
+          r.rect(wx + 2, wy + 2, 1, 1, kit.RED_TEXT);
+          r.rect(wx + 1, wy + 3, 1, 1, kit.RED_TEXT);
+          r.rect(wx + 3, wy + 3, 1, 1, kit.RED_TEXT);
+          kit.text(r, want.label, wx + 8, wy, kit.INK_SOFT);
+        }
+      }
     }
     kit.rule(r, X, top + yMood - 3, RIGHT - X);
 

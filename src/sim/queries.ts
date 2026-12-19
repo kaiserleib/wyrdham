@@ -5,6 +5,7 @@ import { HEIRLOOM_RULES } from '../content/heirlooms';
 import { HERO_RULES } from '../content/heroes';
 import { DOOMS } from '../content/moot';
 import { FAVOR } from '../content/economy';
+import { tierOf } from '../content/factions';
 import { countNear, inMap, plotDist, tileIndex } from './grid';
 import type { Building, BuildingKind, DoomId, Hero, Need, RejectReason } from './types';
 import type { World } from './world';
@@ -102,6 +103,7 @@ export function doomSilver(w: World, id: DoomId): number {
 
 /** Why a doom can't be proclaimed right now, or null. */
 export function canDoom(w: World, id: DoomId): RejectReason | null {
+  if (id === 'fyrd' && tierOf(w.town.favor.thegns) === 'bane') return 'favor';
   if (w.moot.cooldown[id] > 0) return 'cooldown';
   if (w.town.food < (DOOMS[id].food ?? 0) || w.town.silver < doomSilver(w, id)) return 'cost';
   return null;
@@ -123,6 +125,6 @@ function covered0(w: World, kind: BuildingKind): boolean {
 
 /** The bounty a hero of `level` asks before going out. */
 export function heroPrice(w: World, level: number): number {
-  const mul = w.town.favor.thegns <= FAVOR.bane ? FAVOR.thegnsBanePrice : 1;
+  const mul = tierOf(w.town.favor.thegns) === 'bane' ? FAVOR.thegnsBanePrice : 1;
   return HERO_RULES.price * level * mul;
 }

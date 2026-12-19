@@ -671,7 +671,7 @@ describe('tithe', () => {
     expect(writ.of('tithePaid')).toEqual([{ type: 'tithePaid', silver: 12 }]);
 
     const both = tithing({ heirlooms: ['writ'] });
-    both.w.town.favor.monks = 90;
+    both.w.town.favor.monks = FAVOR.boon;
     expect(titheNow(both.w)).toBe(15);
   });
 

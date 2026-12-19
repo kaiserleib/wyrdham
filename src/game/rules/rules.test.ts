@@ -112,12 +112,17 @@ describe('renownOf', () => {
     expect(renownOf(w)).toBe(2 * RENOWN.lairCleared);
   });
 
-  it('counts factions at their boon', () => {
+  it('counts every point of favor above the start, faction by faction', () => {
     const w = bare();
-    w.town.favor.ceorls = FAVOR.boon;
-    w.town.favor.monks = FAVOR.boon - 1;
+    expect(renownOf(w)).toBe(0);
+    w.town.favor.ceorls = FAVOR.start + 1;
+    w.town.favor.monks = FAVOR.start - 30;
     w.town.favor.thegns = 100;
-    expect(renownOf(w)).toBe(2 * RENOWN.favorBoon);
+    expect(renownOf(w)).toBe((1 + 100 - FAVOR.start) * RENOWN.perFavor);
+    // Floored per faction, so the parts stay whole.
+    w.town.favor.ceorls = FAVOR.start + 0.5;
+    w.town.favor.thegns = FAVOR.start + 0.5;
+    expect(renownOf(w)).toBe(2 * Math.floor(0.5 * RENOWN.perFavor));
   });
 
   it('counts finished rune stones', () => {
