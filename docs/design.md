@@ -279,6 +279,177 @@ The music follows `seasonChanged`, `foeSpawned`, `foeDied`/`foeFled` and `terror
 | `?shire=saltmere&t=276` | Skarde Redsail ashore |
 | `?shire=wyrmfell&t=276` | Hrimfang over the burh |
 
+## Version 1.1: the long reign
+
+Five complaints from play, and the answer to each. Every number here is a starting value in a content table; the balance pass (T30) may move it and records the move in `tickets/T30-BALANCE.md`.
+
+| Complaint | Answer |
+|---|---|
+| Favor does nothing, and there is no time for it to matter | Factions want things every season, favor drifts by what they get, tiers bite harder, favor is renown, and reigns are longer |
+| Oaths aren't interesting | Oaths are the reeve's way to score: a spring sitting offers three, each with a renown price, banked when kept |
+| No tutorial, nothing to aim at | **Errands**: each shire hands out a short chain of tasks; Meadowham's chain is the tutorial and new buildings arrive with them |
+| The meta game tops out | Ten shires (30 torc points), ten heirlooms carried in limited slots, reeve's titles, and the endless Wyrdmark ladder |
+| The game is short | Five more scripted shires, reigns of 5 to 8 years, and the Wyrdmark: a generated shire from a six-digit seed anyone can type in |
+
+### Reign length
+
+`ShireDef.years` (default `CAL.years`, 5) sets the reign. The calendar, the terror's arrival ("day 4 of the last autumn"), the end at the last Yule, the bots and the charter all read it through `w.shire` (see tech-stack → "The shire in play"). `reignSeconds(w)` = years × 60.
+
+| Shire | Years | | Shire | Years |
+|---|---|---|---|---|
+| Meadowham | 5 | | Fenwick | 6 |
+| Barrowdown | 6 | | Holloway | 7 |
+| Saltmere | 6 | | Twyford | 7 |
+| Ettinmoor | 6 | | Grimsdyke | 7 |
+| Wyrmfell | 6 | | Kingsburh | 8 |
+| | | | Wyrdmark | 7 |
+
+### Factions that matter (`favor` module; `FACTIONS_WANTS`, `FAVOR` in `content/factions.ts` and `economy.ts`)
+
+**Wants.** Each faction has three wants, judged at every season turn on the season just ended. Each want met adds its `gain` to that faction's favor; then every faction loses `FAVOR.drift` (3). A want whose building is not offered in this shire (`w.offered` at that moment) counts as unmet but is shown greyed, so the reeve knows it will come.
+
+| Faction | Want | Gain | Met when, over the season just ended |
+|---|---|---|---|
+| Ceorls | Bread | 2 | never hungry on any day |
+| Ceorls | Ale | 2 | a working alehouse at the season's end |
+| Ceorls | Cheer | 2 | mood ≥ 60 at the season's end |
+| Thegns | A hero | 2 | a living huscarl or hunter at the season's end |
+| Thegns | Arms | 2 | a working watchtower or smithy at the season's end |
+| Thegns | Pride | 2 | no building of the burh destroyed during the season |
+| Monks | A minster | 2 | a working minster at the season's end |
+| Monks | Alms | 2 | food ≥ folk at the season's end |
+| Monks | Peace | 2 | no Double Tithe proclaimed in the last 4 seasons |
+
+So a faction given everything rises 3 a season and one given nothing falls 3: from 50, boon (70) takes about seven well-kept seasons and bane (25) about eight neglected ones. Petitions, oaths and dooms move it faster. The first season turn of a reign judges nothing.
+
+**Tiers.** Favor 0..100. Tiers replace the old two thresholds:
+
+| Tier | Favor | Ceorls | Thegns | Monks |
+|---|---|---|---|---|
+| Bane | ≤ 25 | farms and fishers × 0.75; one head leaves at every season turn | bounty prices × 2; Call the Fyrd can't be proclaimed (`canDoom` → `'favor'`) | minsters don't turn wights; tithe × 0.75 |
+| — | 26..69 | — | — | — |
+| Boon | ≥ 70 | farms and fishers × 1.2 | hero, fyrd and tower damage × 1.2 | tithe × 1.25 |
+| Devoted | ≥ 90 | × 1.4 | × 1.4, and heroes heal twice as fast | × 1.5 |
+
+A faction crossing into another tier emits `favorTier` and a chronicle line ("The monks sing your name." / "The ceorls are muttering."), gold up, madder down.
+
+**Favor is renown.** The old "50 per faction at its boon" becomes `RENOWN.perFavor` (3) per point of favor above 50, per faction (up to 150 each). A burh that keeps all three devoted earns as much as two charter goals.
+
+**Shown.** The Charter sheet's faction rows show, under each bar, the three wants as small ticks or crosses for the season so far, with greyed ones for wants not on offer.
+
+### Oaths (`moot` module; `OATHS`, `OATH_RULES` in `content/oaths.ts`)
+
+An oath is a promise the reeve chooses for renown. The petition promises of 1.0 stay and are oaths too.
+
+**The oath sitting.** On day `OATH_RULES.day` (5) of every spring from year `ShireDef.oathsFrom` (default 1), except the last year, while fewer than `OATH_RULES.max` (3) oaths are outstanding: the clock stops and the **oath sheet** opens with three offers, one per faction. Tap an offer to swear it (`{ type: 'oath', choice: 0..2 }`), or **SWEAR NONE** (`choice: -1`). Headless only: unanswered for `MOOT_RULES.autoAnswerSeconds`, none is sworn.
+
+**An offer** is made from that faction's templates (`OATHS[faction]`) by `world.rng`, among those whose building is on offer and whose need isn't already met. Each card shows the faction badge, the need ("12 crofts"), the deadline ("by spring, year 4"), and the price in renown. Templates (starting values; `cur` is the town's current count):
+
+| Faction | Need | Target | Seasons | Base renown |
+|---|---|---|---|---|
+| Ceorls | folk | cur + 12 | 4 | 100 |
+| Ceorls | crofts or better | cur + 4 | 4 | 100 |
+| Ceorls | food in store | cur + 60 | 3 | 70 |
+| Thegns | a hero at level ≥ | highest level + 1 (max 3) | 6 | 120 |
+| Thegns | lairs cleared (an uncleared lair must exist) | cur + 1 | 4 | 130 |
+| Thegns | foes slain this reign | cur + 12 | 4 | 100 |
+| Thegns | watchtowers (offered) | cur + 2 | 3 | 70 |
+| Monks | silver in the hoard | cur + 80 | 4 | 90 |
+| Monks | a minster (offered, none yet) | 1 | 4 | 100 |
+| Monks | longhouses (minster offered) | cur + 2 | 6 | 140 |
+| Monks | rune stones (offered) | cur + 1 | 4 | 90 |
+
+Price = base × (1 + `OATH_RULES.perYear` (0.15) × (year − 1)), rounded to 5, × 1.25 with the Abbot's Ledger. A deadline past the last Yule is the last Yule.
+
+**Judgement.** An oath is judged when its seasons run out, and every outstanding oath is judged at the last Yule (before the judgement screen; an oath met then is kept). Kept: its price is banked in `run.oathRenown`, its faction gains `OATH_RULES.keptFavor` (10), sfx `goal`, a gold chronicle line. Broken: its faction loses `brokenFavor` (12) and half its price is taken from `run.oathRenown` (which may go negative; total renown never shows below 0). Petition promises have a fixed `renown` (60) and keep their own favor effects.
+
+**Renown.** A new renown part, "Oaths", is `run.oathRenown`. Banked renown is safe from the terror: it is the steady way to score.
+
+**More petitions.** Six new ones (two per faction, dilemmas or trades, no promises) make 24, so an 8-year reign never runs out.
+
+### Errands (`errands` module; `ShireDef.errands`)
+
+Each scripted shire has an ordered chain of errands: small, concrete tasks that say what to do next and pay for it. One errand is active at a time; the next starts the day after one is done. The Wyrdmark has none.
+
+**An errand** (`Errand` in `sim/types.ts`): `text` (≤ 34 characters, an order: "Raise a farm beside the river"), `need` (a `Need`), optional `reward` (`Effect`), `renown` (banked in `run.errandRenown`; renown part "Errands"), `unlocks` (building kinds that join the drawer when this errand *starts*), `plots` (plots that pulse gold while it is active), `say` (a line from Wuffa on the strip when it starts) and `hold` (the calendar stands still until it is done, for at most `ERRAND_RULES.holdMax` (30) seconds of play; construction still runs).
+
+**Staged buildings.** `w.offered` starts as the shire's `buildings` minus every kind some errand `unlocks`, and grows as errands start (`buildingUnlocked`, a chronicle line "A mason has come: you may raise a minster."). The drawer and `canBuild` read `w.offered`. A shire without errands offers everything at once.
+
+**Shown.** When no chronicle line is showing, the strip shows the errand in ink with a gold ◆. The Charter sheet shows it at the top. Done: a gold chronicle line "Done: <text>", the reward, sfx `goal`.
+
+**Needs.** `Need` gains `wood`, `heroLevel` (a living hero at ≥ level), `kills` (foes slain this reign), `bounties` (bounties posted this reign), `oaths` (oaths sworn this reign) and `dooms` (dooms proclaimed this reign), counted in `run.stats`.
+
+**Meadowham is the tutorial** (replaces Wuffa's six hints, which retire):
+
+| # | Errand | Hold | Plots | Unlocks | Reward |
+|---|---|---|---|---|---|
+| 1 | Tap meadow, raise a cot | yes | — | — | — |
+| 2 | Raise a farm beside the river | yes | the river-meadow plots | — | 10 wood |
+| 3 | Raise a woodcutter by the trees | — | meadow touching the NW forest | — | 10 food |
+| 4 | Have 4 cots standing | — | — | — | 10 wood |
+| 5 | Raise a well among the cots | — | — | well | 10 silver |
+| 6 | Have 40 wood before winter | — | — | — | — |
+| 7 | Have 2 crofts | — | — | fisher | 15 food |
+| 8 | Raise an alehouse | — | — | alehouse | 15 silver |
+| 9 | Raise a hunter's hide | — | — | hide | — |
+| 10 | Post silver on the den | — | the den | — | 20 silver |
+| 11 | Swear an oath at the spring moot | — | — | — | — |
+| 12 | Raise a market near the houses | — | — | market | 20 wood |
+| 13 | Have 30 folk | — | — | — | 25 silver |
+
+Each errand pays 10–30 renown. Wuffa's `say` lines carry the old hints' teaching ("Farms beside water grow half again as much."). Errand chains for the later shires are four to seven steps each and introduce that shire's new building and new trouble ("Raise a minster where its bell reaches the barrow road").
+
+### Ten shires
+
+The first five keep their maps and roles. Five new ones follow, each with its own map, charter, errands, threats and a stronger form of an earlier terror (`ShireDef.terrorName`, `terrorMul: { hp, dmg }` multiply the terror's stats; the banner and chronicle use the name).
+
+| # | Shire | Land | Trouble | Terror | Years |
+|---|---|---|---|---|---|
+| 6 | Fenwick | fen: water in channels, islets of meadow, reeds (forest) on the margins, a barrow on an island, two landings inside the fen | wights from year 1 in autumn and winter; raiders in punts each summer | the Fen-King (Barrow-King, hp × 1.3) | 6 |
+| 7 | Holloway | deep wood with two dens, a clearing in the middle, a brook | wolves in autumn and winter from both dens; an ettin each autumn from year 3 (edge) | Greyback's Dam (Greyback, hp × 1.4, dmg × 1.2) | 7 |
+| 8 | Twyford | a river splitting the map with two fords, landings at both ends | raiders every summer from both ends; wolves | Skarde Redsail (three boats, `TERROR_RULES.skarde.boats` + 1 via `terrorMul.boats`) | 7 |
+| 9 | Grimsdyke | an old earthwork ridge of rock across the map, a cave on each side, a barrow | ettins from both caves; wights | Grum-and-Grim (hp × 1.3, dmg × 1.15) | 7 |
+| 10 | Kingsburh | the king's own burh: a river, a wood, a den, a barrow, a cave, a landing | everything, from year 1 | Hrimfang (hp × 1.35) | 8 |
+
+Every new shire offers every building (staged by its errands). Charters have three goals; goals stay of the kind a fight doesn't take away. The shire map holds ten banners on two pages.
+
+### The Wyrdmark (`src/wyrd/`; `WYRD` in `content/wyrd.ts`)
+
+A generated shire, opened by a bronze torc in Kingsburh. The same **seed** (a six-digit number, 000000–999999) always makes the same land, charter, troubles and terror, so players can trade seeds. The **depth** (Wyrd 1, 2, 3…) makes it harder without changing the land.
+
+**Generation** (`generateWyrdmark(seed, depth): ShireDef`, pure, its own rng from the seed):
+- Land: value-noise terrain on the 10 × 12 grid; a 2 × 2 hall near the middle on meadow, with at least 40 meadow plots in all and at least 10 within 3 plots of the hall; at least 3 forest plots and 2 water plots touching meadow; optionally a sea along one edge with one or two landings.
+- Lairs: one to three of den, barrow, cave, each at least 4 plots from the hall, on fitting terrain (den in forest, cave on rock, barrow on meadow).
+- Threats: the ordinary rule for each lair kind present, raiders if there are landings; at least two kinds. Terror: one of the five, by the seed (skarde only with landings).
+- Charter: three goals drawn from a pool (folk, crofts, longhouses, silver, a lair cleared, rune stones) at depth-scaled numbers. Years: 7. Every building offered at once; no errands.
+- A name from Old English parts ("Ashcombe", "Coldwell", "Wulfstow") and a one-line blurb from its trouble.
+- If a draw fails a check it re-rolls from the same rng, so the seed still decides.
+
+**Depth.** Ordinary party sizes +1 per two depths above 1 (to each rule's cap + 2), party intervals × 0.95 per depth (not below 0.6), terror hp × (1 + 0.15 × (depth − 1)) and damage × (1 + 0.08 × (depth − 1)), charter numbers × (1 + 0.1 × (depth − 1)), `goldRenown` from the formula `WYRD.goldBase + WYRD.goldPerDepth × (depth − 1)`. A **silver** torc at depth *d* opens depth *d + 1*. Torcs earned in the Wyrdmark don't count as torc points (the ladder is its own reward).
+
+**The Wyrdmark screen** (from the shire map's WYRDMARK button): the seed in large digits, a 10-key pad (0–9, ⌫) and a die button (a fresh random seed), depth ◀ Wyrd 3 ▶ (up to the deepest opened), a thumbnail of the land with its name, terror and charter, and RULE. The judgement screen shows the seed, so a good land can be passed on. The last eight seeds played are listed on the screen with their best renown; tap one to load it.
+
+### Meta progression, 1.1
+
+- **Torc points** come from the ten shires: up to 30.
+- **Heirlooms: ten**, unlocked at 2, 4, 7, 10, 13, 16, 19, 22, 25 and 28 torc points. The new five:
+
+| Heirloom | Torcs | Gift |
+|---|---|---|
+| The Abbot's Ledger | 16 | kept oaths are worth a quarter more renown |
+| The Moot-Horn | 19 | every faction starts at 60 favor |
+| Linden Shields | 22 | buildings take a fifth less harm |
+| The Scop's Harp | 25 | newcomers arrive a day sooner |
+| The Bretwalda's Crown | 28 | begin with 40 more wood and silver |
+
+- **Carried, not all at once.** A reign carries at most `HEIRLOOM_RULES.slots` heirlooms: 3, 4 from 15 torc points, 5 from 25. The Heirlooms screen is the loadout: tap an owned heirloom to take or leave it. A newly unlocked heirloom is taken if a slot is free.
+- **Titles.** The title screen names the player by torc points: Reeve (0), High-Reeve (6), Thegn (12), Ealdorman (18), Atheling (24), Bretwalda (30); past Bretwalda, "Bretwalda, Wyrd N" with the deepest Wyrdmark opened.
+- **The Wyrdmark ladder** is the endless top: deepest depth opened, best renown at each depth, and the last eight seeds.
+
+### Save v3
+
+`SAVE_VERSION` 3. New: `progress.shires` gains the five new shires; `progress.heirloomsTaken` (ids, at most the slots); `progress.wyrd = { depth (deepest opened, ≥ 1), best: { [depth]: renown }, recent: { seed, depth, renown, torc }[] (newest first, ≤ 8) }`. Migration from v2: shires carry over, the new ones start empty; `heirloomsTaken` is the first three owned heirlooms; the Wyrdmark starts at depth 1. A test covers it.
+
 ## Out of scope for the first release
 
-Roads and walls; fire spreading; trade ships; more hero kinds; a scrolling or larger map; an endless free-build shire; pathfinding around terrain; per-building upgrades other than houses; paid content.
+Roads and walls; fire spreading; trade ships; more hero kinds; a scrolling or larger map; an endless free-build shire (the Wyrdmark is the endless part); pathfinding around terrain; per-building upgrades other than houses; paid content.

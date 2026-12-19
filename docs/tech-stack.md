@@ -101,7 +101,7 @@ Wyrdham has no avatar. The scaffold's `Intent` is still filled by the input modu
 
 | Field | What it is |
 |---|---|
-| `cal` | `year` 1..5, `season` 0..3, `day` 0..14, `dayCount`: derived from `run.time` by the calendar system |
+| `cal` | `year` 1..years, `season` 0..3, `day` 0..14, `dayCount`: derived from `run.time` by the calendar system |
 | `map` | `terrain[]`, `building[]`, `lair[]` per plot (index with `tileIndex(tx, ty)`, `sim/grid.ts`), `landings[]` |
 | `town` | `food`, `wood`, `silver`, `folk`, `beds`, `jobs`, `working`, `mood`, `moodTarget`, `fear`, `hungry`, `cold`, `mods[]`, `favor{ceorls,thegns,monks}`, `almsGiven` |
 | `moot` | `pending` petition id, `promises[]`, `asked[]`, doom `cooldown{}`, `fyrdT` |
@@ -109,9 +109,11 @@ Wyrdham has no avatar. The scaffold's `Intent` is still filled by the input modu
 | `lairs[]`, `foes` (pool), `heroes` (pool), `bounties[]` | the fighting |
 | `commands[]`, `perks`, `charterMet[]`, `terror`, `lairsCleared` | orders, heirlooms in force, goals, the terror |
 
-`createWorld({ seed, god, shire, heirlooms })` loads the shire's map (`content/shires.ts`), places the hall and the lairs and sets the starting stores. `placeBuilding` and `removeBuilding` are the only ways a building enters or leaves the map.
+`createWorld({ seed, god, shire, shireDef, heirlooms })` loads the shire's map, places the hall and the lairs and sets the starting stores.
 
-**The clock.** `run.time` is the reign's clock: `REIGN_SECONDS` (300) from first spring to last Yule. It stops while `moot.pending` is set: `game.step` then runs only systems marked `whileFrozen` (commands, moot). The scene also stops stepping while a sheet is open and steps twice per frame at 2× (`playUi.modal`, `playUi.speed`).
+**The shire in play (1.1).** `world.shire` is the `ShireDef` being played: `SHIRES[id]` for the ten scripted shires (`content/shires.ts`, shires 6–10 in `content/shires2.ts`), or the generated one for the Wyrdmark (`run.shire === 'wyrdmark'`, built by `generateWyrdmark(seed, depth)` in `src/wyrd/` and passed as `shireDef`). **Read the shire's rules from `world.shire`, never `SHIRES[world.run.shire]`.** `reignYears(def)` and `reignSeconds(w)` (`sim/world.ts`) give the reign's length; nothing may assume five years. `world.offered` is the drawer's list (errands add to it); `canBuild` checks it. `world.errand` (`index`, `done`) and `world.clockHeld` belong to the errands module; `moot.oathOffer` / `oathT` to the moot; `run.oathRenown`, `run.errandRenown` and `run.stats` (`kills`, `bounties`, `oaths`, `dooms`) are counters written by the module that owns the act (heroes, towers and terrors count kills through `sim/combat.ts`; heroes count bounties; moot counts oaths and dooms). `placeBuilding` and `removeBuilding` are the only ways a building enters or leaves the map.
+
+**The clock.** `run.time` is the reign's clock: `reignSeconds(w)` (60 × the shire's years) from first spring to last Yule. It stands still while `clockHeld` is set (other systems still run). It stops while `moot.pending` or `moot.oathOffer` is set: `game.step` then runs only systems marked `whileFrozen` (commands, moot). The scene also stops stepping while a sheet is open and steps twice per frame at 2× (`playUi.modal`, `playUi.speed`).
 
 **Stepping a world you don't own** (`sim/stepper.ts`): `createGame` registers its tick with `setStepper(world, fn)`; `stepSim(world, dt)` runs one tick of the simulation systems only (the modules in `SIM_MODULES`: no input, no presentation systems; event listeners still hear everything). `startRun`'s fast-forward is the one user.
 
@@ -131,13 +133,15 @@ Every feature is a `GameModule` exported from its folder's `index.ts`: an option
 | 2 | `calendar` | `run.time`, `cal`, `dayPassed`, `seasonChanged` |
 | 3 | `works` | `build` / `raze` commands, construction, staffing, production, repair |
 | 4 | `folk` | eating, hearths, beds, mood, arrivals and departures, houses, tithe, alms |
-| 5 | `moot` | petitions, promises, dooms, favor (`whileFrozen`) |
-| 6 | `director` | sending ordinary threats per the shire's `threats` |
-| 7 | `foes` | wolf, wight, raider, ettin behaviour; lairs |
-| 8 | `terrors` | the five terrors |
-| 9 | `heroes` | lodges and hides, hero behaviour, levels, bounties, the fyrd |
-| 10 | `towers` | watchtower arrows |
-| 11 | `rules` | charter goals, renown, how a reign ends |
+| 5 | `favor` | 1.1: faction wants, the season drift, tiers (`favorTier`) |
+| 6 | `moot` | petitions, promises, oaths, dooms, `applyEffect` (`whileFrozen`) |
+| 7 | `errands` | 1.1: the errand chain, `offered`, `clockHeld` |
+| 8 | `director` | sending ordinary threats per the shire's `threats` |
+| 9 | `foes` | wolf, wight, raider, ettin behaviour; lairs |
+| 10 | `terrors` | the five terrors |
+| 11 | `heroes` | lodges and hides, hero behaviour, levels, bounties, the fyrd |
+| 12 | `towers` | watchtower arrows |
+| 13 | `rules` | charter goals, renown, how a reign ends |
 
 Presentation, after the sim: `land` (terrain, z 0), `townview` (buildings, walkers, foes, heroes, z 40; it also has a system, which walks the folk and times the building pop and flash), `gfx/fx` (z 70, 95; the sky and weather at 65), `playui` (top bar, bottom bar, plot cursor, build drawer and the sheet host that draws every sheet, z 100), `sheets` (dooms, charter, petition and bounty sheets, which the play UI's host draws, and the chronicle strip, z 105).
 
@@ -158,7 +162,12 @@ Presentation, after the sim: `land` (terrain, z 0), `townview` (buildings, walke
 | `town.food/wood/silver` | whoever earns or spends, directly; never let them go below 0 |
 | `town.folk`, `beds`, `mood`, `moodTarget`, `fear` decay, `hungry`, `cold`, `almsGiven` | `folk` (anything may `addFear`; terrors may take folk and must emit `folkLeft`) |
 | `town.jobs`, `working` | `works` |
-| `town.mods`, `town.favor`, `moot.*` | `moot` (apply an `Effect` with its exported `applyEffect`) |
+| `town.mods`, `moot.*` | `moot` (apply an `Effect` with its exported `applyEffect`) |
+| `town.favor` | `moot` through `applyEffect`, and `favor` at the season turn and for bane acts |
+| `world.offered`, `world.errand`, `world.clockHeld`, `run.errandRenown` | `errands` |
+| `run.oathRenown`, `run.stats.oaths`, `run.stats.dooms` | `moot` |
+| `run.stats.kills` | `sim/combat.ts` (when a foe dies) |
+| `run.stats.bounties` | `heroes` |
 | `foes` pool | `director`, `foes`, `terrors` spawn; `sim/combat.ts` releases |
 | `heroes` pool, `bounties`, `Building.heroId/heroT` | `heroes` |
 | `run.score`, `charterMet`, `phase`, `run.victory`, `run.cause` | `rules` |

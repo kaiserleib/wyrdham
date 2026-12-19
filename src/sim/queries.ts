@@ -5,7 +5,6 @@ import { HEIRLOOM_RULES } from '../content/heirlooms';
 import { HERO_RULES } from '../content/heroes';
 import { DOOMS } from '../content/moot';
 import { FAVOR } from '../content/economy';
-import { SHIRES } from '../content/shires';
 import { countNear, inMap, plotDist, tileIndex } from './grid';
 import type { Building, BuildingKind, DoomId, Hero, Need, RejectReason } from './types';
 import type { World } from './world';
@@ -24,7 +23,7 @@ export function canBuild(
   tx: number,
   ty: number,
 ): RejectReason | null {
-  if (kind === 'hall' || !SHIRES[w.run.shire].buildings.includes(kind)) return 'nothing';
+  if (kind === 'hall' || !w.offered.includes(kind)) return 'nothing';
   if (!inMap(tx, ty)) return 'terrain';
   const i = tileIndex(tx, ty);
   if (w.map.terrain[i] !== 'meadow') return 'terrain';

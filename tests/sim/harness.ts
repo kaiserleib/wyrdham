@@ -1,6 +1,5 @@
 // Headless runs: the sim modules only, a bot on the controls, no DOM. Used by the
 // smoke test here and by balance and playthrough tests the integration ticket adds.
-import { SHIRES } from '../../src/content/shires';
 import type { GameEvents } from '../../src/engine/events';
 import { createHeadlessGame, type Game } from '../../src/game/game';
 import { startRun } from '../../src/game/rules';
@@ -57,6 +56,13 @@ export const EVENT_TYPES: readonly (keyof GameEvents)[] = [
   'charterGoalMet',
   'reignEnded',
   'chronicle',
+  'favorTier',
+  'oathsOffered',
+  'oathSworn',
+  'oathJudged',
+  'errandStarted',
+  'errandDone',
+  'buildingUnlocked',
 ];
 
 /** Too frequent to be worth reading in a log (still hashed). */
@@ -243,7 +249,7 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
   stats.terrorSlain = w.terror.slain;
   if (w.run.victory) {
     const all = stats.goalsMet === stats.goals;
-    stats.torc = all ? (w.run.score >= SHIRES[w.run.shire].goldRenown ? 3 : 2) : 1;
+    stats.torc = all ? (w.run.score >= w.shire.goldRenown ? 3 : 2) : 1;
   }
   hash = fnv(
     hash,

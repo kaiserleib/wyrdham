@@ -18,6 +18,13 @@ Wave 2  T10 town view       T11 play UI         T12 moot
 Wave 3  T17 sheets          T18 terrors         T19 menus + flow
 
 Wave 4  T20 integration, bots, balance   then   T21 PWA + ship readiness  ∥  T22 e2e + perf
+
+Version 1.1 (docs/design.md → "Version 1.1: the long reign"; tickets/WAVE5-NOTES.md)
+Wave 0  T00b contracts for 1.1                                  (coordinator)
+Wave 5  T23 favor    T24 oaths    T25 errands    T26 new shires
+        T27 Wyrdmark generator    T28 meta + save v3
+Wave 6  T29 menus    T30 bots + balance
+Wave 7  integration, e2e, docs, ship                            (coordinator)
 ```
 
 | ID | Title | Depends on | Status |
@@ -45,6 +52,15 @@ Wave 4  T20 integration, bots, balance   then   T21 PWA + ship readiness  ∥  T
 | T20 | Integration, bots, balance | waves 1–3 | done |
 | T21 | PWA, icons, README, ship readiness | T20 | done |
 | T22 | e2e and performance | T20 | done |
+| T00b | 1.1 contracts: shire in play, reign length, oaths, errands, counters | T22 | done |
+| T23 | Factions that matter | T00b | todo |
+| T24 | Oaths | T00b | todo |
+| T25 | Errands and the tutorial | T00b | todo |
+| T26 | Five new shires | T00b | todo |
+| T27 | The Wyrdmark generator | T00b | todo |
+| T28 | Meta: save v3, heirlooms, slots, titles, ladder | T00b | todo |
+| T29 | Menus for 1.1 | T24, T27, T28 | todo |
+| T30 | Bots and balance for 1.1 | wave 5 | todo |
 
 ## Rules for every ticket
 

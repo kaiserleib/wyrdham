@@ -322,6 +322,7 @@ export const REJECT_LINES: Readonly<Record<RejectReason, string>> = {
   noTarget: 'Nothing there to hunt',
   hall: 'The hall is not for razing',
   nothing: 'Nothing to do there',
+  favor: 'The thegns will not follow',
 };
 
 /** The `cost` reason, said exactly, for a UI that knows which store is short. */

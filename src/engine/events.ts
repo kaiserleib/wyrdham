@@ -122,4 +122,20 @@ export interface GameEvents {
   reignEnded: { cause: EndCause; victory: boolean; renown: number };
   /** A line for the chronicle strip. `tone` picks its colour and sound. */
   chronicle: { text: string; tone: 'good' | 'bad' | 'plain' };
+  // --- 1.1: favor, oaths, errands ---
+  /** A faction's favor crossed into another tier at a season turn or an effect. */
+  favorTier: { faction: FactionId; tier: FavorTier; was: FavorTier };
+  /** The spring oath sitting opened (`moot.oathOffer` holds the cards). */
+  oathsOffered: { count: number };
+  /** An offer was sworn (`id` is the template id), or none (`id` ''). */
+  oathSworn: { id: string; faction: FactionId | null; renown: number };
+  /** An oath (not a petition promise) was judged. `renown` is what it banked (negative when broken). */
+  oathJudged: { id: string; faction: FactionId; kept: boolean; renown: number };
+  errandStarted: { index: number };
+  errandDone: { index: number };
+  /** A building kind joined the drawer. */
+  buildingUnlocked: { kind: BuildingKind };
 }
+
+/** Favor tiers, low to high (design.md → "Factions that matter"). */
+export type FavorTier = 'bane' | 'none' | 'boon' | 'devoted';

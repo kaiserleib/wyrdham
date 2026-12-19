@@ -47,6 +47,7 @@ export function postBounty(w: World, cmd: Extract<Command, { type: 'bounty' }>):
   let total: number = step;
   if (at < 0) w.bounties.push({ target: cmd.target, targetId: cmd.targetId, silver: step });
   else total = (w.bounties[at] as Bounty).silver += step;
+  w.run.stats.bounties++;
   w.events.emit('bountyPosted', { target: cmd.target, targetId: cmd.targetId, silver: total });
   w.events.emit('sfx', { id: 'coins', x });
 }

@@ -2,7 +2,7 @@
 // `threats`). Rules: docs/design.md → "Foes" → the director.
 import { SEASON_SECONDS } from '../../content/economy';
 import { LAIRS } from '../../content/foes';
-import { SHIRES, type ThreatRule } from '../../content/shires';
+import type { ThreatRule } from '../../content/shires';
 import { tileCx, tileCy, tileIndex, tileTx, tileTy } from '../../sim/grid';
 import { LAIR_KINDS, MAP_COLS, MAP_ROWS, type Lair, type LairKind } from '../../sim/types';
 import type { System, World } from '../../sim/world';
@@ -21,7 +21,7 @@ const states = new WeakMap<World, DirectorState>();
 function stateOf(w: World): DirectorState {
   let st = states.get(w);
   if (!st) {
-    const n = SHIRES[w.run.shire].threats.length;
+    const n = w.shire.threats.length;
     st = { season: new Array<number>(n).fill(-1), sent: new Array<number>(n).fill(0) };
     states.set(w, st);
   }
@@ -124,7 +124,7 @@ const directorSystem: System = {
   name: 'director',
   update(w) {
     if (w.phase !== 'play') return;
-    const rules = SHIRES[w.run.shire].threats;
+    const rules = w.shire.threats;
     const st = stateOf(w);
     const season = (w.cal.year - 1) * 4 + w.cal.season;
     const into = w.run.time - season * SEASON_SECONDS;

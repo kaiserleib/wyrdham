@@ -5,7 +5,6 @@ import { BUILDINGS } from '../../content/buildings';
 import { FAVOR, HOUSES } from '../../content/economy';
 import { PROMISE_LINES, variant } from '../../content/lines';
 import { DOOM_RULES, DOOMS, MOOT_RULES, PETITIONS, type PetitionDef } from '../../content/moot';
-import { SHIRES } from '../../content/shires';
 import { onCommand } from '../../sim/commands';
 import { canDoom, doomSilver, needMet } from '../../sim/queries';
 import {
@@ -93,7 +92,7 @@ const eligible: PetitionDef[] = [];
 /** This autumn's petition, or null if every one that could be asked has been. */
 function choosePetition(w: World): PetitionDef | null {
   const asked = w.moot.asked;
-  const offered = SHIRES[w.run.shire].buildings;
+  const offered = w.shire.buildings;
   let heard = 0;
   for (let i = 0; i < asked.length; i++) {
     const p = petitionById(asked[i] as string);

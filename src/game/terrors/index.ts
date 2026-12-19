@@ -1,9 +1,8 @@
 // The five terrors: each shire's named foe, arriving in the last autumn.
 // Rules: docs/design.md → "Terrors". The foes system skips terror kinds; this one drives
 // them, and leaves their followings (wolves, wights, sea-wolves) to the foes system.
-import { CAL } from '../../content/economy';
+
 import { FOES, TERROR_RULES } from '../../content/foes';
-import { SHIRES } from '../../content/shires';
 import { findFoe } from '../../sim/combat';
 import { tileCx, tileCy, tileTx, tileTy } from '../../sim/grid';
 import {
@@ -19,7 +18,7 @@ import {
   type LairKind,
   type Terrain,
 } from '../../sim/types';
-import type { System, World } from '../../sim/world';
+import { reignYears, type System, type World } from '../../sim/world';
 import { spawnFoe } from '../foes';
 import type { GameModule } from '../module';
 import {
@@ -120,7 +119,7 @@ function entry(w: World, kind: FoeKind): void {
 /** Puts the shire's terror on the map. False if the pool had no room (it tries again). */
 function arrive(w: World): boolean {
   if (w.foes.count >= w.foes.capacity) return false;
-  const kind = SHIRES[w.run.shire].terror;
+  const kind = w.shire.terror;
   if (!FOES[kind].terror) return false;
   entry(w, kind);
   const f = spawnFoe(w, kind, entryX, entryY, entryLair);
@@ -143,7 +142,7 @@ function arrive(w: World): boolean {
 
 function due(w: World): boolean {
   const cal = w.cal;
-  if (cal.year < CAL.years) return false;
+  if (cal.year < reignYears(w.shire)) return false;
   return (
     cal.season > TERROR_RULES.season ||
     (cal.season === TERROR_RULES.season && cal.day >= TERROR_RULES.day)

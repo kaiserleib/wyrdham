@@ -2,7 +2,7 @@ import { HEIRLOOMS } from '../content/heirlooms';
 import { JUDGEMENT_LINES, judgementId, variant } from '../content/lines';
 import { SHIRES } from '../content/shires';
 import type { ReignResult, Torc } from '../meta';
-import type { EndCause, ShireId } from '../sim/types';
+import type { EndCause, RealmId } from '../sim/types';
 import { wrapText } from './kit';
 
 /** The value a counter shows `t` seconds into a `dur`-second count-up (ease-out). */
@@ -28,7 +28,9 @@ export function formatScore(n: number): string {
 
 /** What the judgement needs from the rules' `summary(w)`. */
 export interface JudgedReign {
-  shire: ShireId;
+  shire: RealmId;
+  /** Shown instead of the scripted shire's name (the Wyrdmark's generated name). */
+  shireName?: string;
   cause: EndCause | null;
   renown: number;
   goals: readonly { text: string; met: boolean }[];
@@ -101,7 +103,7 @@ export function judgement(reign: JudgedReign, result: JudgedResult, pick = 0): J
     });
   }
   return {
-    shire: SHIRES[reign.shire].name,
+    shire: reign.shireName ?? (reign.shire === 'wyrdmark' ? 'Wyrdmark' : SHIRES[reign.shire].name),
     headline: HEADLINES[cause],
     won: cause === 'yule',
     goals: reign.goals,

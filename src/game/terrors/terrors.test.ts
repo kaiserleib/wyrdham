@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CAL, REIGN_SECONDS, SEASON_SECONDS, YEAR_SECONDS } from '../../content/economy';
+import { CAL, SEASON_SECONDS, YEAR_SECONDS } from '../../content/economy';
+import { reignYears } from '../../sim/world';
 import { FOES, TERROR_RULES } from '../../content/foes';
 import { HEROES } from '../../content/heroes';
 import { SHIRES } from '../../content/shires';
@@ -25,10 +26,12 @@ import { terrorOf, terrorsModule } from './index';
 
 const DT = 1 / 60;
 /** The start of the terror's season in the last year, and the moment it comes. */
-const TERROR_SEASON = REIGN_SECONDS - YEAR_SECONDS + TERROR_RULES.season * SEASON_SECONDS;
-const ARRIVAL = TERROR_SEASON + TERROR_RULES.day * CAL.daySeconds;
+const reignEnd = (s: ShireId): number => reignYears(SHIRES[s]) * YEAR_SECONDS;
+const terrorSeason = (s: ShireId): number =>
+  reignEnd(s) - YEAR_SECONDS + TERROR_RULES.season * SEASON_SECONDS;
+const arrival = (s: ShireId): number => terrorSeason(s) + TERROR_RULES.day * CAL.daySeconds;
 /** Seconds the terror has before the last Yule. */
-const WINDOW = REIGN_SECONDS - ARRIVAL;
+const windowOf = (s: ShireId): number => reignEnd(s) - arrival(s);
 
 /**
  * The calendar, the foes and the terrors only: nothing staffs, mends or fights back, and
@@ -37,7 +40,7 @@ const WINDOW = REIGN_SECONDS - ARRIVAL;
  */
 function setup(
   shire: ShireId,
-  startT = ARRIVAL - 0.5,
+  startT = arrival(shire) - 0.5,
   extra: GameModule[] = [],
   opts: WorldOptions = {},
 ) {
@@ -137,7 +140,7 @@ describe('arrival', () => {
     expect(f.kind).toBe(SHIRES[shire].terror);
     expect(w.terror).toEqual({ foeId: f.id, arrived: true, slain: false });
     expect(w.cal).toMatchObject({
-      year: CAL.years,
+      year: reignYears(SHIRES[shire]),
       season: TERROR_RULES.season,
       day: TERROR_RULES.day,
     });
@@ -151,23 +154,23 @@ describe('arrival', () => {
 
   it('not in an earlier year, and not before its day', () => {
     // The same days a year early: through its day and well past it.
-    const early = setup('meadowham', ARRIVAL - YEAR_SECONDS - 1);
+    const early = setup('meadowham', arrival('meadowham') - YEAR_SECONDS - 1);
     run(early.game, 5);
     expect(early.w.terror.arrived).toBe(false);
-    const eve = setup('meadowham', TERROR_SEASON + 0.5);
+    const eve = setup('meadowham', terrorSeason('meadowham') + 0.5);
     run(eve.game, 1);
     expect(eve.w.terror.arrived).toBe(false);
   });
 
   it('a reign joined after that day gets it on the first tick', () => {
-    const { w, log } = setup('ettinmoor', ARRIVAL + 4);
+    const { w, log } = setup('ettinmoor', arrival('ettinmoor') + 4);
     expect(w.terror.arrived).toBe(true);
     expect(terror(w).kind).toBe('grumgrim');
     expect(log.filter((l) => l.startsWith('arrived'))).toHaveLength(1);
   });
 
   it('comes from its lair, or from the edge if that was cleared', () => {
-    const a = setup('ettinmoor', ARRIVAL);
+    const a = setup('ettinmoor', arrival('ettinmoor'));
     const cave = a.w.lairs.find((l) => l.kind === 'cave')!;
     expect(terror(a.w)).toMatchObject({ lairId: cave.id, prevX: tileCx(cave.tx) });
     expect(terror(a.w).prevY).toBe(tileCy(cave.ty));
@@ -179,7 +182,7 @@ describe('arrival', () => {
     });
     const w = game.world;
     w.lairs.find((l) => l.kind === 'cave')!.cleared = true;
-    w.run.time = ARRIVAL;
+    w.run.time = arrival('ettinmoor');
     game.step(DT);
     const f = terror(w);
     expect(f.lairId).toBe(0);
@@ -197,7 +200,7 @@ describe('arrival', () => {
     });
     const w = game.world;
     while (w.foes.count < w.foes.capacity) Object.assign(w.foes.spawn()!, { kind: 'wolf', id: 0 });
-    w.run.time = ARRIVAL;
+    w.run.time = arrival('meadowham');
     game.step(DT);
     expect(w.terror.arrived).toBe(false);
     w.foes.clear();
@@ -255,10 +258,10 @@ describe('Greyback', () => {
     const { game, w, log } = setup('meadowham');
     w.town.folk = 6;
     const hall = hallOf(w);
-    until(game, () => w.run.time >= REIGN_SECONDS || log.includes('hall destroyed'));
+    until(game, () => w.run.time >= reignEnd('meadowham') || log.includes('hall destroyed'));
     expect(log).toContain('hall destroyed');
     expect(hall.hp).toBeLessThanOrEqual(0);
-    expect(w.run.time).toBeLessThan(REIGN_SECONDS);
+    expect(w.run.time).toBeLessThan(reignEnd('meadowham'));
     expect(w.town.folk).toBeLessThan(6);
   });
 
@@ -271,7 +274,7 @@ describe('Greyback', () => {
   });
 
   it('fights a hero who comes close, and goes back to his business after', () => {
-    const { game, w } = setup('meadowham', ARRIVAL);
+    const { game, w } = setup('meadowham', arrival('meadowham'));
     const g = terror(w);
     const h = hero(w, 'huscarl', g.x + 8, g.y);
     run(game, 0.1);
@@ -296,7 +299,7 @@ describe('The Barrow-King', () => {
     const k = terror(w);
     const hall = hallOf(w);
     const took = until(game, () => hall.hp < hall.maxHp);
-    expect(took).toBeLessThan(WINDOW);
+    expect(took).toBeLessThan(windowOf('barrowdown'));
     expect(k.state).toBe('act');
     expect(log.filter((l) => l === 'sfx wight').length).toBeGreaterThanOrEqual(1);
     // His wights obey the ward: they rise inside it and are turned at once.
@@ -356,7 +359,7 @@ describe('Skarde Redsail', () => {
   it('reaches the hall and hurts it before Yule', () => {
     const { game, w, log } = setup('saltmere');
     const hall = hallOf(w);
-    until(game, () => w.run.time >= REIGN_SECONDS || log.includes('hall destroyed'));
+    until(game, () => w.run.time >= reignEnd('saltmere') || log.includes('hall destroyed'));
     expect(hall.hp).toBeLessThan(hall.maxHp);
   });
 
@@ -481,7 +484,7 @@ describe('Hrimfang', () => {
 
   /** A lodge or hide by the hall that he can't bring down, with its hero arrived and hard to kill. */
   function withHero(kind: 'lodge' | 'hide') {
-    const s = setup('wyrmfell', ARRIVAL - 5, [heroesModule]);
+    const s = setup('wyrmfell', arrival('wyrmfell') - 5, [heroesModule]);
     const home = put(s.w, kind, 3, 7);
     home.maxHp = home.hp = 100000;
     run(s.game, 5.1);
@@ -550,7 +553,7 @@ describe('the whole game', () => {
   it.each(SHIRE_IDS)('%s: under god the hall stands through the last winter', (shire) => {
     const game = createHeadlessGame({ seed: 'terrors', shire, god: true });
     const w = game.world;
-    w.run.time = ARRIVAL - 1;
+    w.run.time = arrival(shire) - 1;
     put(w, 'cot', 1, 4);
     until(game, () => w.phase === 'over', 60);
     const hall = hallOf(w);
@@ -564,7 +567,7 @@ describe('the whole game', () => {
   it.each(SHIRE_IDS)('%s: unopposed, the winter plays out with nothing overflowing', (shire) => {
     const game = createHeadlessGame({ seed: 'terrors', shire });
     const w = game.world;
-    w.run.time = ARRIVAL - 1;
+    w.run.time = arrival(shire) - 1;
     put(w, 'cot', 1, 4);
     put(w, 'farm', 6, 8);
     until(game, () => w.phase === 'over', 60);

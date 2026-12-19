@@ -1,3 +1,4 @@
+import { SHIRES } from '../../src/content/shires';
 import '../../src/art';
 import type { Scene } from '../../src/engine/scene';
 import { CanvasRenderer } from '../../src/gfx/canvasRenderer';
@@ -28,6 +29,7 @@ function reign(
     launch: { shire },
     summary: {
       shire,
+      shireName: SHIRES[shire].name,
       victory: cause === 'yule',
       cause,
       renown,

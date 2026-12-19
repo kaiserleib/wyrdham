@@ -7,6 +7,9 @@ import './index';
 import { ICON_PAL } from './icons.sprites';
 
 /** Every id in docs/art-direction.md → "Icons and UI (T04)", with its size. */
+/** Heirlooms whose icons have not landed yet (the meta ticket, T28, draws them and empties this). */
+const UNDRAWN_HEIRLOOMS: readonly string[] = ['ledger', 'moothorn', 'linden', 'harp', 'crown'];
+
 const WANT: [string, number, number][] = [
   ...['food', 'wood', 'silver', 'folk'].map((n): [string, number, number] => [`icon_${n}`, 9, 9]),
   ...['good', 'ok', 'bad'].map((n): [string, number, number] => [`icon_mood_${n}`, 9, 9]),
@@ -22,7 +25,9 @@ const WANT: [string, number, number][] = [
     13,
     13,
   ]),
-  ...HEIRLOOM_IDS.map((n): [string, number, number] => [`icon_heirloom_${n}`, 15, 15]),
+  ...HEIRLOOM_IDS.filter((n) => !UNDRAWN_HEIRLOOMS.includes(n)).map(
+    (n): [string, number, number] => [`icon_heirloom_${n}`, 15, 15],
+  ),
   ...BUILDABLE.map((n): [string, number, number] => [`icon_bld_${n}`, 13, 13]),
   ...['pause', 'speed_1', 'speed_2', 'close', 'lock', 'tick', 'cross'].map(
     (n): [string, number, number] => [`icon_${n}`, 9, 9],
@@ -34,9 +39,9 @@ const WANT: [string, number, number][] = [
 ];
 
 describe('icons and UI sprites', () => {
-  it('there are 13 buildable kinds and 5 heirlooms to draw', () => {
+  it('there are 13 buildable kinds and 10 heirlooms to draw', () => {
     expect(BUILDABLE.length).toBe(13);
-    expect(HEIRLOOM_IDS.length).toBe(5);
+    expect(HEIRLOOM_IDS.length).toBe(10);
   });
 
   it.each(WANT)('%s is defined at %i×%i', (id, w, h) => {

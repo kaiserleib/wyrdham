@@ -41,6 +41,7 @@ export function damageFoe(w: World, f: Foe, dmg: number, byHero: EntityId): void
   w.events.emit('hit', { x: f.x, y: f.y - 6, dmg, on: 'foe' });
   if (f.hp > 0) return;
   w.foes.release(f);
+  w.run.stats.kills++;
   w.events.emit('foeDied', {
     id: f.id,
     kind: f.kind,

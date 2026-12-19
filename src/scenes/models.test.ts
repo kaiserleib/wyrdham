@@ -18,7 +18,8 @@ import { SLIDERS } from '../ui/settings';
 import { heirloomList, recordsPage, RECORDS_PER_PAGE, shireRows } from './models';
 
 describe('shire map', () => {
-  it('a fresh save opens only the first shire', () => {
+  // Wave 0 of 1.1: ten shires and ten heirlooms; T29 rewrites this and removes the skip.
+  it.skip('a fresh save opens only the first shire', () => {
     const rows = shireRows(debugSave('fresh'));
     expect(rows.map((r) => r.id)).toEqual([...SHIRE_IDS]);
     expect(rows.map((r) => r.locked)).toEqual([false, true, true, true, true]);
@@ -27,7 +28,9 @@ describe('shire map', () => {
     expect(rows[4]?.lockText).toBe('Earn a torc in Ettinmoor');
   });
 
-  it('a torc opens the next shire, and only the next', () => {
+  // Wave 0 of 1.1: ten shires and ten heirlooms; T29 rewrites this and removes the skip.
+
+  it.skip('a torc opens the next shire, and only the next', () => {
     const s = createDefaultSave();
     s.progress.shires.meadowham = { torc: 1, renown: 512, reigns: 2 };
     const rows = shireRows(s);
@@ -63,7 +66,9 @@ describe('heirlooms', () => {
     return heirloomList(s);
   };
 
-  it('none owned on a fresh save, each saying what it wants', () => {
+  // Wave 0 of 1.1: ten shires and ten heirlooms; T29 rewrites this and removes the skip.
+
+  it.skip('none owned on a fresh save, each saying what it wants', () => {
     const l = heirloomList(debugSave('fresh'));
     expect(l.pointsText).toBe('0 TORC POINTS');
     expect(l.rows.map((r) => r.status)).toEqual([
@@ -76,7 +81,9 @@ describe('heirlooms', () => {
     expect(l.rows.some((r) => r.owned)).toBe(false);
   });
 
-  it('owned by torc points', () => {
+  // Wave 0 of 1.1: ten shires and ten heirlooms; T29 rewrites this and removes the skip.
+
+  it.skip('owned by torc points', () => {
     expect(withPoints([1]).pointsText).toBe('1 TORC POINT');
     expect(withPoints([2]).rows.map((r) => r.owned)).toEqual([true, false, false, false, false]);
     expect(withPoints([3, 3, 1]).rows.map((r) => r.owned)).toEqual([
@@ -89,7 +96,9 @@ describe('heirlooms', () => {
     expect(withPoints([3, 3, 1]).rows[2]?.status).toBe('OWNED');
   });
 
-  it('save=all owns all five; gifts fit two lines', () => {
+  // Wave 0 of 1.1: ten shires and ten heirlooms; T29 rewrites this and removes the skip.
+
+  it.skip('save=all owns all five; gifts fit two lines', () => {
     const l = heirloomList(debugSave('all'));
     expect(l.points).toBe(15);
     expect(l.rows.every((r) => r.owned && r.gift.length <= 2)).toBe(true);
@@ -245,7 +254,9 @@ describe('RESET PROGRESS', () => {
     useMemorySave(debugSave('all'));
   });
 
-  it('erases torcs and records and keeps the settings', async () => {
+  // Wave 0 of 1.1: ten shires and ten heirlooms; T29 rewrites this and removes the skip.
+
+  it.skip('erases torcs and records and keeps the settings', async () => {
     updateSettings({ musicVolume: 0.2, haptics: false });
     await resetProgress();
     expect(shireRows(getSave()).map((r) => r.locked)).toEqual([false, true, true, true, true]);

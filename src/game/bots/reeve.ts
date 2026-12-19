@@ -6,7 +6,6 @@ import { BUILDINGS } from '../../content/buildings';
 import { CAL, ECON, HOUSES, SEASON_SECONDS } from '../../content/economy';
 import { FOES } from '../../content/foes';
 import { PETITIONS } from '../../content/moot';
-import { SHIRES } from '../../content/shires';
 import { createRng, type Rng } from '../../engine/rng';
 import {
   countNear,
@@ -31,7 +30,7 @@ import {
   type Lair,
   type Need,
 } from '../../sim/types';
-import { issue, type World } from '../../sim/world';
+import { issue, reignYears, type World } from '../../sim/world';
 import { SKILLS, type BotSkill } from './skills';
 
 export interface Bot {
@@ -148,11 +147,11 @@ function read(w: World): boolean {
 }
 
 function offers(w: World, kind: BuildingKind): boolean {
-  return SHIRES[w.run.shire].buildings.includes(kind);
+  return w.offered.includes(kind);
 }
 
 function hasThreat(w: World, kind: string): boolean {
-  const rules = SHIRES[w.run.shire].threats;
+  const rules = w.shire.threats;
   for (let i = 0; i < rules.length; i++) if (rules[i]?.kind === kind) return true;
   return false;
 }
@@ -362,7 +361,7 @@ function hearthWood(w: World): number {
 }
 
 function charterNeed<K extends keyof Need>(w: World, key: K): Need[K] | undefined {
-  const charter = SHIRES[w.run.shire].charter;
+  const charter = w.shire.charter;
   for (let i = 0; i < charter.length; i++) {
     const v = charter[i]?.need[key];
     if (v !== undefined) return v;
@@ -387,7 +386,7 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     const goal = charterNeed(w, 'silver');
     if (goal !== undefined) {
       // Save toward it through the last year; spend freely before.
-      const from = SEASON_SECONDS * 4 * (CAL.years - 1) - SEASON_SECONDS;
+      const from = SEASON_SECONDS * 4 * (reignYears(w.shire) - 1) - SEASON_SECONDS;
       const span = SEASON_SECONDS * 4;
       keep = goal * Math.max(0, Math.min(1, (w.run.time - from) / span));
     }
@@ -415,7 +414,7 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     const hy = tileCy(hall.ty) + TILE / 2;
     // The fyrd: something dangerous at the hall and no hero beside it.
     // A planner keeps the fyrd for the terror once the last year has come.
-    const saved = skill.plans && w.cal.year >= CAL.years && !w.terror.arrived;
+    const saved = skill.plans && w.cal.year >= reignYears(w.shire) && !w.terror.arrived;
     if (town.dangers > 0 && !saved && canDoom(w, 'fyrd') === null && t.folk >= 6) {
       let atHall = false;
       for (let i = 0; i < w.foes.count && !atHall; i++) {
@@ -466,7 +465,7 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
     // The grumbling outlasts the reign: two tithes for nothing in the last winter.
     if (
       skill.tricks &&
-      w.cal.year >= CAL.years &&
+      w.cal.year >= reignYears(w.shire) &&
       w.cal.season === 3 &&
       t.mood >= 45 &&
       canDoom(w, 'tithe') === null

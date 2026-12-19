@@ -3,7 +3,8 @@ import { FAVOR, FOLK, HOUSES } from '../content/economy';
 import { LAIRS, MAX_FOES } from '../content/foes';
 import { HEIRLOOM_RULES } from '../content/heirlooms';
 import { MAX_HEROES } from '../content/heroes';
-import { SHIRES } from '../content/shires';
+import { SHIRES, type ShireDef } from '../content/shires';
+import { CAL } from '../content/economy';
 import { EventBus, type GameEvents } from '../engine/events';
 import { Pool } from '../engine/pool';
 import { createRng, type Rng } from '../engine/rng';
@@ -29,6 +30,8 @@ import {
   type Lair,
   type LairKind,
   type MoodMod,
+  type OathOffer,
+  type RealmId,
   type Season,
   type ShireId,
   type Terrain,
@@ -38,9 +41,24 @@ import {
 /** play: the reign is live. over: it has ended and the scene is about to show the judgement. */
 export type Phase = 'play' | 'over';
 
+/** Counters for the reign, read by `Need` (errands, oaths). */
+export interface RunStats {
+  /** Foes slain by heroes, fyrd and towers (terrors included). */
+  kills: number;
+  bounties: number;
+  oaths: number;
+  dooms: number;
+}
+
 export interface RunState {
   seed: string;
-  shire: ShireId;
+  /** A scripted shire, or 'wyrdmark'. The shire's rules are `world.shire`, never a lookup by this id. */
+  shire: RealmId;
+  /** Renown banked by kept (and taken by broken) oaths; may be negative. */
+  oathRenown: number;
+  /** Renown banked by finished errands. */
+  errandRenown: number;
+  stats: RunStats;
   /** Renown so far (recounted every day by the rules module). */
   score: number;
   /**
@@ -55,7 +73,7 @@ export interface RunState {
 
 /** Derived from `run.time` by the calendar system at the start of every tick. */
 export interface Calendar {
-  /** 1..CAL.years */
+  /** 1..reignYears(world.shire) */
   year: number;
   season: Season;
   /** 0..CAL.daysPerSeason-1 */
@@ -100,6 +118,18 @@ export interface Moot {
   cooldown: Record<DoomId, number>;
   /** Seconds of fyrd left (0 = folk are at work). */
   fyrdT: number;
+  /** The spring oath sitting's three offers while it waits for an answer, else null. Freezes like `pending`. */
+  oathOffer: OathOffer[] | null;
+  /** Seconds the oath sitting has waited (frozen ticks). */
+  oathT: number;
+}
+
+/** The shire's errand chain as played. Written by the errands module. */
+export interface ErrandState {
+  /** Index into `world.shire.errands` of the active errand; -1 before the first and after the last. */
+  index: number;
+  /** Errands done this reign. */
+  done: number;
 }
 
 export interface TerrorState {
@@ -125,6 +155,13 @@ export interface World {
   /** Cheat: the hall can't be hurt and the folk never leave (`?god`, god bots, ad capture). */
   god: boolean;
   run: RunState;
+  /** The rules of the shire being played: `SHIRES[id]` or a generated Wyrdmark. Read this, never `SHIRES[run.shire]`. */
+  shire: ShireDef;
+  /** Building kinds the drawer offers right now (errands add to it). */
+  offered: BuildingKind[];
+  errand: ErrandState;
+  /** The calendar stands still (an errand with `hold`). Everything else runs. */
+  clockHeld: boolean;
   nextId(): EntityId;
 
   cal: Calendar;
@@ -164,7 +201,9 @@ export interface DrawLayer {
 export interface WorldOptions {
   seed?: string;
   god?: boolean;
-  shire?: ShireId;
+  shire?: RealmId;
+  /** The rules to play by. Required for the Wyrdmark; defaults to `SHIRES[shire]`. */
+  shireDef?: ShireDef;
   /** Heirlooms the player has unlocked. */
   heirlooms?: readonly HeirloomId[];
 }
@@ -241,8 +280,25 @@ const TERRAIN_CHARS: Readonly<Record<string, Terrain>> = {
   C: 'rock',
 };
 
-function loadShire(w: World, shire: ShireId): void {
-  const def = SHIRES[shire];
+/** Years in a shire's reign. */
+export function reignYears(def: ShireDef): number {
+  return def.years ?? CAL.years;
+}
+
+/** Seconds in this world's reign: its last Yule. */
+export function reignSeconds(w: World): number {
+  return reignYears(w.shire) * CAL.daySeconds * CAL.daysPerSeason * 4;
+}
+
+/** The drawer at the start of a reign: every kind on offer that no errand holds back. */
+export function startOffered(def: ShireDef): BuildingKind[] {
+  const later = new Set<BuildingKind>();
+  for (const e of def.errands ?? []) for (const k of e.unlocks ?? []) later.add(k);
+  return def.buildings.filter((k) => !later.has(k));
+}
+
+function loadShire(w: World, shire: RealmId): void {
+  const def = w.shire;
   if (def.map.length !== MAP_ROWS) throw new Error(`${shire}: map needs ${MAP_ROWS} rows`);
   let hall = false;
   for (let ty = 0; ty < MAP_ROWS; ty++) {
@@ -280,8 +336,16 @@ function loadShire(w: World, shire: ShireId): void {
   }
   if (!hall) throw new Error(`${shire}: no hall on the map`);
   w.town.food = def.start.food + (w.perks.seedcorn ? HEIRLOOM_RULES.seedcornFood : 0);
-  w.town.wood = def.start.wood;
-  w.town.silver = def.start.silver;
+  const crown = w.perks.crown ? HEIRLOOM_RULES.crownStores : 0;
+  w.town.wood = def.start.wood + crown;
+  w.town.silver = def.start.silver + crown;
+  if (w.perks.moothorn) {
+    const f = HEIRLOOM_RULES.moothornFavor;
+    w.town.favor.ceorls = f;
+    w.town.favor.thegns = f;
+    w.town.favor.monks = f;
+  }
+  w.offered = startOffered(def);
   w.town.folk = def.start.folk;
   w.town.beds = HOUSES.hallBeds;
   w.charterMet = def.charter.map(() => false);
@@ -290,6 +354,8 @@ function loadShire(w: World, shire: ShireId): void {
 export function createWorld(opts: WorldOptions = {}): World {
   const seed = opts.seed ?? DEFAULT_SEED;
   const shire = opts.shire ?? DEFAULT_SHIRE;
+  const def = opts.shireDef ?? (shire === 'wyrdmark' ? undefined : SHIRES[shire]);
+  if (!def) throw new Error('The Wyrdmark needs a shireDef');
   const owned = opts.heirlooms ?? [];
   let id = 0;
   const body = { active: false, id: 0, x: 0, y: 0, prevX: 0, prevY: 0, vx: 0, vy: 0, r: 0 };
@@ -301,7 +367,21 @@ export function createWorld(opts: WorldOptions = {}): World {
     input: { x: 0, y: 0, targetX: null, targetY: null, action: false },
     phase: 'play',
     god: opts.god ?? false,
-    run: { seed, shire, score: 0, time: 0, victory: null, cause: null },
+    run: {
+      seed,
+      shire,
+      score: 0,
+      time: 0,
+      victory: null,
+      cause: null,
+      oathRenown: 0,
+      errandRenown: 0,
+      stats: { kills: 0, bounties: 0, oaths: 0, dooms: 0 },
+    },
+    shire: def,
+    offered: [],
+    errand: { index: -1, done: 0 },
+    clockHeld: false,
     nextId: () => ++id,
     cal: { year: 1, season: 0, day: 0, dayCount: 0 },
     map: {
@@ -334,6 +414,8 @@ export function createWorld(opts: WorldOptions = {}): World {
       asked: [],
       cooldown: { feast: 0, fyrd: 0, geld: 0, tithe: 0 },
       fyrdT: 0,
+      oathOffer: null,
+      oathT: 0,
     },
     buildings: [],
     lairs: [],
@@ -381,6 +463,11 @@ export function createWorld(opts: WorldOptions = {}): World {
       bell: owned.includes('bell'),
       writ: owned.includes('writ'),
       anvil: owned.includes('anvil'),
+      ledger: owned.includes('ledger'),
+      moothorn: owned.includes('moothorn'),
+      linden: owned.includes('linden'),
+      harp: owned.includes('harp'),
+      crown: owned.includes('crown'),
     },
     charterMet: [],
     terror: { foeId: 0, arrived: false, slain: false },

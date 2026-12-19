@@ -2,7 +2,6 @@
 import { describe, expect, it } from 'vitest';
 import { SFX_IDS } from '../../audio';
 import { TERROR_LINES } from '../../content/lines';
-import { SHIRES } from '../../content/shires';
 import type { GameEvents } from '../../engine/events';
 import { tileCx, tileCy } from '../../sim/grid';
 import { FOE_KINDS, MAP_H, MAP_W, MAP_X, MAP_Y, type Hero } from '../../sim/types';
@@ -381,7 +380,7 @@ describe('banners and toasts', () => {
   it('charterGoalMet: a gold toast naming the goal', () => {
     const { w, fx, sfx } = rig();
     w.events.emit('charterGoalMet', { index: 0 });
-    const goal = SHIRES[w.run.shire].charter[0]!;
+    const goal = w.shire.charter[0]!;
     expect(fx.toasts.text).toBe(`CHARTER: ${goal.text.toUpperCase()}`);
     expect(fx.toasts.gold).toBe(true);
     w.events.emit('charterGoalMet', { index: 99 });

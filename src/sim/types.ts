@@ -227,11 +227,39 @@ export type FactionId = (typeof FACTIONS)[number];
 export const DOOM_IDS = ['feast', 'fyrd', 'geld', 'tithe'] as const;
 export type DoomId = (typeof DOOM_IDS)[number];
 
-export const HEIRLOOM_IDS = ['seedcorn', 'oldsword', 'bell', 'writ', 'anvil'] as const;
+export const HEIRLOOM_IDS = [
+  'seedcorn',
+  'oldsword',
+  'bell',
+  'writ',
+  'anvil',
+  'ledger',
+  'moothorn',
+  'linden',
+  'harp',
+  'crown',
+] as const;
 export type HeirloomId = (typeof HEIRLOOM_IDS)[number];
 
-export const SHIRE_IDS = ['meadowham', 'barrowdown', 'saltmere', 'ettinmoor', 'wyrmfell'] as const;
+/** The ten scripted shires, in the order they open. */
+export const SHIRE_IDS = [
+  'meadowham',
+  'barrowdown',
+  'saltmere',
+  'ettinmoor',
+  'wyrmfell',
+  'fenwick',
+  'holloway',
+  'twyford',
+  'grimsdyke',
+  'kingsburh',
+] as const;
 export type ShireId = (typeof SHIRE_IDS)[number];
+
+/** The generated endgame shire (src/wyrd). Its `ShireDef` comes from a seed and a depth. */
+export const WYRDMARK = 'wyrdmark';
+/** Where a reign is played: a scripted shire or the Wyrdmark. */
+export type RealmId = ShireId | typeof WYRDMARK;
 
 /** A timed push on the mood target (a feast, a broken promise, a double tithe). */
 export interface MoodMod {
@@ -266,9 +294,18 @@ export interface Need {
   heroes?: number;
   /** At least this many lairs cleared. */
   lairsCleared?: number;
+  wood?: number;
+  /** A living huscarl or hunter at level ≥ this. */
+  heroLevel?: number;
+  /** Counters this reign (`run.stats`): foes slain, bounties posted, oaths sworn, dooms proclaimed. */
+  kills?: number;
+  bounties?: number;
+  oaths?: number;
+  dooms?: number;
 }
 
 export interface ActivePromise {
+  /** The petition's id, or for a sworn oath `oath:<template id>`. */
   petitionId: string;
   faction: FactionId;
   need: Need;
@@ -276,6 +313,39 @@ export interface ActivePromise {
   seasonsLeft: number;
   kept: Effect;
   broken: Effect;
+  /** Renown banked in `run.oathRenown` when kept (half of it taken when broken; petitions: kept only). */
+  renown?: number;
+  /** 'oath': sworn at the spring sitting. Absent or 'petition': a 1.0 petition promise. */
+  source?: 'oath' | 'petition';
+}
+
+/** One card at the spring oath sitting. */
+export interface OathOffer {
+  /** Template id in `OATHS` (content/oaths.ts). */
+  id: string;
+  faction: FactionId;
+  need: Need;
+  seasons: number;
+  /** Renown it is worth if kept (Ledger already applied). */
+  renown: number;
+}
+
+/** One step of a shire's errand chain. Rules: design.md → "Errands". */
+export interface Errand {
+  /** ≤ 34 characters, an order: "Raise a farm beside the river". */
+  text: string;
+  need: Need;
+  reward?: Effect;
+  /** Banked in `run.errandRenown` when done. */
+  renown?: number;
+  /** Building kinds that join `w.offered` when this errand starts. */
+  unlocks?: readonly BuildingKind[];
+  /** Plots (tx, ty) that pulse gold while it is active. */
+  plots?: readonly (readonly [number, number])[];
+  /** Wuffa's line on the strip when it starts, ≤ 60 characters (it scrolls in two showings if longer). */
+  say?: string;
+  /** The calendar stands still until it is done (construction still runs). */
+  hold?: boolean;
 }
 
 /** Everything the player (UI or bot) can ask the sim to do. Push with `issue()` (sim/world.ts). */
@@ -284,7 +354,9 @@ export type Command =
   | { type: 'raze'; tx: number; ty: number }
   | { type: 'doom'; id: DoomId }
   | { type: 'bounty'; target: 'lair' | 'foe'; targetId: EntityId }
-  | { type: 'petition'; choice: 0 | 1 };
+  | { type: 'petition'; choice: 0 | 1 }
+  /** Swear offer `choice` (0..2) of the oath sitting, or none (-1). */
+  | { type: 'oath'; choice: number };
 
 /** Why a command did nothing. */
 export type RejectReason =
@@ -296,7 +368,9 @@ export type RejectReason =
   | 'cooldown'
   | 'noTarget'
   | 'hall'
-  | 'nothing';
+  | 'nothing'
+  /** A faction at its bane forbids it (thegns: the fyrd). */
+  | 'favor';
 
 /** Why a reign ended. */
 export type EndCause = 'yule' | 'hallBurned' | 'abandoned';

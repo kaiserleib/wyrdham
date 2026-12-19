@@ -1,6 +1,13 @@
 // Persistent save format. Pure data + validation; no I/O.
 import { HEIRLOOMS } from '../content/heirlooms';
-import { HEIRLOOM_IDS, SHIRE_IDS, type HeirloomId, type ShireId } from '../sim/types';
+import {
+  HEIRLOOM_IDS,
+  SHIRE_IDS,
+  WYRDMARK,
+  type HeirloomId,
+  type RealmId,
+  type ShireId,
+} from '../sim/types';
 
 /** v1 was the scaffold's `{ highScore, runs }`; v2 is torcs, renown, records and hints. */
 export const SAVE_VERSION = 2;
@@ -39,7 +46,7 @@ export interface HeroRecord {
   /** Name with byname. */
   name: string;
   kind: (typeof RECORD_KINDS)[number];
-  shire: ShireId;
+  shire: RealmId;
   kills: number;
   /** Year of the reign in which they reached level 3. */
   year: number;
@@ -139,7 +146,7 @@ export function normalizeRecord(v: unknown): HeroRecord | null {
   if (!isObj(v)) return null;
   const name = typeof v.name === 'string' ? v.name.trim().slice(0, MAX_NAME) : '';
   const kind = RECORD_KINDS.find((k) => k === v.kind);
-  const shire = SHIRE_IDS.find((id) => id === v.shire);
+  const shire = v.shire === WYRDMARK ? WYRDMARK : SHIRE_IDS.find((id) => id === v.shire);
   if (!name || !kind || !shire) return null;
   return { name, kind, shire, kills: count(v.kills, 0), year: Math.max(1, count(v.year, 1)) };
 }

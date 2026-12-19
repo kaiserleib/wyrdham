@@ -1,6 +1,5 @@
 import { FOES } from '../../content/foes';
 import { TERROR_LINES, type TerrorLines } from '../../content/lines';
-import { SHIRES } from '../../content/shires';
 import type { GameEvents } from '../../engine/events';
 import { createRng, type Rng } from '../../engine/rng';
 import { platform, type HapticKind } from '../../platform';
@@ -501,7 +500,7 @@ export class Fx {
   };
 
   private readonly onGoal = (e: GameEvents['charterGoalMet']): void => {
-    const goal = this.w ? SHIRES[this.w.run.shire].charter[e.index] : undefined;
+    const goal = this.w ? this.w.shire.charter[e.index] : undefined;
     if (goal) this.toasts.push(`CHARTER: ${goal.text.toUpperCase()}`, true);
   };
 }

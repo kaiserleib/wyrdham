@@ -3,7 +3,7 @@
 import { platform } from '../platform';
 import { MemoryStorage } from '../platform/web/storage';
 import { SaveStore } from './save';
-import { SHIRE_IDS, type HeirloomId, type ShireId } from '../sim/types';
+import { SHIRE_IDS, type HeirloomId, type RealmId, type ShireId } from '../sim/types';
 import {
   createDefaultSave,
   heirloomsOwned,
@@ -25,7 +25,7 @@ export { CORRUPT_BACKUP_KEY, SAVE_DEBOUNCE_MS, SAVE_KEY, SaveStore } from './sav
 export type { SaveStoreOptions } from './save';
 
 export interface ReignReport {
-  shire: ShireId;
+  shire: RealmId;
   /** The hall stood at the last Yule. */
   victory: boolean;
   renown: number;
@@ -126,6 +126,22 @@ export function updateSettings(patch: Partial<Settings>): Readonly<Settings> {
  */
 export function recordReign(r: ReignReport): ReignResult {
   const s = store.data;
+  // PLACEHOLDER until T28: a Wyrdmark reign is counted but has no shire to keep a best in.
+  if (r.shire === 'wyrdmark') {
+    const renownW = Math.max(0, Math.floor(r.renown) || 0);
+    store.set({ ...s, stats: { reigns: s.stats.reigns + 1 } });
+    void store.saveNow();
+    return {
+      torc: torcFor(r.victory, r.goalsMet, r.goals, renownW, r.goldRenown),
+      renown: renownW,
+      bestRenown: renownW,
+      prevTorc: 0,
+      newBest: false,
+      torcPoints: torcPoints(s),
+      newHeirlooms: [],
+      unlockedShire: null,
+    };
+  }
   const before = s.progress.shires[r.shire];
   const renown = Number.isFinite(r.renown) ? Math.max(0, Math.floor(r.renown)) : 0;
   const torc = torcFor(r.victory, r.goalsMet, r.goals, renown, r.goldRenown);

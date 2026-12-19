@@ -2,7 +2,6 @@
 // picked kind; the grid below is every kind the shire offers.
 import { BUILDABLE, BUILDINGS } from '../../content/buildings';
 import { COST_LINES, REJECT_LINES } from '../../content/lines';
-import { SHIRES } from '../../content/shires';
 import { measure } from '../../gfx/font';
 import { GOLDLEAF } from '../../gfx/palette';
 import type { Renderer } from '../../gfx/renderer';
@@ -79,7 +78,7 @@ function cost(
 }
 
 export function createDrawer(w: World, st: PlayState): Drawer {
-  const offered = SHIRES[w.run.shire].buildings;
+  const offered = w.offered;
   const kinds = BUILDABLE.filter((k) => offered.includes(k));
   const rows = Math.ceil(kinds.length / COLS);
   // Five rows only fit under the tallest sheet with the buttons stacked tight.

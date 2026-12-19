@@ -43,7 +43,7 @@ export function createGame(opts: GameOptions = {}): Game {
     world.tick++;
     world.time += dt;
     // A petition stops the clock: only the systems that hear the answer keep running.
-    const frozen = world.moot.pending !== null;
+    const frozen = world.moot.pending !== null || world.moot.oathOffer !== null;
     for (let i = 0; i < list.length; i++) {
       const s = list[i] as System;
       if (!frozen || s.whileFrozen) s.update(world, dt);

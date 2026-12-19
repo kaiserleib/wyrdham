@@ -1,7 +1,6 @@
 // The Charter sheet: what the king asked for, how the reign stands, and who is pleased.
 // It opens by itself once at the start of a reign, with a BEGIN button under it.
 import { FAVOR } from '../../content/economy';
-import { SHIRES } from '../../content/shires';
 import { measure } from '../../gfx/font';
 import { GOLDLEAF, INK, MADDER, WOAD } from '../../gfx/palette';
 import type { Renderer } from '../../gfx/renderer';
@@ -88,7 +87,7 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
 
   function refresh(showBegin: boolean): void {
     const s = summary(w);
-    const def = SHIRES[s.shire];
+    const def = w.shire;
     title = def.name.toUpperCase();
     goals = s.goals;
     renown = `RENOWN ${s.renown}`;

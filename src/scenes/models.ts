@@ -117,7 +117,7 @@ function recordRow(r: HeroRecord): RecordRow {
   return {
     name: r.name,
     kills: `${r.kills} ${r.kills === 1 ? 'kill' : 'kills'}`,
-    detail: `${kind} of ${SHIRES[r.shire].name}, year ${r.year}`,
+    detail: `${kind} of ${r.shire === 'wyrdmark' ? 'the Wyrdmark' : SHIRES[r.shire].name}, year ${r.year}`,
   };
 }
 

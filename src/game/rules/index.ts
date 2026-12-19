@@ -1,9 +1,9 @@
-import { FAVOR, REIGN_SECONDS, RENOWN } from '../../content/economy';
+import { FAVOR, RENOWN } from '../../content/economy';
 import { GOAL_LINES, fill, variant } from '../../content/lines';
-import { SHIRES, type CharterGoal } from '../../content/shires';
+import type { CharterGoal } from '../../content/shires';
 import { countBuildings, countHouses, needMet } from '../../sim/queries';
-import { FACTIONS, type EndCause, type FactionId, type Hero, type ShireId } from '../../sim/types';
-import type { System, World } from '../../sim/world';
+import { FACTIONS, type EndCause, type FactionId, type Hero, type RealmId } from '../../sim/types';
+import { reignSeconds, type System, type World } from '../../sim/world';
 import { stepSim } from '../../sim/stepper';
 import { reeveBot, SKILLS } from '../bots';
 import type { GameModule } from '../module';
@@ -19,7 +19,9 @@ export interface RenownPart {
 
 /** What the Charter sheet, the judgement screen and `recordReign` need to know about a reign. */
 export interface ReignSummary {
-  shire: ShireId;
+  shire: RealmId;
+  /** The shire's name (a Wyrdmark's is generated). */
+  shireName: string;
   /** null while the reign is still being played. */
   victory: boolean | null;
   cause: EndCause | null;
@@ -47,6 +49,8 @@ const PART_LABELS = [
   'Lairs cleared',
   'Favor',
   'Rune stones',
+  'Oaths',
+  'Errands',
 ] as const;
 
 const scratch: number[] = new Array<number>(PART_LABELS.length).fill(0);
@@ -76,6 +80,8 @@ function countParts(w: World, out: number[]): void {
   out[7] = w.lairsCleared * RENOWN.lairCleared;
   out[8] = boons * RENOWN.favorBoon;
   out[9] = countBuildings(w, 'runestone') * RENOWN.runestone;
+  out[10] = Math.floor(w.run.oathRenown);
+  out[11] = Math.floor(w.run.errandRenown);
 }
 
 /**
@@ -86,7 +92,8 @@ export function renownOf(w: World): number {
   countParts(w, scratch);
   let sum = 0;
   for (let i = 0; i < scratch.length; i++) sum += scratch[i] as number;
-  return Math.floor(sum);
+  // Broken oaths can bank below zero; renown itself never shows below 0.
+  return Math.max(0, Math.floor(sum));
 }
 
 interface RulesState {
@@ -109,7 +116,7 @@ function stateOf(w: World): RulesState {
 
 function recount(w: World): void {
   const s = stateOf(w);
-  const charter = SHIRES[w.run.shire].charter;
+  const charter = w.shire.charter;
   for (let i = 0; i < charter.length; i++) {
     const goal = charter[i] as CharterGoal;
     const met = needMet(w, goal.need);
@@ -165,7 +172,7 @@ const SKIP_DT = 1 / 60;
  * as the caller set it.
  */
 export function fastForward(w: World, startT: number): void {
-  const until = Math.min(startT, REIGN_SECONDS);
+  const until = Math.min(startT, reignSeconds(w));
   if (w.run.time >= until) return;
   const god = w.god;
   const bot = reeveBot(SKILLS.expert);
@@ -185,7 +192,7 @@ export function fastForward(w: World, startT: number): void {
 
 /** The reign so far (or as it ended), read fresh from the world. Allocates: call it from UI, not per tick. */
 export function summary(w: World): ReignSummary {
-  const def = SHIRES[w.run.shire];
+  const def = w.shire;
   const goals = def.charter.map((g, i) => ({ text: g.text, met: w.charterMet[i] === true }));
   countParts(w, scratch);
   const parts: RenownPart[] = [];
@@ -195,8 +202,10 @@ export function summary(w: World): ReignSummary {
     renown += amount;
     if (amount !== 0) parts.push({ label: PART_LABELS[i] as string, amount });
   }
+  renown = Math.max(0, renown);
   return {
     shire: w.run.shire,
+    shireName: w.shire.name,
     victory: w.run.victory,
     cause: w.run.cause,
     renown,
@@ -221,7 +230,7 @@ const rulesSystem: System = {
     }
     // Under `god` the folk never leave, so a town emptied by hand is not abandoned either.
     if (w.town.folk <= 0 && !w.god) endReign(w, false, 'abandoned');
-    else if (w.run.time >= REIGN_SECONDS) endReign(w, true, 'yule');
+    else if (w.run.time >= reignSeconds(w)) endReign(w, true, 'yule');
   },
 };
 

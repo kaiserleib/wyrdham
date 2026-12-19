@@ -3,6 +3,8 @@ import { inputModule } from '../input';
 import { calendarModule } from './calendar';
 import { commandsModule } from './commands';
 import { directorModule } from './director';
+import { errandsModule } from './errands';
+import { favorModule } from './favor';
 import { foesModule } from './foes';
 import { folkModule } from './folk';
 import { heroesModule } from './heroes';
@@ -27,7 +29,9 @@ export const SIM_MODULES: readonly GameModule[] = [
   calendarModule,
   worksModule,
   folkModule,
+  favorModule,
   mootModule,
+  errandsModule,
   directorModule,
   foesModule,
   terrorsModule,

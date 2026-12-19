@@ -1,17 +1,9 @@
-import type { BuildingKind, FoeKind, Need, Season, ShireId } from '../sim/types';
+import type { BuildingKind, Errand, FoeKind, Need, ShireId } from '../sim/types';
+import { BASICS, DOWNS, ALL, WOLVES, WIGHTS, RAIDERS, ETTINS, type ThreatRule } from './shireParts';
 
-/** One recurring trouble. The director sends a party every `every` seconds while it applies. */
-export interface ThreatRule {
-  kind: 'wolf' | 'wight' | 'raider' | 'ettin';
-  fromYear: number;
-  seasons: readonly Season[];
-  /** Seconds between parties within a season it applies to (the first comes `every / 2` in). */
-  every: number;
-  /** Party size in `fromYear`, growth per later year, and the cap. */
-  party: number;
-  perYear: number;
-  max: number;
-}
+export * from './shireParts';
+import { ERRANDS } from './errands';
+import { NEW_SHIRES } from './shires2';
 
 export interface CharterGoal {
   /** ≤ 24 characters, e.g. "30 folk". */
@@ -38,63 +30,22 @@ export interface ShireDef {
   goldRenown: number;
   threats: readonly ThreatRule[];
   terror: FoeKind;
+  /** Years in the reign (default `CAL.years`, 5). */
+  years?: number;
+  /** The errand chain, in order (design.md → "Errands"). None: everything is offered at once. */
+  errands?: readonly Errand[];
+  /** The oath sitting is held from this year's spring (default `OATH_RULES.fromYear`). */
+  oathsFrom?: number;
+  /** The terror's name on the banner and in the chronicle, if not its usual one. */
+  terrorName?: string;
+  /** Multipliers on the terror (default 1 each); `boats` adds boats to Skarde. */
+  terrorMul?: { hp?: number; dmg?: number; boats?: number };
+  /** Wyrdmark only: the depth it was generated at. */
+  depth?: number;
 }
 
-// Each shire offers everything the one before it did.
-const BASICS: readonly BuildingKind[] = [
-  'cot',
-  'farm',
-  'fisher',
-  'woodcutter',
-  'well',
-  'alehouse',
-  'market',
-  'hide',
-];
-const DOWNS: readonly BuildingKind[] = [...BASICS, 'minster', 'lodge', 'runestone'];
-const ALL: readonly BuildingKind[] = [...DOWNS, 'tower', 'smithy'];
-
-// The starting threat rules. Later shires copy them and turn a number or two.
-const WOLVES: ThreatRule = {
-  kind: 'wolf',
-  fromYear: 1,
-  seasons: [3],
-  every: 8,
-  party: 2,
-  perYear: 1,
-  max: 5,
-};
-/** `perYear` 0.5: the director rounds the party down, so wights go 1, 1, 2, 2. */
-const WIGHTS: ThreatRule = {
-  kind: 'wight',
-  fromYear: 2,
-  seasons: [2, 3],
-  every: 12,
-  party: 1,
-  perYear: 0.5,
-  max: 3,
-};
-const RAIDERS: ThreatRule = {
-  kind: 'raider',
-  fromYear: 2,
-  seasons: [1],
-  every: 14,
-  party: 2,
-  perYear: 1,
-  max: 6,
-};
-const ETTINS: ThreatRule = {
-  kind: 'ettin',
-  fromYear: 2,
-  seasons: [2],
-  every: 30,
-  party: 1,
-  perYear: 0,
-  max: 1,
-};
-
 /**
- * The five shires. Each map sets one problem: where the food, the wood and the houses
+ * The ten shires: the first five here, the next five in `shires2.ts`. Each map sets one problem: where the food, the wood and the houses
  * all want the same strip of meadow. `goldRenown` is an estimate; the balance pass tunes it.
  */
 export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
@@ -125,6 +76,7 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
     goldRenown: 1250,
     threats: [WOLVES],
     terror: 'greyback',
+    errands: ERRANDS.meadowham,
   },
   // One pond, and the barrow looks straight at it: watered farms sit where wights walk.
   barrowdown: {
@@ -154,6 +106,8 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
     goldRenown: 2000,
     threats: [WOLVES, WIGHTS],
     terror: 'barrowking',
+    years: 6,
+    errands: ERRANDS.barrowdown,
   },
   // The river bank feeds the burh and the shore is where the boats come in.
   saltmere: {
@@ -182,6 +136,8 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
     goldRenown: 1340,
     threats: [RAIDERS, WOLVES],
     terror: 'skarde',
+    years: 6,
+    errands: ERRANDS.saltmere,
   },
   // Five trees in the whole shire, beside the barrow road. Wood is the thing to hoard.
   ettinmoor: {
@@ -214,6 +170,8 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
       { ...WIGHTS, every: 11 },
     ],
     terror: 'grumgrim',
+    years: 6,
+    errands: ERRANDS.ettinmoor,
   },
   // Everything at once, each trouble from its own corner, and less in the store to meet it.
   wyrmfell: {
@@ -247,5 +205,8 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
       { ...RAIDERS, every: 13, perYear: 0.5 },
     ],
     terror: 'hrimfang',
+    years: 6,
+    errands: ERRANDS.wyrmfell,
   },
+  ...NEW_SHIRES,
 };

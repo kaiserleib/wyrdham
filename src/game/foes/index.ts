@@ -3,7 +3,6 @@
 // `spawnFoe` here and may leave its following (kind wolf, wight, raider) to this system.
 import { FOE_RULES, FOES } from '../../content/foes';
 import { HEROES } from '../../content/heroes';
-import { SHIRES } from '../../content/shires';
 import { addFear, damageBuilding, damageHero, findFoe, findHero } from '../../sim/combat';
 import { tileAtPx, tileIndex, tileTx, tileTy } from '../../sim/grid';
 import type { Building, EntityId, Foe, FoeKind, Hero, Season } from '../../sim/types';
@@ -163,7 +162,7 @@ function done(f: Foe, ex: FoeExtra): void {
 }
 
 function wolfSeason(w: World, season: Season): boolean {
-  const rules = SHIRES[w.run.shire].threats;
+  const rules = w.shire.threats;
   for (let i = 0; i < rules.length; i++) {
     const rule = rules[i];
     if (rule && rule.kind === 'wolf' && rule.seasons.includes(season)) return true;
