@@ -715,6 +715,12 @@ function reeve(name: string, skill: BotSkill, god: boolean): Bot {
         if (w.commands.length === 0 && read(w)) answer(w);
         return;
       }
+      if (w.moot.oathOffer !== null) {
+        // T24 stand-in: the bots swear nothing, so the spring moot never holds them up.
+        // T30 teaches them to choose.
+        if (w.commands.length === 0) issue(w, { type: 'oath', choice: -1 });
+        return;
+      }
       if (--wait > 0) return;
       wait = skill.reactTicks;
       if (w.commands.length > 0 || !read(w)) return;

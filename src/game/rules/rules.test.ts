@@ -355,8 +355,8 @@ describe('the whole game', () => {
     w.events.on('reignEnded', (e) => ends.push(`${e.cause} ${e.renown}`));
     w.events.on('runOver', (e) => ends.push(`over ${e.victory}`));
     startRun(w);
-    // Nobody answers the four petitions: each waits out its 20 frozen seconds.
-    for (let i = 0; i < (REIGN_SECONDS + 90) * 60 && w.phase === 'play'; i++) game.step(DT);
+    // Nobody answers the four petitions or the three spring moots: each waits out its 20 frozen seconds.
+    for (let i = 0; i < (REIGN_SECONDS + 180) * 60 && w.phase === 'play'; i++) game.step(DT);
     for (let i = 0; i < 10; i++) game.step(DT);
     expect(w.run).toMatchObject({ victory: true, cause: 'yule' });
     expect(w.run.score).toBe(renownOf(w));

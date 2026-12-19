@@ -514,10 +514,10 @@ describe('petitions', () => {
     }
   }
 
-  it('are eighteen, six per faction, with unique ids', () => {
-    expect(PETITIONS.length).toBe(18);
-    expect(new Set(PETITIONS.map((p) => p.id)).size).toBe(18);
-    for (const f of FACTIONS) expect(PETITIONS.filter((p) => p.faction === f).length).toBe(6);
+  it('are twenty-four, eight per faction, with unique ids', () => {
+    expect(PETITIONS.length).toBe(24);
+    expect(new Set(PETITIONS.map((p) => p.id)).size).toBe(24);
+    for (const f of FACTIONS) expect(PETITIONS.filter((p) => p.faction === f).length).toBe(8);
     for (const p of PETITIONS) expect(p.id).toMatch(new RegExp(`^${p.faction}_[a-z]+$`));
   });
 
@@ -565,7 +565,7 @@ describe('petitions', () => {
     }
   });
 
-  it('are a third promises, a third trades and a third dilemmas', () => {
+  it('are six promises, nine trades and nine dilemmas', () => {
     const others = (o: PetitionOption, own: string): number =>
       FAVOR.filter((f) => f !== own && (o.effect[f] ?? 0) < 0).length;
     const promises = PETITIONS.filter((p) => p.options[0].promise);
@@ -579,10 +579,12 @@ describe('petitions', () => {
         ),
     );
     expect(promises.length).toBe(6);
-    expect(dilemmas.length).toBe(6);
-    expect(trades.length).toBe(6);
+    expect(dilemmas.length).toBe(9);
+    expect(trades.length).toBe(9);
     for (const f of FACTIONS) {
       expect(promises.filter((p) => p.faction === f).length).toBe(2);
+      expect(dilemmas.filter((p) => p.faction === f).length).toBe(3);
+      expect(trades.filter((p) => p.faction === f).length).toBe(3);
     }
   });
 

@@ -77,6 +77,8 @@ export const SHIRES: Readonly<Record<ShireId, ShireDef>> = {
     threats: [WOLVES],
     terror: 'greyback',
     errands: ERRANDS.meadowham,
+    // The tutorial's first spring is quiet: a newcomer has no town to swear on.
+    oathsFrom: 2,
   },
   // One pond, and the barrow looks straight at it: watered farms sit where wights walk.
   barrowdown: {

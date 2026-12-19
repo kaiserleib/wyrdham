@@ -14,6 +14,7 @@ import { createCharterSheet, type CharterSheet } from './charter';
 import { createChronicler, flushChronicle, type Chronicler } from './chronicle';
 import { createCounsel, nextHint, type Counsel } from './counsel';
 import { createDoomsSheet, type DoomsSheet } from './dooms';
+import { createOathSheet, type OathSheet } from './oath';
 import { createPetitionSheet, petitionById, type PetitionSheet } from './petition';
 import {
   createStrip,
@@ -32,6 +33,7 @@ export { FYRD_NAME, PARTY_GAP, plainName, REPEAT } from './chronicle';
 export { HINT_PREFIX } from './counsel';
 export { DOOMS_ID } from './dooms';
 export { effectLines, effectParts, effectSummary } from './effects';
+export { CARD_H, OATH_BTN, OATH_ID, OATH_NONE_ID, oathCard, type OathCard } from './oath';
 export { NO_ID, PETITION_ID, SUMMARY_W, YES_ID } from './petition';
 export {
   HINT_SECONDS,
@@ -55,6 +57,7 @@ export interface SheetSet {
   dooms: DoomsSheet;
   charter: CharterSheet;
   petition: PetitionSheet;
+  oath: OathSheet;
   bounty: BountyCard;
   hero: HeroCard;
 }
@@ -144,6 +147,7 @@ function init(w: World): void {
     dooms: createDoomsSheet(w, close),
     charter: createCharterSheet(w, close),
     petition: createPetitionSheet(w, close),
+    oath: createOathSheet(w, close),
     bounty: createBountyCard(w),
     hero: createHeroCard(),
     strip: createStrip(),
@@ -179,6 +183,13 @@ function init(w: World): void {
   // Answered some other way (the headless safety, a bot): the sheet has nothing left to ask.
   w.events.on('petitionAnswered', () => {
     if (playUi.host(w).current === st.petition.sheet) playUi.closeSheet(w);
+  });
+  w.events.on('oathsOffered', () => {
+    st.oath.show(w.moot.oathOffer ?? []);
+    openPlain(w, st.oath.sheet);
+  });
+  w.events.on('oathSworn', () => {
+    if (playUi.host(w).current === st.oath.sheet) playUi.closeSheet(w);
   });
 }
 

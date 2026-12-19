@@ -165,6 +165,33 @@ registerGallerySection('Sheets', (root, g) => {
   add('petition: a trade', ({ world: w }) => {
     w.events.emit('petitionRaised', { id: 'monks_brawl', faction: 'monks' });
   });
+  add('oaths: the spring moot', ({ world: w }) => {
+    w.moot.oathOffer = [
+      {
+        id: 'ceorls_crofts',
+        faction: 'ceorls',
+        need: { houses: { level: 2, count: 12 } },
+        seasons: 4,
+        renown: 115,
+      },
+      { id: 'thegns_hero', faction: 'thegns', need: { heroLevel: 3 }, seasons: 6, renown: 140 },
+      { id: 'monks_silver', faction: 'monks', need: { silver: 215 }, seasons: 4, renown: 105 },
+    ];
+    w.events.emit('oathsOffered', { count: 3 });
+  });
+  add('oaths: two offers, the last Yule near', ({ world: w }) => {
+    w.moot.oathOffer = [
+      { id: 'thegns_kills', faction: 'thegns', need: { kills: 30 }, seasons: 99, renown: 160 },
+      {
+        id: 'monks_minster',
+        faction: 'monks',
+        need: { building: { kind: 'minster', count: 1 } },
+        seasons: 3,
+        renown: 100,
+      },
+    ];
+    w.events.emit('oathsOffered', { count: 2 });
+  });
   add('bounty card: the den, silver on it', ({ world: w }) => {
     const den = w.lairs[0]!;
     den.hp = den.maxHp * 0.6;

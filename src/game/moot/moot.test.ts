@@ -4,6 +4,7 @@ import { runSim } from '../../../tests/sim/harness';
 import { FAVOR, REIGN_SECONDS, SEASON_SECONDS, YEAR_SECONDS } from '../../content/economy';
 import { PROMISE_LINES } from '../../content/lines';
 import { DOOM_RULES, DOOMS, MOOT_RULES, PETITIONS, type PetitionDef } from '../../content/moot';
+import { OATH_RULES } from '../../content/oaths';
 import type { GameEvents } from '../../engine/events';
 import { doomSilver } from '../../sim/queries';
 import {
@@ -64,6 +65,10 @@ interface SetupOptions {
   shire?: ShireId;
   /** Extra modules between the calendar and the moot (works, folk). */
   more?: readonly GameModule[];
+  /** Modules after the moot (rules). */
+  after?: readonly GameModule[];
+  /** Let the spring moot sit. Off by default, so the older tests keep their clocks. */
+  oaths?: boolean;
 }
 
 // The moot alone on the calendar, so the numbers stay exact whatever the town does.
@@ -71,9 +76,16 @@ function setup(opts: SetupOptions = {}): Setup {
   const game = createGame({
     seed: opts.seed ?? 'moot',
     shire: opts.shire,
-    modules: [commandsModule, calendarModule, ...(opts.more ?? []), mootModule],
+    modules: [
+      commandsModule,
+      calendarModule,
+      ...(opts.more ?? []),
+      mootModule,
+      ...(opts.after ?? []),
+    ],
   });
   const w = game.world;
+  if (!opts.oaths) w.shire = { ...w.shire, oathsFrom: 99 };
   const log: Logged[] = [];
   for (const type of LOGGED) {
     w.events.on(type, (e) => log.push({ type, ...e } as Logged));
@@ -267,6 +279,8 @@ describe('petitions', () => {
             seasonsLeft: opt.promise.seasons,
             kept: opt.promise.kept,
             broken: opt.promise.broken,
+            renown: OATH_RULES.petitionRenown,
+            source: 'petition',
           });
         }
       }
@@ -624,8 +638,9 @@ describe('dooms', () => {
 });
 
 describe('the whole game', () => {
-  // Each unanswered petition costs the idle reeve 20 frozen seconds on top of the reign.
-  const LIMIT = REIGN_SECONDS + 4 * MOOT_RULES.autoAnswerSeconds + 10;
+  // Each unanswered petition and each spring moot costs the idle reeve 20 frozen seconds
+  // on top of the reign: four petitions and Meadowham's three moots in five years.
+  const LIMIT = REIGN_SECONDS + 7 * MOOT_RULES.autoAnswerSeconds + 10;
 
   it('an idle reign hears four petitions, one each autumn from year 2, and ends at Yule', () => {
     // Left alone the terror would end an idle reign in its last autumn or winter; under
@@ -643,7 +658,12 @@ describe('the whole game', () => {
     for (const e of answered) expect((JSON.parse(e.data) as { choice: number }).choice).toBe(1);
     // The reign is 20 seasons long whatever the moot does to the clock.
     expect(run.events.filter((e) => e.type === 'seasonChanged')).toHaveLength(20);
-    expect(run.result.ticks).toBeGreaterThan((REIGN_SECONDS + 79) * 60);
+    expect(run.result.ticks).toBeGreaterThan((REIGN_SECONDS + 139) * 60);
+    // The spring moot sat in years 2 to 4, and nobody swore anything.
+    const sworn = run.events.filter((e) => e.type === 'oathSworn');
+    expect(run.events.filter((e) => e.type === 'oathsOffered')).toHaveLength(3);
+    expect(sworn).toHaveLength(3);
+    for (const e of sworn) expect((JSON.parse(e.data) as { id: string }).id).toBe('');
   });
 
   it('the same seed raises the same petitions; no petition is asked twice in a reign', () => {

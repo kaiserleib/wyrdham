@@ -20,17 +20,9 @@ const UNMADE_SFX: string[] = [];
 // Events nothing emits / nothing listens to, on purpose. Keep both short and say why.
 // 1.1 events whose emitters land in wave 1 (T24 oaths, T25 errands); each ticket
 // takes its own off these lists.
-const NO_EMITTER: string[] = [
-  'oathsOffered',
-  'oathSworn',
-  'oathJudged',
-  'errandStarted',
-  'errandDone',
-  'buildingUnlocked',
-];
+const NO_EMITTER: string[] = ['errandStarted', 'errandDone', 'buildingUnlocked'];
 const NO_LISTENER: string[] = [
-  'oathsOffered',
-  'oathSworn',
+  // Nothing hears a judged oath until the 1.1 menus ticket (T29) wants it.
   'oathJudged',
   'errandStarted',
   'errandDone',
@@ -42,6 +34,7 @@ const NO_LISTENER: string[] = [
   'almsArrived',
   'bountyPaid',
   'promiseJudged',
+  'oathJudged',
   'reignEnded',
 ];
 

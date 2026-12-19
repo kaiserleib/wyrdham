@@ -702,6 +702,7 @@ describe('in the whole headless game', () => {
     for (let i = 0; i < YEAR_SECONDS * 2 * 60; i++) {
       game.step(DT);
       if (w.moot.pending) w.moot.pending = null;
+      if (w.moot.oathOffer) w.moot.oathOffer = null;
     }
     expect(alms).toBe(1);
     expect(lines).toBe(1);

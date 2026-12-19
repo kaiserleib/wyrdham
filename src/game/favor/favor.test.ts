@@ -67,7 +67,12 @@ function setup(more: readonly GameModule[] = [], opts: { god?: boolean } = {}): 
   w.town.mood = 40;
   w.town.food = 0;
   w.town.folk = 10;
-  game.step(DT);
+  // The spring moot would hold the clock: swear nothing at once.
+  const step = (): void => {
+    if (w.moot.oathOffer !== null) w.commands.push({ type: 'oath', choice: -1 });
+    game.step(DT);
+  };
+  step();
   return {
     game,
     w,
@@ -75,13 +80,13 @@ function setup(more: readonly GameModule[] = [], opts: { god?: boolean } = {}): 
     lines,
     left,
     run(seconds) {
-      for (let i = 0; i < Math.round(seconds / DT); i++) game.step(DT);
+      for (let i = 0; i < Math.round(seconds / DT); i++) step();
     },
     season() {
       const was = w.cal.season;
       for (let i = 0; w.cal.season === was; i++) {
         if (i > SEASON_SECONDS * 70) throw new Error('the calendar is not moving');
-        game.step(DT);
+        step();
       }
     },
     put(kind, tx, ty) {

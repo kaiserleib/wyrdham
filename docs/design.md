@@ -111,6 +111,8 @@ The player builds only the cot. Each day every finished house checks the needs o
 
 **Petitions.** On day `MOOT_RULES.day` (3) of each autumn from year `fromYear` (2): one petition not yet asked this reign, chosen by `world.rng` among those whose own `fromYear` has come, preferring a faction that has not spoken yet this reign. `moot.pending` is set, the clock stops, the petition sheet opens. Option 0 is the yes, option 1 the no. The answer (`{ type: 'petition', choice }`) applies the option's `Effect` and, if it has a `promise`, adds it to `moot.promises`. Promises are judged when their seasons run out (at a season change): `needMet` → `kept` effect, else `broken` (`promiseJudged`, a chronicle line). Headless only: unanswered for `autoAnswerSeconds`, option 1 is taken.
 
+**Oaths (1.1).** Each spring the moot also sits to hear the reeve swear: three priced offers, one a faction, banked as renown when kept. Petition promises are oaths too: a kept one banks `OATH_RULES.petitionRenown` (60), and whatever is still outstanding at the last Yule is judged there. The rules are under **Version 1.1 → Oaths**; there are 24 petitions (eight a faction: two promises, three trades, three dilemmas).
+
 **An `Effect`** adds to stores (never below 0), adds a mood mod (`mood` for `moodSeasons`, default 4), and moves favor (clamped 0..100).
 
 **Dooms** (`{ type: 'doom', id }`; `canDoom`): cost taken, `effect` applied, cooldown set in seasons.
@@ -361,7 +363,7 @@ A faction crossing into another tier emits `favorTier` and a chronicle line ("Th
 
 An oath is a promise the reeve chooses for renown. The petition promises of 1.0 stay and are oaths too.
 
-**The oath sitting.** On day `OATH_RULES.day` (5) of every spring from year `ShireDef.oathsFrom` (default 1), except the last year, while fewer than `OATH_RULES.max` (3) oaths are outstanding: the clock stops and the **oath sheet** opens with three offers, one per faction. Tap an offer to swear it (`{ type: 'oath', choice: 0..2 }`), or **SWEAR NONE** (`choice: -1`). Headless only: unanswered for `MOOT_RULES.autoAnswerSeconds`, none is sworn.
+**The oath sitting.** On day `OATH_RULES.day` (5) of every spring from year `ShireDef.oathsFrom` (default 1; Meadowham 2, so the tutorial's first spring is quiet), except the last year, while fewer than `OATH_RULES.max` (3) oaths are outstanding: the clock stops and the **oath sheet** opens with three offers, one per faction. Tap an offer to swear it (`{ type: 'oath', choice: 0..2 }`), or **SWEAR NONE** (`choice: -1`). Headless only: unanswered for `MOOT_RULES.autoAnswerSeconds`, none is sworn.
 
 **An offer** is made from that faction's templates (`OATHS[faction]`) by `world.rng`, among those whose building is on offer and whose need isn't already met. Each card shows the faction badge, the need ("12 crofts"), the deadline ("by spring, year 4"), and the price in renown. Templates (starting values; `cur` is the town's current count):
 
@@ -379,9 +381,9 @@ An oath is a promise the reeve chooses for renown. The petition promises of 1.0 
 | Monks | longhouses (minster offered) | cur + 2 | 6 | 140 |
 | Monks | rune stones (offered) | cur + 1 | 4 | 90 |
 
-Price = base × (1 + `OATH_RULES.perYear` (0.15) × (year − 1)), rounded to 5, × 1.25 with the Abbot's Ledger. A deadline past the last Yule is the last Yule.
+Price = base × (1 + `OATH_RULES.perYear` (0.15) × (year − 1)), rounded to 5, × 1.25 with the Abbot's Ledger and rounded to 5 again. Food and silver targets are rounded up to 5. An oath already sworn and outstanding is not offered again. A deadline past the last Yule is the last Yule.
 
-**Judgement.** An oath is judged when its seasons run out, and every outstanding oath is judged at the last Yule (before the judgement screen; an oath met then is kept). Kept: its price is banked in `run.oathRenown`, its faction gains `OATH_RULES.keptFavor` (10), sfx `goal`, a gold chronicle line. Broken: its faction loses `brokenFavor` (12) and half its price is taken from `run.oathRenown` (which may go negative; total renown never shows below 0). Petition promises have a fixed `renown` (60) and keep their own favor effects.
+**Judgement.** An oath is judged when its seasons run out, and every outstanding oath is judged at the last Yule (before the judgement screen; an oath met then is kept). Kept: its price is banked in `run.oathRenown`, its faction gains `OATH_RULES.keptFavor` (10), sfx `goal`, a gold chronicle line. Broken: its faction loses `brokenFavor` (12) and half its price (`brokenShare`, rounded to a whole number) is taken from `run.oathRenown` (which may go negative; total renown never shows below 0). Petition promises have a fixed `renown` (60) and keep their own favor effects.
 
 **Renown.** A new renown part, "Oaths", is `run.oathRenown`. Banked renown is safe from the terror: it is the steady way to score.
 
