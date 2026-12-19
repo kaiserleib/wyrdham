@@ -169,10 +169,10 @@ All foes walk in straight lines over any terrain at their speed (no pathfinding;
 
 **Lairs** (`LAIRS`): den, barrow, cave. Each has hp, can only be hurt by heroes on a bounty, and once cleared sends nothing more (`lairCleared`, +renown). Raiders have no lair.
 
-**The director** (`director` module) reads the shire's `threats`: for each rule, while `cal.year ≥ fromYear` and the season is listed, a party comes every `every` seconds (the first `every / 2` into the season), of size `min(max, party + perYear × (year − fromYear))`. No ordinary parties are sent once the terror has arrived.
+**The director** (`director` module) reads the shire's `threats`: for each rule, while `cal.year ≥ fromYear` and the season is listed, a party comes every `every` seconds (the first `every / 2` into the season), of size `min(max, party + perYear × (year − fromYear))`. No ordinary parties are sent once the terror has arrived. Where a shire has several lairs of one kind (Holloway's two dens, Grimsdyke's two caves), each party comes from the next uncleared one in turn, so clearing one moves the trouble and does not lessen it; nothing comes once all of that kind are cleared. A rule whose lair kind is not on the map at all sends its parties in over the map's edge (Holloway's ettin). A season is 15 s, so the first party comes only if `every / 2` is under 15, and a second only if `every × 1.5` is.
 
 ### Terrors (`terrors` module; `TERROR_RULES`)
-One per shire (`ShireDef.terror`), arriving on day 4 of the last autumn with `terrorArrived`, a banner, the battle song and a horn. A terror never flees and can't be bought off. If it dies: `terrorSlain`, renown, and whoever struck last gets the xp. The reign still ends at Yule. They are tuned so that an undefended hall falls to each of them before Yule, a burh with two heroes, a tower or two and a smithy usually holds, and a well-defended one can kill it.
+One per shire (`ShireDef.terror`), arriving on day 4 of the last autumn with `terrorArrived`, a banner, the battle song and a horn. A terror never flees and can't be bought off. If it dies: `terrorSlain`, renown, and whoever struck last gets the xp. The reign still ends at Yule. A shire may field a stronger form (`ShireDef.terrorMul`): `hp` multiplies its hit points at arrival, `dmg` every harm it deals itself (blows on buildings and heroes, Hrimfang's breath) but not its following's, and `boats` adds boats to Skarde. `ShireDef.terrorName` renames it; the banner, the hp bar and the chronicle take their words from `terrorLines(w.shire)` (`content/shires2.ts`). They are tuned so that an undefended hall falls to each of them before Yule, a burh with two heroes, a tower or two and a smithy usually holds, and a well-defended one can kill it.
 
 | Terror | Shire | Does |
 |---|---|---|
@@ -184,7 +184,7 @@ One per shire (`ShireDef.terror`), arriving on day 4 of the last autumn with `te
 
 ## Levels / content roster
 
-Five shires (`src/content/shires.ts`): a hand-made 10 × 12 map, starting stores, the buildings on offer, a charter of two or three goals, the threat rules, the terror and the gold renown mark.
+Ten shires (the first five in `src/content/shires.ts`, shires 6 to 10 in `src/content/shires2.ts` with their errand chains and terror lines): a hand-made 10 × 12 map, starting stores, the buildings on offer, a charter of two or three goals, the threat rules, the terror and the gold renown mark.
 
 | # | Shire | Land | Buildings on offer | Charter | Trouble | Terror |
 |---|---|---|---|---|---|---|
@@ -193,6 +193,11 @@ Five shires (`src/content/shires.ts`): a hand-made 10 × 12 map, starting stores
 | 3 | Saltmere | sea along the south and a river mouth, two landings | + tower, smithy | 40 folk; 100 silver | raiders in summer from year 2; wolves | Skarde Redsail |
 | 4 | Ettinmoor | much rock, a cave, only a small wood, a tarn | all | 45 folk; 10 crofts; a rune stone | ettins in autumn from year 2; wights | Grum-and-Grim |
 | 5 | Wyrmfell | a bit of everything; den, barrow and one landing | all | 35 folk; 80 silver; a lair cleared | wolves, wights, raiders | Hrimfang |
+| 6 | Fenwick | fen: channels of water, islets of meadow, reeds in the corners, a barrow on its own isle, two landings up the channels | all | 45 folk; a minster; 120 silver | wights from year 1, autumn and winter, two a season; raiders in summer from year 2 | The Fen-King (the Barrow-King, hp × 1.3) |
+| 7 | Holloway | deep wood round one clearing, a den at each end, a brook | all | 45 folk; 10 crofts; both dens cleared | wolves in autumn and winter, from each den in turn; an ettin over the map's edge each autumn from year 3 | Greyback's Dam (Greyback, hp × 1.4, damage × 1.2) |
+| 8 | Twyford | a river across the map with two fords and a landing at each end; all the wood and the den on the far bank | all | 50 folk; 120 silver; 2 longhouses | raiders in summer from year 2, at either landing; wolves | Skarde Redsail, with three boats |
+| 9 | Grimsdyke | a dyke of rock across the map with one gate and a cave at each end, a barrow south of it, a river north | all | 45 folk; 2 rune stones; a lair cleared | two ettins an autumn from year 2, one from each cave; wights | Grum-and-Grim (hp × 1.3, damage × 1.15) |
+| 10 | Kingsburh | a river, a wood, a den, a barrow, a cave and a landing | all | 55 folk; 3 longhouses; 2 lairs cleared | wolves, wights, raiders and an ettin, all from year 1 | Hrimfang (hp × 1.35) |
 
 **Difficulty targets** (checked by the integration ticket's bots): the typical bot finishes Meadowham with the hall standing in ≥ 9 of 10 seeds and meets its charter in ≥ 6; each later shire loses about one seed in ten more (Wyrmfell: hall standing ≥ 5 of 10, charter ≥ 2). The expert bot earns gold on Meadowham in ≥ 7 of 10. An idle player always loses folk but never the hall before the terror, and always loses the reign to it. `tests/sim/playthrough.test.ts` checks all of this with a tolerance of one seed, and `tickets/T20-BALANCE.md` holds the table. The charter is judged at Yule, 26 seconds into the terror's attack, so goals are things a fight doesn't usually take away (folk, houses, the hoard, a lair cleared), not living heroes. `goldRenown` is set per shire from what the expert bot earns there; it does not rise from shire to shire (Barrowdown's longhouses are worth the most).
 
@@ -420,7 +425,7 @@ The first five keep their maps and roles. Five new ones follow, each with its ow
 
 | # | Shire | Land | Trouble | Terror | Years |
 |---|---|---|---|---|---|
-| 6 | Fenwick | fen: water in channels, islets of meadow, reeds (forest) on the margins, a barrow on an island, two landings inside the fen | wights from year 1 in autumn and winter; raiders in punts each summer | the Fen-King (Barrow-King, hp × 1.3) | 6 |
+| 6 | Fenwick | fen: water in channels, islets of meadow, reeds (forest) on the margins, a barrow on an island, two landings inside the fen | wights from year 1 in autumn and winter; raiders in punts each summer from year 2 | the Fen-King (Barrow-King, hp × 1.3) | 6 |
 | 7 | Holloway | deep wood with two dens, a clearing in the middle, a brook | wolves in autumn and winter from both dens; an ettin each autumn from year 3 (edge) | Greyback's Dam (Greyback, hp × 1.4, dmg × 1.2) | 7 |
 | 8 | Twyford | a river splitting the map with two fords, landings at both ends | raiders every summer from both ends; wolves | Skarde Redsail (three boats, `TERROR_RULES.skarde.boats` + 1 via `terrorMul.boats`) | 7 |
 | 9 | Grimsdyke | an old earthwork ridge of rock across the map, a cave on each side, a barrow | ettins from both caves; wights | Grum-and-Grim (hp × 1.3, dmg × 1.15) | 7 |

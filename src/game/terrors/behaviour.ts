@@ -13,6 +13,7 @@ import {
   centreX,
   centreY,
   doorY,
+  dmgMul,
   dropTarget,
   face,
   fightHeroes,
@@ -172,7 +173,8 @@ export function landCrew(w: World, x: number, y: number): void {
 export function skarde(w: World, f: Foe, ex: TerrorExtra, dt: number): void {
   const rules = TERROR_RULES.skarde;
   ex.boatT += dt;
-  if (ex.boats < rules.boats && ex.boatT >= ex.boats * rules.boatGap) {
+  const boats = rules.boats + (w.shire.terrorMul?.boats ?? 0);
+  if (ex.boats < boats && ex.boatT >= ex.boats * rules.boatGap) {
     const plot = boatLanding(w, ex.boats);
     ex.boats++;
     if (plot >= 0) landCrew(w, tileCx(tileTx(plot)), tileCy(tileTy(plot)));
@@ -286,7 +288,7 @@ export function hrimfang(w: World, f: Foe, ex: TerrorExtra, dt: number): void {
       y1: footY(b) - 8,
       kind: 'frost',
     });
-    damageBuilding(w, b, rules.breathPerSec * rules.puffEvery);
+    damageBuilding(w, b, rules.breathPerSec * rules.puffEvery * dmgMul(w));
     if (b.hp <= 0) {
       addFear(w, FOES.hrimfang.fear);
       takeOff(f, ex);

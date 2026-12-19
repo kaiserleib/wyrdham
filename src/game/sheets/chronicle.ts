@@ -14,13 +14,13 @@ import {
   HOUSE_LINES,
   LAIR_LINES,
   SEASON_LINES,
-  TERROR_LINES,
   THREAT_LINES,
   TITHE_LINES,
   WATCH_NAME,
   type Lines,
 } from '../../content/lines';
 import { BYNAMES } from '../../content/names';
+import { terrorLines } from '../../content/shires2';
 import { createRng, type Rng } from '../../engine/rng';
 import { findHero } from '../../sim/combat';
 import type { EntityId, FoeKind } from '../../sim/types';
@@ -112,13 +112,13 @@ export function createChronicler(w: World): Chronicler {
     if (w.run.time - c.lastSpawn[e.kind] >= PARTY_GAP) c.due[e.kind] = true;
     c.lastSpawn[e.kind] = w.run.time;
   });
-  ev.on('terrorArrived', (e) => {
+  ev.on('terrorArrived', () => {
     c.terror = true;
-    const lines = TERROR_LINES[e.kind as keyof typeof TERROR_LINES];
+    const lines = terrorLines(w.shire);
     if (lines) say(w, lines.arrived, 'bad');
   });
   ev.on('terrorSlain', (e) => {
-    const lines = TERROR_LINES[e.kind as keyof typeof TERROR_LINES];
+    const lines = terrorLines(w.shire);
     if (lines) say(w, fill(lines.slain, { name: doer(w, e.byHero) }), 'good');
   });
 

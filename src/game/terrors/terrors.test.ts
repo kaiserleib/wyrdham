@@ -549,6 +549,91 @@ describe('the end of a terror', () => {
   });
 });
 
+describe('a shire’s stronger terror (terrorMul, terrorName)', () => {
+  it('has its hit points multiplied, and its following left as it was', () => {
+    for (const shire of ['fenwick', 'holloway', 'grimsdyke', 'kingsburh'] as const) {
+      const { game, w } = setup(shire);
+      run(game, 0.6);
+      const f = terror(w);
+      const mul = SHIRES[shire].terrorMul?.hp as number;
+      expect(mul, shire).toBeGreaterThan(1);
+      expect(f.maxHp, shire).toBe(Math.round(FOES[f.kind].hp * mul));
+      expect(f.hp, shire).toBe(f.maxHp);
+    }
+    const { game, w } = setup('holloway');
+    run(game, 0.6);
+    const pack = foesOf(w, 'wolf');
+    expect(pack).toHaveLength(TERROR_RULES.greyback.pack);
+    for (const wolf of pack) expect(wolf.maxHp).toBe(FOES.wolf.hp);
+  });
+
+  it('a shire without one leaves the terror as it is in the table', () => {
+    const { game, w } = setup('meadowham');
+    run(game, 0.6);
+    expect(terror(w).maxHp).toBe(FOES.greyback.hp);
+  });
+
+  it('hits buildings and heroes that much harder', () => {
+    const mul = SHIRES.grimsdyke.terrorMul?.dmg as number;
+    expect(mul).toBeGreaterThan(1);
+    const { game, w, log } = setup('grimsdyke');
+    const hall = hallOf(w);
+    const hits: number[] = [];
+    let hp = hall.hp;
+    until(
+      game,
+      () => {
+        if (hall.hp < hp) hits.push(hp - hall.hp);
+        hp = hall.hp;
+        return hits.length >= 2 || log.includes('hall destroyed');
+      },
+      90,
+    );
+    expect(hits[0]).toBeCloseTo(FOES.grumgrim.dmg * mul, 5);
+
+    // Greyback's Dam bites a huscarl harder than Greyback does; her pack bites as wolves do.
+    const bites = (shire: ShireId): number[] => {
+      const s = setup(shire);
+      run(s.game, 0.6);
+      const g = terror(s.w);
+      const dealt: number[] = [];
+      s.w.events.on('hit', (e) => {
+        if (e.on === 'hero') dealt.push(e.dmg);
+      });
+      hero(s.w, 'huscarl', g.x + 6, g.y);
+      run(s.game, 3);
+      return dealt;
+    };
+    const dam = FOES.greyback.dmg * (SHIRES.holloway.terrorMul?.dmg as number);
+    expect(Math.max(...bites('meadowham'))).toBe(FOES.greyback.dmg);
+    expect(Math.max(...bites('holloway'))).toBeCloseTo(dam, 5);
+    expect(bites('holloway')).toContain(FOES.wolf.dmg);
+  });
+
+  it('Hrimfang’s breath is not multiplied where only his hit points are', () => {
+    expect(SHIRES.kingsburh.terrorMul?.dmg).toBeUndefined();
+    const { game, w } = setup('kingsburh');
+    const hall = hallOf(w);
+    until(game, () => hall.hp < hall.maxHp, 60);
+    const { breathPerSec, puffEvery } = TERROR_RULES.hrimfang;
+    expect(hall.maxHp - hall.hp).toBeCloseTo(breathPerSec * puffEvery, 5);
+  });
+
+  it('Skarde lands one boat more in Twyford, the third back at the first landing', () => {
+    const { game, w } = setup('twyford');
+    const { boats, perBoat, boatGap } = TERROR_RULES.skarde;
+    const extra = SHIRES.twyford.terrorMul?.boats as number;
+    expect(extra).toBe(1);
+    run(game, 0.6 + boatGap * (boats + extra) + 1);
+    const crew = foesOf(w, 'raider');
+    expect(crew).toHaveLength(perBoat * (boats + extra));
+    const at = crew.map((r) => partyLanding(w, r.id));
+    expect(new Set(at).size).toBe(2);
+    expect(at[perBoat * boats]).toBe(at[0]);
+    expect(w.foes.droppedSpawns).toBe(0);
+  });
+});
+
 describe('the whole game', () => {
   it.each(SHIRE_IDS)('%s: under god the hall stands through the last winter', (shire) => {
     const game = createHeadlessGame({ seed: 'terrors', shire, god: true });

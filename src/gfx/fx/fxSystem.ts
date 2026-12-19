@@ -1,5 +1,6 @@
 import { FOES } from '../../content/foes';
 import { TERROR_LINES, type TerrorLines } from '../../content/lines';
+import { terrorLines } from '../../content/shires2';
 import type { GameEvents } from '../../engine/events';
 import { createRng, type Rng } from '../../engine/rng';
 import { platform, type HapticKind } from '../../platform';
@@ -484,7 +485,10 @@ export class Fx {
   };
 
   private readonly onTerror = (e: GameEvents['terrorArrived']): void => {
-    const lines = TERROR_TEXT[e.kind];
+    // The shire's own name for its terror, when the event is about that terror.
+    const def = this.w?.shire;
+    const lines =
+      (def && def.terror === e.kind ? terrorLines(def) : undefined) ?? TERROR_TEXT[e.kind];
     this.banner.show(lines?.title ?? FOES[e.kind].name.toUpperCase(), lines?.subtitle ?? '');
     this.sfx('horn');
   };

@@ -89,6 +89,11 @@ export function heroNear(w: World, f: Foe): Hero | null {
   return best;
 }
 
+/** What the shire in play multiplies every harm its terror does by (`ShireDef.terrorMul.dmg`). */
+export function dmgMul(w: World): number {
+  return w.shire.terrorMul?.dmg ?? 1;
+}
+
 /** A blow at a hero when one is due and it is within reach. */
 export function bite(w: World, f: Foe, h: Hero): void {
   const dx = h.x - f.x;
@@ -97,7 +102,7 @@ export function bite(w: World, f: Foe, h: Hero): void {
   const reach = FOE_RULES.meleePx + Math.max(0, f.r - 5);
   if (dx * dx + dy * dy > reach * reach || f.attackT > 0) return;
   f.attackT = FOES[f.kind].attackEvery;
-  damageHero(w, h, FOES[f.kind].dmg);
+  damageHero(w, h, FOES[f.kind].dmg * dmgMul(w));
 }
 
 /**
@@ -171,7 +176,7 @@ export function face(f: Foe, x: number): void {
 export function strike(w: World, f: Foe, b: Building): boolean {
   if (f.attackT > 0) return false;
   f.attackT = FOES[f.kind].attackEvery;
-  damageBuilding(w, b, FOES[f.kind].dmg);
+  damageBuilding(w, b, FOES[f.kind].dmg * dmgMul(w));
   if (b.hp > 0) return false;
   addFear(w, FOES[f.kind].fear);
   return true;
