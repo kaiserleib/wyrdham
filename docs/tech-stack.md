@@ -145,7 +145,7 @@ Every feature is a `GameModule` exported from its folder's `index.ts`: an option
 
 Presentation, after the sim: `land` (terrain, z 0), `townview` (buildings, walkers, foes, heroes, z 40; it also has a system, which walks the folk and times the building pop and flash), `gfx/fx` (z 70, 95; the sky and weather at 65), `playui` (top bar, bottom bar, plot cursor, build drawer and the sheet host that draws every sheet, z 100), `sheets` (dooms, charter, petition and bounty sheets, which the play UI's host draws, and the chronicle strip, z 105).
 
-**Draw z:** playui slide −2, fx shake −1, land 0, town 40, sky 65, fx 70, fx overlay 95, slide restore 99, play UI and every sheet 100, chronicle strip 105.
+**Draw z:** playui slide −2, fx shake −1, land 0, town 40, errand plots 41, sky 65, fx 70, fx overlay 95, slide restore 99, play UI and every sheet 100, chronicle strip 105.
 
 **The map slide.** When a sheet covers the lower map, the play UI shifts everything drawn between z −2 and z 99 upward by changing `r.offsetY` (the same trick as the fx shake), so the selected plot stays visible. Layers in that band just draw in playfield coordinates.
 

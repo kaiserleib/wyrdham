@@ -5,6 +5,7 @@ import { addFear } from '../../sim/combat';
 import type { Building, BuildingKind, HeirloomId } from '../../sim/types';
 import { placeBuilding, removeBuilding, type World } from '../../sim/world';
 import { calendarModule } from '../calendar';
+import { skipErrands } from '../errands';
 import { createGame, createHeadlessGame, type Game } from '../game';
 import { folkModule, houseNeeds, houseStatus, moodParts, titheNow } from './index';
 
@@ -693,6 +694,8 @@ describe('in the whole headless game', () => {
   it('an idle burh eats its stores, gets the grain cart once and keeps two souls', () => {
     const game = createHeadlessGame({ seed: 'folk' });
     const w = game.world;
+    // No tutorial holding the calendar: two years of ticks are two years.
+    skipErrands(w);
     let alms = 0;
     let lines = 0;
     w.events.on('almsArrived', () => alms++);

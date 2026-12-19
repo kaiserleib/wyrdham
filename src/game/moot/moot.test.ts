@@ -625,7 +625,8 @@ describe('dooms', () => {
 
 describe('the whole game', () => {
   // Each unanswered petition costs the idle reeve 20 frozen seconds on top of the reign.
-  const LIMIT = REIGN_SECONDS + 4 * MOOT_RULES.autoAnswerSeconds + 10;
+  // The tutorial's two held errands cost it 30 s each as well.
+  const LIMIT = REIGN_SECONDS + 4 * MOOT_RULES.autoAnswerSeconds + 10 + 60;
 
   it('an idle reign hears four petitions, one each autumn from year 2, and ends at Yule', () => {
     // Left alone the terror would end an idle reign in its last autumn or winter; under

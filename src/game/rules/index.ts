@@ -182,6 +182,8 @@ export function fastForward(w: World, startT: number): void {
   let ticks = Math.ceil(until / SKIP_DT) + 600;
   while (w.run.time < until - 1e-9 && w.phase === 'play' && ticks-- > 0) {
     bot.decide(w);
+    // A calendar held by an errand costs the skip nothing (the hold has its own cap).
+    if (w.clockHeld) ticks++;
     if (!stepSim(w, SKIP_DT)) {
       // A bare world with no game around it: only the clock can move.
       w.run.time = until;

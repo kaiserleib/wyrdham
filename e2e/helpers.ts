@@ -306,6 +306,15 @@ export async function begin(page: Page): Promise<void> {
   await waitForBars(page);
 }
 
+/**
+ * Meadowham without its tutorial: no errand holds the calendar or keeps a building out of
+ * the drawer. For tests about the clock and the town, not the errands.
+ */
+export function skipTutorial(page: Page): Promise<void> {
+  return page.evaluate(`import('/src/game/errands/index.ts')
+    .then((m) => { m.skipErrands(window.__game.world); })`);
+}
+
 // The screens are canvas, so what a menu shows is read from the model it draws
 // (src/scenes/models.ts) over the live save. These run as strings: the page imports the
 // same modules the game already loaded, and the test runner never tries to resolve them.

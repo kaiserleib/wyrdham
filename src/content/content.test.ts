@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FONT_UI, glyphFor } from '../gfx/font';
-import { createWorld } from '../sim/world';
+import { createWorld, reignYears, startOffered } from '../sim/world';
 import {
   DOOM_IDS,
   FACTIONS,
@@ -14,6 +14,7 @@ import {
   type LairKind,
 } from '../sim/types';
 import { BUILDABLE, BUILDINGS } from './buildings';
+import { ERRAND_LINES, ERRAND_RULES, ERRANDS, UNLOCK_LINES } from './errands';
 import { FOES } from './foes';
 import * as L from './lines';
 import { PETITIONS, type PetitionOption } from './moot';
@@ -208,6 +209,158 @@ describe('shires', () => {
       expect(Number.isInteger(gold), id).toBe(true);
       expect(gold, id).toBeGreaterThanOrEqual(500);
     }
+  });
+});
+
+describe('errands', () => {
+  const SCRIPTED = ['meadowham', 'barrowdown', 'saltmere', 'ettinmoor', 'wyrmfell'] as const;
+  const SAY_MAX = 60;
+
+  it('the first five shires each have a chain, and it is the one in ERRANDS', () => {
+    for (const id of SCRIPTED) expect(SHIRES[id].errands).toBe(ERRANDS[id]);
+    expect(ERRANDS.meadowham.length).toBe(13);
+    for (const id of SCRIPTED.slice(1)) {
+      expect(ERRANDS[id].length, id).toBeGreaterThanOrEqual(4);
+      expect(ERRANDS[id].length, id).toBeLessThanOrEqual(7);
+    }
+  });
+
+  for (const id of SHIRE_IDS) {
+    const def = SHIRES[id];
+    const chain = def.errands ?? [];
+    if (chain.length === 0) continue;
+
+    describe(id, () => {
+      it('orders that fit the strip, each with one need', () => {
+        for (const e of chain) {
+          expect(e.text.length, e.text).toBeGreaterThan(0);
+          expect(e.text.length, e.text).toBeLessThanOrEqual(34);
+          expect(drawable(e.text), e.text).toBe(true);
+          expect(drawable(ERRAND_LINES.done + e.text), e.text).toBe(true);
+          expect(Object.keys(e.need).length, e.text).toBe(1);
+          expect(Object.values(e.need)[0], e.text).toBeTruthy();
+        }
+        expect(new Set(chain.map((e) => e.text)).size).toBe(chain.length);
+      });
+
+      it('Wuffa has a short word for each', () => {
+        for (const e of chain) {
+          expect(e.say, e.text).toBeTruthy();
+          expect((e.say as string).length, e.say).toBeLessThanOrEqual(SAY_MAX);
+          expect(drawable(e.say as string), e.say).toBe(true);
+        }
+      });
+
+      it('pays 10 to 30 renown each, and rewards in the usual sizes', () => {
+        for (const e of chain) {
+          expect(e.renown, e.text).toBeGreaterThanOrEqual(10);
+          expect(e.renown, e.text).toBeLessThanOrEqual(30);
+          for (const v of Object.values(e.reward ?? {})) {
+            expect(v, e.text).toBeGreaterThan(0);
+            expect(v, e.text).toBeLessThanOrEqual(30);
+          }
+        }
+      });
+
+      it('lights plots that are on the map: open meadow, or a lair', () => {
+        for (const e of chain) {
+          for (const [tx, ty] of e.plots ?? []) {
+            expect('.DBC', `${e.text} (${tx}, ${ty})`).toContain(at(def.map, tx, ty) || '?');
+          }
+          // A plot to build on can take the building.
+          const kind = e.need.building?.kind;
+          if (!kind || !e.plots) continue;
+          for (const [tx, ty] of e.plots) {
+            expect(at(def.map, tx, ty), e.text).toBe('.');
+            const near = (chars: string, diag: boolean): boolean =>
+              [-1, 0, 1].some((dy) =>
+                [-1, 0, 1].some(
+                  (dx) =>
+                    (dx || dy) &&
+                    (diag || !dx || !dy) &&
+                    chars.includes(at(def.map, tx + dx, ty + dy) || ' '),
+                ),
+              );
+            if (BUILDINGS[kind].needs === 'water') expect(near(WATER, false), e.text).toBe(true);
+            if (BUILDINGS[kind].needs === 'forest') expect(near(FOREST, true), e.text).toBe(true);
+            // A farm is sent to the water for its half again.
+            if (kind === 'farm') expect(near(WATER, true), e.text).toBe(true);
+          }
+        }
+      });
+
+      it('stages only what the shire offers, each kind once, and holds nothing back for ever', () => {
+        const unlocked = chain.flatMap((e) => e.unlocks ?? []);
+        expect(new Set(unlocked).size).toBe(unlocked.length);
+        for (const k of unlocked) {
+          expect(def.buildings, k).toContain(k);
+          expect(UNLOCK_LINES[k], k).toBeTruthy();
+        }
+        const start = startOffered(def);
+        for (const k of def.buildings)
+          expect(start.includes(k) || unlocked.includes(k), k).toBe(true);
+        for (const k of ['cot', 'farm', 'woodcutter'] as const) expect(start).toContain(k);
+      });
+
+      it('asks only for what is on offer by then, and what the shire can do', () => {
+        const offered = new Set(startOffered(def));
+        chain.forEach((e) => {
+          for (const k of e.unlocks ?? []) offered.add(k);
+          const kind = e.need.building?.kind;
+          if (kind) expect(offered.has(kind), e.text).toBe(true);
+          if (e.need.houses) expect(offered.has('well'), e.text).toBe(true);
+          if (e.need.houses?.level === 3) expect(offered.has('minster'), e.text).toBe(true);
+          if (e.need.heroLevel !== undefined || e.need.bounties !== undefined) {
+            expect(offered.has('hide') || offered.has('lodge'), e.text).toBe(true);
+          }
+          if (e.need.lairsCleared !== undefined) {
+            expect(plots(def.map, 'DBC').length, e.text).toBeGreaterThanOrEqual(
+              e.need.lairsCleared,
+            );
+          }
+        });
+      });
+
+      it('has every staged building in the drawer by the end of year 2, whatever the reeve does', () => {
+        // Errands nobody does are let lie after `passDays`, one after another.
+        const lastUnlock = chain.reduce((n, e, i) => (e.unlocks?.length ? i : n), -1);
+        // The tutorial is the exception: it stages the whole drawer down its length.
+        if (id === 'meadowham') return;
+        const worst = lastUnlock * (ERRAND_RULES.passDays + ERRAND_RULES.gapDays);
+        expect(worst).toBeLessThanOrEqual(2 * 4 * 15 + 2);
+        expect(reignYears(def)).toBeGreaterThan(2);
+      });
+    });
+  }
+
+  it('Meadowham opens with a cot, a farm and a woodcutter, and holds the first two steps', () => {
+    expect([...startOffered(SHIRES.meadowham)].sort()).toEqual(['cot', 'farm', 'woodcutter']);
+    expect(ERRANDS.meadowham.map((e) => e.hold === true)).toEqual([
+      true,
+      true,
+      ...ERRANDS.meadowham.slice(2).map(() => false),
+    ]);
+    expect(ERRANDS.meadowham[9]?.need).toEqual({ bounties: 1 });
+    expect(ERRANDS.meadowham[10]?.need).toEqual({ oaths: 1 });
+    expect(ERRANDS.meadowham[6]?.unlocks).toEqual(['fisher']);
+    // Only the tutorial holds the calendar.
+    for (const id of SCRIPTED.slice(1)) expect(ERRANDS[id].some((e) => e.hold)).toBe(false);
+  });
+
+  it('has lines that fit the strip', () => {
+    for (const line of [
+      ...Object.values(UNLOCK_LINES),
+      ERRAND_LINES.passed,
+      ERRAND_LINES.unlocked,
+    ]) {
+      expect(line.length, line).toBeLessThanOrEqual(L.LINE_MAX);
+      expect(drawable(line), line).toBe(true);
+    }
+    for (const k of BUILDABLE) {
+      if (!['cot', 'farm', 'woodcutter'].includes(k)) expect(UNLOCK_LINES[k], k).toBeTruthy();
+    }
+    expect(ERRAND_RULES.passDays).toBeGreaterThanOrEqual(4 * 15);
+    expect(ERRAND_RULES.holdMax).toBeLessThanOrEqual(60);
   });
 });
 

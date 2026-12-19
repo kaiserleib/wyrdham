@@ -5,6 +5,7 @@ import { tileIndex } from '../../sim/grid';
 import type { Command } from '../../sim/types';
 import { createWorld, placeBuilding, type World } from '../../sim/world';
 import type { Sheet } from '../../ui';
+import { skipErrands } from '../errands';
 import { viewOf } from '../view';
 import { playUi, playUiLayout, playuiModule, slideFor, TAP_SLOP } from './index';
 import { PAUSE_HIT_CSS } from './layout';
@@ -36,6 +37,13 @@ function tapItem(w: World, id: string): void {
 /** Lets every slide finish. */
 function settle(w: World): void {
   for (let i = 0; i < 40; i++) playUi.update(w, 1 / 60);
+}
+
+/** Meadowham with its whole drawer (the errands stage most of it). */
+function openWorld(): World {
+  const w = createWorld();
+  skipErrands(w);
+  return w;
 }
 
 const ids = (w: World): string[] => playUi.items(w).map((i) => i.id);
@@ -155,7 +163,7 @@ describe('play UI: pause, bars, speed', () => {
 
 describe('play UI: plots and the build drawer', () => {
   it('a tap on meadow selects the plot and opens the drawer; the sim stops', () => {
-    const w = createWorld();
+    const w = openWorld();
     const sounds: string[] = [];
     w.events.on('sfx', (e) => sounds.push(e.id));
     tapPlot(w, ...MEADOW);
@@ -188,7 +196,7 @@ describe('play UI: plots and the build drawer', () => {
   });
 
   it('picking a kind sets the preview; RAISE issues one build there and closes', () => {
-    const w = createWorld();
+    const w = openWorld();
     tapPlot(w, ...MEADOW);
     expect(viewOf(w).preview).toBeNull();
     expect(playUi.drawer(w).picked).toBeNull();
@@ -222,7 +230,7 @@ describe('play UI: plots and the build drawer', () => {
   });
 
   it('a kind that can not go here is dimmed, says why, and RAISE is off', () => {
-    const w = createWorld();
+    const w = openWorld();
     tapPlot(w, ...MEADOW);
     const sheet = playUi.host(w).current as Sheet;
     const btn = (id: string) => sheet.buttons.find((b) => b.id === id)!;
@@ -240,7 +248,7 @@ describe('play UI: plots and the build drawer', () => {
   });
 
   it('a kind the stores can not pay for names the store and flashes its number', () => {
-    const w = createWorld();
+    const w = openWorld();
     w.town.silver = 0;
     tapPlot(w, ...MEADOW);
     tapItem(w, 'well');

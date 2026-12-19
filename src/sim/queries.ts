@@ -82,7 +82,17 @@ export function countHeroes(w: World): number {
   return n;
 }
 
-/** Is a promise's or a charter goal's need met right now? */
+/** The highest level among living huscarls and hunters (not fyrd); 0 with none. */
+export function bestHeroLevel(w: World): number {
+  let best = 0;
+  for (let i = 0; i < w.heroes.count; i++) {
+    const h = w.heroes.items[i] as Hero;
+    if (h.active && h.kind !== 'fyrd' && h.level > best) best = h.level;
+  }
+  return best;
+}
+
+/** Is a promise's, a charter goal's or an errand's need met right now? */
 export function needMet(w: World, need: Need): boolean {
   if (need.building) return countBuildings(w, need.building.kind) >= need.building.count;
   if (need.houses) return countHouses(w, need.houses.level) >= need.houses.count;
@@ -91,6 +101,13 @@ export function needMet(w: World, need: Need): boolean {
   if (need.food !== undefined) return w.town.food >= need.food;
   if (need.heroes !== undefined) return countHeroes(w) >= need.heroes;
   if (need.lairsCleared !== undefined) return w.lairsCleared >= need.lairsCleared;
+  if (need.wood !== undefined) return w.town.wood >= need.wood;
+  if (need.heroLevel !== undefined) return bestHeroLevel(w) >= need.heroLevel;
+  const stats = w.run.stats;
+  if (need.kills !== undefined) return stats.kills >= need.kills;
+  if (need.bounties !== undefined) return stats.bounties >= need.bounties;
+  if (need.oaths !== undefined) return stats.oaths >= need.oaths;
+  if (need.dooms !== undefined) return stats.dooms >= need.dooms;
   return true;
 }
 

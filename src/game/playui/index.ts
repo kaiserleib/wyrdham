@@ -480,6 +480,10 @@ export const playUi = {
 export const playuiModule: GameModule = {
   name: 'playui',
   init(w) {
+    // The drawer is laid out once for the kinds on offer: a new kind means a new drawer.
+    w.events.on('buildingUnlocked', () => {
+      stateOf(w).drawer = null;
+    });
     // Silver leaving the hoard for a bounty blinks, so the eye sees where it went.
     w.events.on('bountyPosted', () => playUi.flash(w, 'silver'));
     w.events.on('commandRejected', (e) => {
