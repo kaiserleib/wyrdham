@@ -92,7 +92,15 @@ test('title → shires → Meadowham: the charter holds the clock until BEGIN', 
   expect(held.tick).toBe(start.tick);
   expect(held.time).toBe(0);
 
-  await begin(page);
+  // BEGIN, and Wuffa's first errand comes up on its own sheet: the reign waits while it is read.
+  await tapSheet(page, 'begin');
+  await waitForItem(page, 'errandok');
+  expect((await sheetButtons(page)).sheet).toBe('errand');
+  const told = await world(page);
+  await page.waitForTimeout(500);
+  expect((await world(page)).tick).toBe(told.tick);
+  await tapSheet(page, 'errandok');
+  await waitForBars(page);
   await expect.poll(async () => (await world(page)).tick, { timeout: 5000 }).toBeGreaterThan(30);
   // The town is live, and the tutorial's first errand holds the calendar until a cot stands.
   expect((await world(page)).time).toBe(0);
@@ -139,7 +147,9 @@ test('DOOMS: Feast follows the food store; SPEED doubles the clock', async ({ pa
   await startReign(page, 'meadowham');
   // The clock is measured below: no errand may hold it.
   await skipTutorial(page);
-  await begin(page);
+  // No errand, so no errand sheet to wait for: the stores are set by hand just after BEGIN.
+  await tapSheet(page, 'begin');
+  await waitForBars(page);
   const feast = async (): Promise<boolean | undefined> =>
     (await sheetButtons(page)).buttons.find((b) => b.id === 'feast')?.off;
 
@@ -394,6 +404,12 @@ test('keys only: arrows and Enter raise a cot', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await sheetButtons(page)).focus).toBe('begin');
   await page.keyboard.press('Enter');
+  // Wuffa's first errand: Enter reads it away too.
+  await waitForItem(page, 'errandok');
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  if ((await itemIds(page)).includes('errandok')) await page.keyboard.press('Enter');
   await waitForBars(page);
 
   const before = await town(page);

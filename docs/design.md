@@ -409,7 +409,7 @@ Each scripted shire has an ordered chain of errands: small, concrete tasks that 
 
 **Staged buildings.** `w.offered` starts as the shire's `buildings` minus every kind some errand `unlocks`, and grows as errands start (`buildingUnlocked`, a chronicle line "A mason has come: you may raise a minster."). The drawer and `canBuild` read `w.offered`. A shire without errands offers everything at once.
 
-**Shown.** When no chronicle line is showing, the strip shows the errand in ink with a gold ◆. The Charter sheet shows it at the top. Done: a gold chronicle line "Done: <text>", the reward, sfx `goal`.
+**Shown.** One line on the strip is easy to miss, so each errand is told in full when it starts: the errand sheet (`game/sheets/errand.ts`, "AN ERRAND FROM WUFFA") comes up with the order, Wuffa's `say`, the buildings it brings ("New to build: …"), what it pays ("For it: …") and whether the calendar waits, over one button, RIGHT. Like any sheet it stops the reign while it is open; it waits for any other sheet to close first, and it never opens in a reign entered part-way (`?t=`). The Charter sheet keeps the errand at the top, in gold, with Wuffa's words under it. When no chronicle line is showing, the strip shows the errand in ink with a gold ◆. Done: a gold chronicle line "Done: <text>", the reward, sfx `goal`.
 
 **Let lie.** An errand still undone `ERRAND_RULES.passDays` (60, a year) after it started is passed over with no reward ("Wuffa lets that errand lie.") and the next one starts, so neither the chain nor the buildings staged behind it can wait for ever.
 

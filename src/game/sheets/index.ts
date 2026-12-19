@@ -1,4 +1,4 @@
-// The rest of the in-reign interface: the Dooms, Charter and petition sheets, the bounty
+// The rest of the in-reign interface: the Dooms, Charter, petition, oath and errand sheets, the bounty
 // and hero cards, the chronicle strip with the errand in hand and old Wuffa's counsel. Presentation only: it
 // reads the world and changes it by `issue()`.
 import type { Renderer } from '../../gfx/renderer';
@@ -15,6 +15,7 @@ import { createCharterSheet, type CharterSheet } from './charter';
 import { createChronicler, flushChronicle, type Chronicler } from './chronicle';
 import { counselLines } from './counsel';
 import { createDoomsSheet, type DoomsSheet } from './dooms';
+import { createErrandSheet, type ErrandSheet } from './errand';
 import { createOathSheet, type OathSheet } from './oath';
 import { createPetitionSheet, petitionById, type PetitionSheet } from './petition';
 import {
@@ -34,6 +35,15 @@ export { FYRD_NAME, PARTY_GAP, plainName, REPEAT } from './chronicle';
 export { COUNSEL_W, counselLines, HINT_PREFIX } from './counsel';
 export { DOOMS_ID } from './dooms';
 export { effectLines, effectParts, effectSummary } from './effects';
+export {
+  ERRAND_ID,
+  ERRAND_OK_ID,
+  ERRAND_TEXT,
+  errandReward,
+  errandUnlocks,
+  SAY_W,
+  wrapPx,
+} from './errand';
 export { CARD_H, OATH_BTN, OATH_ID, OATH_NONE_ID, oathCard, type OathCard } from './oath';
 export { NO_ID, PETITION_ID, SUMMARY_W, YES_ID } from './petition';
 export {
@@ -58,6 +68,7 @@ export interface SheetSet {
   charter: CharterSheet;
   petition: PetitionSheet;
   oath: OathSheet;
+  errand: ErrandSheet;
   bounty: BountyCard;
   hero: HeroCard;
 }
@@ -65,6 +76,10 @@ export interface SheetSet {
 interface SheetsState extends SheetSet {
   strip: Strip;
   chronicler: Chronicler;
+  /** An errand has started and its sheet has not been shown yet. */
+  errandDue: boolean;
+  /** False in a reign entered part-way: nothing opens over a town already running. */
+  errandSheets: boolean;
 }
 
 const states = new WeakMap<World, SheetsState>();
@@ -146,16 +161,20 @@ function init(w: World): void {
     charter: createCharterSheet(w, close),
     petition: createPetitionSheet(w, close),
     oath: createOathSheet(w, close),
+    errand: createErrandSheet(close),
     bounty: createBountyCard(w),
     hero: createHeroCard(),
     strip: createStrip(),
     chronicler: createChronicler(w),
+    errandDue: false,
+    errandSheets: true,
   };
   states.set(w, st);
 
   w.events.on('chronicle', (e) => pushLine(st.strip, e.text, e.tone));
   // Old Wuffa says a word as each errand starts, and stops when it is done.
   w.events.on('errandStarted', () => {
+    st.errandDue = true;
     const say = currentErrand(w)?.say;
     if (!say) return;
     const lines = counselLines(say);
@@ -166,6 +185,8 @@ function init(w: World): void {
   // store shots and the ad capture) is already running: nothing opens over it.
   w.events.on('runStarted', (e) => {
     if (e.time > 0) {
+      st.errandDue = false;
+      st.errandSheets = false;
       // The skipped years' lines are old news: keep only the latest.
       const last = st.strip.queue.pop();
       st.strip.queue.length = 0;
@@ -208,6 +229,16 @@ const sheetsSystem: System = {
     if (!st) return;
     flushChronicle(w, st.chronicler);
     tickStrip(st.strip, dt / playUi.speed(w));
+    // The errand's own sheet, once nothing else is open (a petition raised on the same
+    // tick goes first). An errand done before it could be shown needs no telling.
+    if (st.errandDue && !playUi.modal(w)) {
+      st.errandDue = false;
+      const errand = currentErrand(w);
+      if (errand && st.errandSheets && w.phase === 'play') {
+        st.errand.show(errand);
+        openPlain(w, st.errand.sheet);
+      }
+    }
   },
 };
 

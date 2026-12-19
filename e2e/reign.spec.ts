@@ -64,6 +64,8 @@ test.describe('a bot-played reign', () => {
           await tapSheet(page, ids.includes('oath0') ? 'oath0' : 'oathnone');
           oaths++;
         }
+        // And each new errand's sheet: read it away.
+        if (ids.includes('errandok')) await tapSheet(page, 'errandok');
         most = Math.max(most, (await town(page)).buildings.length);
         await page.waitForTimeout(500);
       }

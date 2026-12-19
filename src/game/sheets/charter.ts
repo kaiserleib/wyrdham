@@ -10,6 +10,7 @@ import { FACTIONS, type FactionId } from '../../sim/types';
 import type { World } from '../../sim/world';
 import { kit, SHEET_MAX_H, type Sheet, type SheetButton } from '../../ui';
 import { currentErrand } from '../errands';
+import { lozenge, SAY_W, wrapPx } from './errand';
 import { favorTier, wantsNow, type WantNow } from '../favor';
 import { moodParts } from '../folk';
 import { promiseText } from '../moot';
@@ -26,6 +27,8 @@ const X = 12;
 const RIGHT = 228;
 const GOAL_H = 10;
 const ERRAND_H = 10;
+/** Wuffa's words under the errand: a line each. */
+const SAY_H = 9;
 /** A faction: its bar, then its three wants under it. */
 const FAVOR_H = 18;
 const WANTS_DY = 9;
@@ -81,6 +84,7 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
 
   let title = '';
   let errand = '';
+  let say: string[] = [];
   let yGoals = 0;
   let wants: WantNow[][] = [];
   let goals: { text: string; met: boolean }[] = [];
@@ -101,7 +105,9 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
     const s = summary(w);
     const def = w.shire;
     title = def.name.toUpperCase();
-    errand = currentErrand(w)?.text ?? '';
+    const active = currentErrand(w);
+    errand = active?.text ?? '';
+    say = active?.say ? wrapPx(active.say, SAY_W) : [];
     wants = FACTIONS.map((f) => wantsNow(w, f));
     goals = s.goals;
     renown = `RENOWN ${s.renown}`;
@@ -125,7 +131,7 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
     }
     const sworn = w.moot.promises;
 
-    yGoals = 21 + (errand ? ERRAND_H : 0);
+    yGoals = 21 + (errand ? ERRAND_H + say.length * SAY_H + (say.length > 0 ? 3 : 0) : 0);
     let y = yGoals + goals.length * GOAL_H + 2;
     yRenown = y;
     y += 12;
@@ -171,12 +177,12 @@ export function createCharterSheet(w: World, close: () => void): CharterSheet {
     kit.text(r, title, X, top + 8);
     kit.text(r, "THE KING'S CHARTER", X + measure(title) + 8, top + 8, kit.INK_SOFT);
     if (errand) {
-      // A gold lozenge: the UI font has no ◆.
       const ey = top + 19;
-      r.rect(X + 2, ey, 1, 5, GOLDLEAF.dark);
-      r.rect(X + 1, ey + 1, 3, 3, GOLDLEAF.dark);
-      r.rect(X, ey + 2, 5, 1, GOLDLEAF.dark);
-      kit.text(r, errand, X + 8, ey - 1);
+      lozenge(r, X, ey);
+      kit.text(r, errand, X + 8, ey - 1, kit.GOLD_TEXT);
+      for (let i = 0; i < say.length; i++) {
+        kit.text(r, say[i] as string, X + 8, ey - 1 + ERRAND_H + i * SAY_H, kit.INK_SOFT);
+      }
     }
     for (let i = 0; i < goals.length; i++) {
       const g = goals[i]!;

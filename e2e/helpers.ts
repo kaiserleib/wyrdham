@@ -303,10 +303,25 @@ export async function startReign(page: Page, shire: string): Promise<void> {
   await waitForItem(page, 'begin');
 }
 
-/** The charter's BEGIN: the clock starts. */
+/**
+ * The charter's BEGIN: the clock starts. A shire with errands then puts Wuffa's first one
+ * up on its own sheet, which stops the reign again: this reads it and sends it away.
+ */
 export async function begin(page: Page): Promise<void> {
   await tapSheet(page, 'begin');
+  await dismissErrand(page);
   await waitForBars(page);
+}
+
+/** Taps RIGHT on the errand sheet if one comes up within `timeout` ms; true if it did. */
+export async function dismissErrand(page: Page, timeout = 3000): Promise<boolean> {
+  const t0 = Date.now();
+  while (!(await itemIds(page)).includes('errandok')) {
+    if (Date.now() - t0 > timeout) return false;
+    await page.waitForTimeout(100);
+  }
+  await tapSheet(page, 'errandok');
+  return true;
 }
 
 /**

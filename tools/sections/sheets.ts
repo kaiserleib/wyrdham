@@ -2,6 +2,7 @@ import '../../src/art';
 import { HEROES } from '../../src/content/heroes';
 import { HINT_IDS, HINTS } from '../../src/content/lines';
 import { PETITIONS } from '../../src/content/moot';
+import { SHIRES } from '../../src/content/shires';
 import { spawnFoe } from '../../src/game/foes';
 import { createGame, type Game } from '../../src/game/game';
 import { MODULES } from '../../src/game/modules';
@@ -191,6 +192,20 @@ registerGallerySection('Sheets', (root, g) => {
       },
     ];
     w.events.emit('oathsOffered', { count: 2 });
+  });
+  add('errand: a new building and a reward', ({ world: w }) => {
+    const set = sheetsOf(w);
+    const e = SHIRES.meadowham.errands?.[5];
+    if (!set || !e) return;
+    set.errand.show(e);
+    playUi.openSheet(w, set.errand.sheet);
+  });
+  add('errand: the calendar held', ({ world: w }) => {
+    const set = sheetsOf(w);
+    const e = SHIRES.meadowham.errands?.find((x) => x.hold);
+    if (!set || !e) return;
+    set.errand.show(e);
+    playUi.openSheet(w, set.errand.sheet);
   });
   add('bounty card: the den, silver on it', ({ world: w }) => {
     const den = w.lairs[0]!;
