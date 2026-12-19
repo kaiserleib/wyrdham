@@ -7,6 +7,10 @@ import { ALL, ETTINS, RAIDERS, WIGHTS, WOLVES } from './shireParts';
 // said in the comment above it; each errand chain walks the reeve up to that problem. Threat
 // numbers start from the first five and lean harder; `goldRenown` is a first estimate. The
 // balance pass (T30) tunes both.
+//
+// As in Barrowdown and Saltmere, a held-back kind joins the drawer one errand before the
+// errand that asks for it where the chain allows, and the last of them by the third errand:
+// errands let lie still put the whole drawer in the reeve's hands by the end of year 2.
 
 const FENWICK_ERRANDS: readonly Errand[] = [
   {
@@ -25,6 +29,7 @@ const FENWICK_ERRANDS: readonly Errand[] = [
   {
     text: 'Raise 2 fishers on the channels',
     need: { building: { kind: 'fisher', count: 2 } },
+    unlocks: ['tower'],
     say: 'Thin for timber, the fen, and fat with eels.',
     reward: { food: 15 },
     renown: 15,
@@ -32,7 +37,7 @@ const FENWICK_ERRANDS: readonly Errand[] = [
   {
     text: 'Raise a tower over a landing',
     need: { building: { kind: 'tower', count: 1 } },
-    unlocks: ['tower'],
+    unlocks: ['minster'],
     plots: [
       [8, 1],
       [8, 2],
@@ -45,7 +50,6 @@ const FENWICK_ERRANDS: readonly Errand[] = [
   {
     text: 'Raise a minster on the hall isle',
     need: { building: { kind: 'minster', count: 1 } },
-    unlocks: ['minster'],
     say: 'Wights walk from the barrow isle. A bell turns them.',
     reward: { silver: 20 },
     renown: 25,
@@ -60,10 +64,16 @@ const FENWICK_ERRANDS: readonly Errand[] = [
     text: 'Clear the barrow on its isle',
     need: { lairsCleared: 1 },
     plots: [[5, 1]],
+    say: 'Tap the barrow and post silver. No barrow, no wights.',
     reward: { silver: 30 },
     renown: 30,
   },
-  { text: 'Have 40 folk', need: { folk: 40 }, renown: 30 },
+  {
+    text: 'Have 40 folk',
+    need: { folk: 40 },
+    say: 'The king asks 45 heads. Dry beds and eels bring them.',
+    renown: 30,
+  },
 ];
 
 const HOLLOWAY_ERRANDS: readonly Errand[] = [
@@ -106,7 +116,13 @@ const HOLLOWAY_ERRANDS: readonly Errand[] = [
     say: 'Clear one den and the other still hunts.',
     renown: 15,
   },
-  { text: 'Clear a den', need: { lairsCleared: 1 }, reward: { silver: 30 }, renown: 25 },
+  {
+    text: 'Clear a den',
+    need: { lairsCleared: 1 },
+    say: 'Keep the silver up until a hero has dug the den out.',
+    reward: { silver: 30 },
+    renown: 25,
+  },
   {
     text: 'Clear the other den',
     need: { lairsCleared: 2 },
@@ -114,7 +130,12 @@ const HOLLOWAY_ERRANDS: readonly Errand[] = [
     reward: { silver: 30 },
     renown: 30,
   },
-  { text: 'Have 45 folk', need: { folk: 45 }, renown: 30 },
+  {
+    text: 'Have 45 folk',
+    need: { folk: 45 },
+    say: 'Ten crofts, the king asks. Wells, bread and no wolves.',
+    renown: 30,
+  },
 ];
 
 const TWYFORD_ERRANDS: readonly Errand[] = [
@@ -134,13 +155,15 @@ const TWYFORD_ERRANDS: readonly Errand[] = [
   {
     text: 'Raise 2 fishers on the river',
     need: { building: { kind: 'fisher', count: 2 } },
+    unlocks: ['tower'],
+    say: 'Fish do not mind winter, and the river runs by the door.',
     reward: { food: 15 },
     renown: 15,
   },
   {
     text: 'Raise a tower by the west landing',
     need: { building: { kind: 'tower', count: 1 } },
-    unlocks: ['tower'],
+    unlocks: ['smithy'],
     plots: [
       [0, 5],
       [1, 5],
@@ -157,12 +180,12 @@ const TWYFORD_ERRANDS: readonly Errand[] = [
       [8, 7],
       [7, 9],
     ],
+    say: 'One tower watches one landing. The east wants its own.',
     renown: 20,
   },
   {
     text: 'Raise a smithy',
     need: { building: { kind: 'smithy', count: 1 } },
-    unlocks: ['smithy'],
     say: 'Sharpen the arrows. Skarde brings three ships.',
     renown: 20,
   },
@@ -172,7 +195,12 @@ const TWYFORD_ERRANDS: readonly Errand[] = [
     say: 'A full hoard buys a fyrd when the sails come.',
     renown: 25,
   },
-  { text: 'Have 45 folk', need: { folk: 45 }, renown: 30 },
+  {
+    text: 'Have 45 folk',
+    need: { folk: 45 },
+    say: 'Longhouses want ale and a bell near. The king asks two.',
+    renown: 30,
+  },
 ];
 
 const GRIMSDYKE_ERRANDS: readonly Errand[] = [
@@ -212,22 +240,37 @@ const GRIMSDYKE_ERRANDS: readonly Errand[] = [
       [0, 7],
       [9, 7],
     ],
+    say: 'Tap a cave and post silver. Heroes go where silver is.',
     renown: 15,
   },
-  { text: 'Clear a cave', need: { lairsCleared: 1 }, reward: { silver: 30 }, renown: 25 },
+  {
+    text: 'Clear a cave',
+    need: { lairsCleared: 1 },
+    say: 'One cave shut, and every ettin comes from the other.',
+    reward: { silver: 30 },
+    renown: 25,
+  },
   {
     text: 'Raise a rune stone',
     need: { building: { kind: 'runestone', count: 1 } },
     say: 'Carve it: who held the dyke, and against what.',
     renown: 20,
   },
-  { text: 'Clear the other cave', need: { lairsCleared: 2 }, renown: 30 },
+  {
+    text: 'Clear the other cave',
+    need: { lairsCleared: 2 },
+    say: 'Shut the second cave and the dyke is only a wall.',
+    renown: 30,
+  },
 ];
 
+// Every trouble comes in year 1 here, so nothing waits long: the hide is asked for at once
+// and the wright and the mason come together with the hide errand.
 const KINGSBURH_ERRANDS: readonly Errand[] = [
   {
     text: 'Have 4 cots standing',
     need: { building: { kind: 'cot', count: 4 } },
+    unlocks: ['hide'],
     say: "The king's own burh. Every trouble knows the way.",
     reward: { wood: 10 },
     renown: 10,
@@ -235,25 +278,24 @@ const KINGSBURH_ERRANDS: readonly Errand[] = [
   {
     text: "Raise a hunter's hide",
     need: { building: { kind: 'hide', count: 1 } },
-    unlocks: ['hide'],
+    unlocks: ['tower', 'minster'],
     say: 'Wolves this first winter. Wights before that.',
     renown: 15,
   },
   {
     text: 'Raise a tower by the landing',
     need: { building: { kind: 'tower', count: 1 } },
-    unlocks: ['tower'],
     plots: [
       [7, 10],
       [6, 11],
       [7, 11],
     ],
+    say: 'Sails find the south landing each summer. Watch it.',
     renown: 20,
   },
   {
     text: 'Raise a minster',
     need: { building: { kind: 'minster', count: 1 } },
-    unlocks: ['minster'],
     say: 'The barrow looks at the west houses. Ring a bell.',
     reward: { silver: 20 },
     renown: 25,
@@ -270,8 +312,18 @@ const KINGSBURH_ERRANDS: readonly Errand[] = [
     reward: { silver: 30 },
     renown: 25,
   },
-  { text: 'Have a hero at level 3', need: { heroLevel: 3 }, renown: 25 },
-  { text: 'Have 50 folk', need: { folk: 50 }, renown: 30 },
+  {
+    text: 'Have a hero at level 3',
+    need: { heroLevel: 3 },
+    say: 'Eight years is long. Keep a hero alive to grow old in it.',
+    renown: 25,
+  },
+  {
+    text: 'Have 50 folk',
+    need: { folk: 50 },
+    say: 'The king counts 55 heads in his own burh. Fill the beds.',
+    renown: 30,
+  },
 ];
 
 /** Shires 6 to 10 (design.md → "Ten shires"). */
