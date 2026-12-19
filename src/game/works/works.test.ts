@@ -288,6 +288,23 @@ describe('production', () => {
     expect(dailyOutput(w, many).wood).toBe(ECON.woodPerForest * ECON.woodForestCap);
   });
 
+  it('a burh with no axe and no wood for one gleans a little, and stops once it can build one', () => {
+    const { game, w } = setup();
+    w.town.wood = 0;
+    days(game, 3);
+    expect(w.town.wood).toBe(3 * ECON.gleanWood);
+    // Enough in the yard for a woodcutter: the rest is the reeve's to see to.
+    w.town.wood = BUILDINGS.woodcutter.wood;
+    days(game, 2);
+    expect(w.town.wood).toBe(BUILDINGS.woodcutter.wood);
+    // And never while an axe stands, staffed or not.
+    w.town.wood = 0;
+    placeBuilding(w, 'woodcutter', 9, 9).staff = 0;
+    w.town.folk = 0;
+    days(game, 2);
+    expect(w.town.wood).toBe(0);
+  });
+
   it('carries fractions: a fisher lands 7 or 8 a season and the year adds up', () => {
     const { game, w } = setup();
     placeBuilding(w, 'fisher', ...FISHER);

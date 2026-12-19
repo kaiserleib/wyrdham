@@ -29,6 +29,8 @@ export const ECON = {
   /** Woodcutter: wood per day per forest plot among its 8 neighbours, counted up to the cap. */
   woodPerForest: 0.25,
   woodForestCap: 4,
+  /** Silent help: wood a day the folk glean while no woodcutter stands and the store can't pay for one. */
+  gleanWood: 1,
   /** Alehouse: food it brews away per day when staffed. */
   aleFood: 0.1,
   /** Market: silver per day when staffed, and the tithe multiplier for houses in its range. */

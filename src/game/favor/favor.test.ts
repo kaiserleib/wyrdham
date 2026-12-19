@@ -287,6 +287,41 @@ describe('the season turn', () => {
     expect(w.town.favor.monks).toBe(monks + GAIN - DRIFT);
   });
 
+  it('a want the shire can never meet pays a little unasked; one merely not yet offered does not', () => {
+    // Meadowham never has a minster, a tower or a smithy: Minster and Arms are waived there.
+    const game = createGame({
+      seed: 'm',
+      modules: [commandsModule, calendarModule, favorModule, mootModule],
+    });
+    const w = game.world;
+    skipErrands(w);
+    w.town.hungry = true;
+    w.town.mood = 40;
+    w.town.food = 0;
+    const turn = (): void => {
+      const was = w.cal.season;
+      while (w.cal.season === was) {
+        if (w.moot.oathOffer !== null) w.commands.push({ type: 'oath', choice: -1 });
+        game.step(DT);
+      }
+    };
+    turn();
+    const before = { ...w.town.favor };
+    turn();
+    const moved = (f: FactionId): number => w.town.favor[f] - before[f];
+    // Saltmere offers everything: the same bare town there gets nothing for those wants.
+    const s = setup();
+    s.season();
+    const there = { ...s.w.town.favor };
+    s.season();
+    const movedThere = (f: FactionId): number => s.w.town.favor[f] - there[f];
+    expect(moved('monks') - movedThere('monks')).toBe(FAVOR_RULES.waivedGain);
+    expect(moved('thegns') - movedThere('thegns')).toBe(FAVOR_RULES.waivedGain);
+    expect(moved('ceorls')).toBe(movedThere('ceorls'));
+    // Staged off the drawer is not waived: the greyed want is still shown as unmet.
+    expect(wantsNow(w, 'monks')[0]).toMatchObject({ met: false, offered: false });
+  });
+
   it('counts a want whose building is not on offer as unmet, and says so', () => {
     const s = setup();
     const { w } = s;

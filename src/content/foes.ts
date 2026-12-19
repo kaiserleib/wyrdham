@@ -210,4 +210,5 @@ export const LAIRS: Readonly<Record<LairKind, LairDef>> = {
   cave: { name: 'Ettin Cave', sprite: 'lair_cave', hp: 120, spawns: 'ettin' },
 };
 
-export const MAX_FOES = 32;
+/** Kingsburh and the deep Wyrdmark put four troubles and a terror on the map at once. */
+export const MAX_FOES = 48;

@@ -114,6 +114,16 @@ function onOffer(w: World, def: WantDef): boolean {
   return false;
 }
 
+/** A want this shire can never meet: none of its buildings is in the shire's list at all. */
+function waived(w: World, def: WantDef): boolean {
+  const kinds = def.needsAny;
+  if (!kinds) return false;
+  for (let i = 0; i < kinds.length; i++) {
+    if (w.shire.buildings.includes(kinds[i] as BuildingKind)) return false;
+  }
+  return true;
+}
+
 /** Whether a want holds for the season so far (at a season turn: for the season just ended). */
 function met(w: World, st: FavorState, def: WantDef): boolean {
   if (!onOffer(w, def)) return false;
@@ -172,6 +182,7 @@ function seasonTurn(w: World, st: FavorState): void {
     for (let j = 0; j < wants.length; j++) {
       const def = wants[j] as WantDef;
       if (met(w, st, def)) v += def.gain;
+      else if (waived(w, def)) v += FAVOR_RULES.waivedGain;
     }
     favor[f] = v < 0 ? 0 : v > 100 ? 100 : v;
   }

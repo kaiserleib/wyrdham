@@ -1,11 +1,14 @@
 // Headless runs: the sim modules only, a bot on the controls, no DOM. Used by the
 // smoke test here and by balance and playthrough tests the integration ticket adds.
+import { BUILDINGS } from '../../src/content/buildings';
 import type { GameEvents } from '../../src/engine/events';
 import { createHeadlessGame, type Game } from '../../src/game/game';
+import { skipErrands } from '../../src/game/errands';
 import { startRun } from '../../src/game/rules';
 import { countHeroes, countHouses } from '../../src/sim/queries';
-import type { ShireId } from '../../src/sim/types';
-import type { World } from '../../src/sim/world';
+import type { ShireDef } from '../../src/content/shires';
+import { FACTIONS, type FactionId, type RealmId } from '../../src/sim/types';
+import { reignSeconds, type World } from '../../src/sim/world';
 import type { Bot } from './bots';
 
 export const DT = 1 / 60;
@@ -123,6 +126,28 @@ export interface RunStats {
   longhouses: number;
   heroes: number;
   lairsCleared: number;
+  /** Oaths sworn at the spring sittings, and how they were judged. */
+  oathsSworn: number;
+  oathsKept: number;
+  oathsBroken: number;
+  /** `run.oathRenown` and `run.errandRenown` at the end. */
+  oathRenown: number;
+  errandRenown: number;
+  /** Errands done, and how long the shire's chain is. */
+  errandsDone: number;
+  errands: number;
+  /** Favor at the end, in `FACTIONS` order, and the extremes it reached during the reign. */
+  favor: number[];
+  favorMin: number;
+  favorMax: number;
+  /** Times any faction crossed into another tier. */
+  tierMoves: number;
+  /** The reign's length in seconds (its last Yule). */
+  reignSeconds: number;
+  /** Every oath judged: its template id and whether it was kept. */
+  oathLog: { id: string; kept: boolean; renown: number }[];
+  /** Seconds spent with no woodcutter standing and too little wood to raise one: a dead end. */
+  woodless: number;
 }
 
 export interface SimRun {
@@ -136,7 +161,11 @@ export interface SimRun {
 
 export interface SimOptions {
   /** Default: the first shire. */
-  shire?: ShireId;
+  shire?: RealmId;
+  /** The Wyrdmark's generated shire (with `shire: 'wyrdmark'`). */
+  shireDef?: ShireDef;
+  /** The plain town: no errand chain, everything offered at once (`skipErrands`). */
+  noErrands?: boolean;
   /** Start this many seconds into the run (the `?t=` hook). */
   startT?: number;
   /** Called after every tick (for test probes). */
@@ -145,7 +174,7 @@ export interface SimOptions {
 
 /** Builds a game exactly as GameScene.enter does, minus input, fx, the play UI and audio. */
 export function createSimGame(seed: string, opts: SimOptions = {}): Game {
-  const game = createHeadlessGame({ seed, shire: opts.shire });
+  const game = createHeadlessGame({ seed, shire: opts.shire, shireDef: opts.shireDef });
   startRun(game.world, opts.startT ?? 0);
   return game;
 }
@@ -167,8 +196,9 @@ function fnv(h: number, s: string): number {
 /** Plays one reign until `runOver`, or for `seconds` of sim time, whichever is first. */
 export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions = {}): SimRun {
   // Listeners go on before the run starts, so the log opens with `runStarted`.
-  const game = createHeadlessGame({ seed, shire: opts.shire });
+  const game = createHeadlessGame({ seed, shire: opts.shire, shireDef: opts.shireDef });
   const w = game.world;
+  if (opts.noErrands) skipErrands(w);
   const events: LoggedEvent[] = [];
   const stats: RunStats = {
     seed,
@@ -194,6 +224,20 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
     longhouses: 0,
     heroes: 0,
     lairsCleared: 0,
+    oathsSworn: 0,
+    oathsKept: 0,
+    oathsBroken: 0,
+    oathRenown: 0,
+    errandRenown: 0,
+    errandsDone: 0,
+    errands: w.shire.errands?.length ?? 0,
+    favor: [],
+    favorMin: 100,
+    favorMax: 0,
+    tierMoves: 0,
+    reignSeconds: reignSeconds(w),
+    woodless: 0,
+    oathLog: [],
   };
   let hash = FNV_OFFSET;
   let over = false;
@@ -216,6 +260,21 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
   w.events.on('terrorArrived', () => {
     stats.terrorAt = w.run.time;
   });
+  w.events.on('oathJudged', (e) => {
+    if (e.kept) stats.oathsKept++;
+    else stats.oathsBroken++;
+    stats.oathLog.push({ id: e.id, kept: e.kept, renown: e.renown });
+  });
+  w.events.on('favorTier', () => {
+    stats.tierMoves++;
+  });
+  w.events.on('seasonChanged', () => {
+    for (const f of FACTIONS) {
+      const v = w.town.favor[f as FactionId];
+      if (v < stats.favorMin) stats.favorMin = v;
+      if (v > stats.favorMax) stats.favorMax = v;
+    }
+  });
 
   startRun(w, opts.startT ?? 0);
   w.god = bot.god;
@@ -228,6 +287,9 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
     ticks++;
     const tn = w.town;
     if (!(tn.food >= 0 && tn.wood >= 0 && tn.silver >= 0 && tn.folk >= 0)) stats.badStores = true;
+    if (ticks % 60 === 0 && tn.wood < BUILDINGS.woodcutter.wood && !w.terror.arrived) {
+      if (!w.buildings.some((b) => b.kind === 'woodcutter')) stats.woodless++;
+    }
     opts.onTick?.(w);
   }
   const t = w.town;
@@ -247,6 +309,11 @@ export function runSim(seed: string, bot: Bot, seconds: number, opts: SimOptions
   stats.heroes = countHeroes(w);
   stats.lairsCleared = w.lairsCleared;
   stats.terrorSlain = w.terror.slain;
+  stats.oathsSworn = w.run.stats.oaths;
+  stats.oathRenown = w.run.oathRenown;
+  stats.errandRenown = w.run.errandRenown;
+  stats.errandsDone = w.errand.done;
+  stats.favor = FACTIONS.map((f) => w.town.favor[f]);
   if (w.run.victory) {
     const all = stats.goalsMet === stats.goals;
     stats.torc = all ? (w.run.score >= w.shire.goldRenown ? 3 : 2) : 1;

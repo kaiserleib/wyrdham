@@ -12,9 +12,9 @@ const indexes = (run: SimRun, type: 'errandStarted' | 'errandDone'): number[] =>
     .map((e) => (JSON.parse(e.data) as { index: number }).index);
 
 describe('errands, played', () => {
-  // The bots do not read the errands yet (T30 teaches them): this is a reeve who builds a
-  // sound town without being told. The one errand such a reeve misses is "Have 40 wood":
-  // the bot spends wood as it comes. Nothing counts oaths until the oath sitting lands (T24).
+  // The typical reeve reads the errand and builds toward it when it is cheap. The one it
+  // misses as a rule is "Have 40 wood" (it spends wood as it comes); a dear one (the
+  // alehouse, silver on the den) can pass by in a lean reign, and no more than two do.
   it('the typical reeve works down Meadowham’s chain to the oath errand', () => {
     const OATH = SHIRES.meadowham.errands!.findIndex((e) => e.need.oaths !== undefined);
     const WOOD = SHIRES.meadowham.errands!.findIndex((e) => e.need.wood !== undefined);
@@ -31,10 +31,7 @@ describe('errands, played', () => {
       if (!started.includes(OATH)) continue;
       reached++;
       const missed = started.filter((i) => i < OATH && !done.includes(i));
-      expect(
-        missed.filter((i) => i !== WOOD),
-        seed,
-      ).toEqual([]);
+      expect(missed.filter((i) => i !== WOOD).length, seed).toBeLessThanOrEqual(2);
       expect(run.stats.renown, seed).toBeGreaterThan(0);
     }
     expect(reached).toBeGreaterThanOrEqual(3);

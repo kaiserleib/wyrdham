@@ -38,6 +38,11 @@ export const WANTS: Readonly<Record<FactionId, readonly WantDef[]>> = {
 export const FAVOR_RULES = {
   /** Every faction loses this much at each season turn, after its wants are paid. */
   drift: 3,
+  /**
+   * A want whose building this shire never offers (Meadowham has no minster, tower or
+   * smithy) pays this much unasked, so a well-kept faction still climbs there.
+   */
+  waivedGain: 1,
   devoted: 90,
   /** Cheer: the mood the ceorls want at the season's end. */
   cheerMood: 60,

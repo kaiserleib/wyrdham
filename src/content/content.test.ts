@@ -322,7 +322,8 @@ describe('the five new shires (shires2.ts)', () => {
     expect(kinds('twyford')).toEqual(['raider', 'wolf']);
     expect(kinds('grimsdyke')).toEqual(['ettin', 'wight']);
     expect(kinds('kingsburh')).toEqual(['ettin', 'raider', 'wight', 'wolf']);
-    for (const t of SHIRES.kingsburh.threats) expect(t.fromYear).toBe(1);
+    // Everything from the first year but the ettins: one year to raise a first defence (T30).
+    for (const t of SHIRES.kingsburh.threats) expect(t.fromYear).toBe(t.kind === 'ettin' ? 2 : 1);
     const of = (id: (typeof NEW)[number], kind: ThreatRule['kind']): ThreatRule =>
       SHIRES[id].threats.find((t) => t.kind === kind) as ThreatRule;
     expect(of('fenwick', 'wight').fromYear).toBe(1);
@@ -347,11 +348,11 @@ describe('the five new shires (shires2.ts)', () => {
       'hrimfang',
     ]);
     expect(NEW.map((id) => SHIRES[id].terrorMul)).toEqual([
-      { hp: 1.3 },
-      { hp: 1.4, dmg: 1.2 },
-      { boats: 1 },
-      { hp: 1.3, dmg: 1.15 },
-      { hp: 1.35 },
+      { hp: 1.7, dmg: 1.25 },
+      { hp: 1.7, dmg: 2 },
+      { hp: 2.5, dmg: 1.6, boats: 1 },
+      { hp: 1.3, dmg: 1.05 },
+      { hp: 2 },
     ]);
     expect(SHIRES.fenwick.terrorName).toBe('The Fen-King');
     expect(SHIRES.holloway.terrorName).toBe("Greyback's Dam");
@@ -468,7 +469,10 @@ describe('the five new shires (shires2.ts)', () => {
   });
 
   it('start with stores like Wyrmfell’s', () => {
+    // Kingsburh's four troubles start in the first year, so its stores are fuller (T30).
+    expect(SHIRES.kingsburh.start).toMatchObject({ food: 60, wood: 80, silver: 80 });
     for (const id of NEW) {
+      if (id === 'kingsburh') continue;
       const s = SHIRES[id].start;
       expect(s.folk).toBe(SHIRES.wyrmfell.start.folk);
       expect(s.food).toBe(SHIRES.wyrmfell.start.food);

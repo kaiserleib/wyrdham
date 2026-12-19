@@ -1,17 +1,20 @@
 // `TRACE=meadowham:s1:expert npx vitest run tests/sim/trace.probe.test.ts --reporter=verbose`
 import { it } from 'vitest';
-import { REIGN_SECONDS } from '../../src/content/economy';
-import type { ShireId } from '../../src/sim/types';
-import { runSim } from './harness';
-import { botFor, type PlayerId } from './table';
+import type { BotSkill } from './bots';
+import { playReign, type PlayerId, type RealmKey } from './table';
 
 it.skipIf(!process.env.TRACE)('traces one reign', { timeout: 600000 }, () => {
-  const [shire, seed, player] = (process.env.TRACE ?? '').split(':') as [ShireId, string, PlayerId];
+  const [shire, seed, player] = (process.env.TRACE ?? '').split(':') as [
+    RealmKey,
+    string,
+    PlayerId,
+  ];
   const every = Number(process.env.EVERY ?? 15);
   let next = 0;
   const lines: string[] = [];
-  const run = runSim(seed, botFor(player), REIGN_SECONDS + 120, {
-    shire,
+  const run = playReign(shire, seed, player, {
+    noErrands: !!process.env.NO_ERRANDS,
+    skill: process.env.SKILL ? (JSON.parse(process.env.SKILL) as Partial<BotSkill>) : undefined,
     onTick(w) {
       if (w.run.time < next) return;
       next += every;
@@ -33,7 +36,9 @@ it.skipIf(!process.env.TRACE)('traces one reign', { timeout: 600000 }, () => {
           n,
         )
           .map(([k, v]) => `${k}×${v}`)
-          .join(' ')} | ${heroes.join(' ')} | ${foes} | lairs ${w.lairsCleared}`,
+          .join(
+            ' ',
+          )} | ${heroes.join(' ')} | ${foes} | lairs ${w.lairsCleared} | favor ${Math.round(t.favor.ceorls)}/${Math.round(t.favor.thegns)}/${Math.round(t.favor.monks)} | errand ${w.errand.index} oaths ${w.moot.promises.length} R${w.run.score}`,
       );
     },
   });
