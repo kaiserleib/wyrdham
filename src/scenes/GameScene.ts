@@ -9,7 +9,7 @@ import type { Renderer } from '../gfx/renderer';
 import type { UiEvent } from '../input';
 import {
   getSave,
-  heirloomsOwned,
+  heirloomsTaken,
   recordReign,
   type HeroRecord,
   type ReignReport,
@@ -80,7 +80,7 @@ export class GameScene implements Scene {
       seed: this.data.seed,
       god: flags.god,
       shire: this.data.shire,
-      heirlooms: heirloomsOwned(getSave()),
+      heirlooms: heirloomsTaken(getSave()),
     });
     const w = this.game.world;
     GameScene.current = this;

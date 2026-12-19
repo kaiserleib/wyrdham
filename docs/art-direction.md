@@ -119,7 +119,7 @@ Prefixes: `tile_` land, `bld_` buildings, `lair_`, `folk_`, `hero_`, `foe_`, `fx
 | `icon_ceorls` (sheaf), `icon_thegns` (helm), `icon_monks` (cross) | 11×11 | faction badges |
 | `icon_torc_0..3` | 15×11 | empty, bronze, silver, gold torc |
 | `icon_doom_feast|fyrd|geld|tithe` | 13×13 | horn, spear, purse, chest |
-| `icon_heirloom_<id>` | 15×15 | five heirlooms |
+| `icon_heirloom_<id>` | 15×15 | ten heirlooms |
 | `icon_bld_<kind>` | 13×13 | one per buildable kind, for drawer buttons (a reduced version of the building) |
 | `icon_pause`, `icon_speed_1`, `icon_speed_2`, `icon_close`, `icon_lock`, `icon_tick`, `icon_cross` | 9×9 | controls |
 | `ui_knot` | 9×9, 2 frames | interlace corner knot for panels (drawn at 4 corners with flips by `kit.panel`) |

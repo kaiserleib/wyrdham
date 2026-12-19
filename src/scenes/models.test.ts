@@ -172,6 +172,7 @@ describe('judgement', () => {
     torcPoints: 0,
     newHeirlooms: [],
     unlockedShire: null,
+    unlockedDepth: null,
     ...r,
   });
 

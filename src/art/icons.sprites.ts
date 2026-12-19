@@ -550,6 +550,116 @@ icon(
   ...............`,
 );
 
+icon(
+  'icon_heirloom_ledger',
+  15,
+  15,
+  `
+  ...............
+  ..kkkkkkkkkkk..
+  .kRrrrrrrrrrkk.
+  .kRgrrrrrrgrkWk
+  .kRrrrrgrrrrkWk
+  .kRrrrgYgrrrkWk
+  .kRrrgYyYgrrkWk
+  .kRrrrgYgrrrkWk
+  .kRrrrrgrrrrkWk
+  .kRgrrrrrrgrkWk
+  .kRRRRRRRRRRkWk
+  .kkkkkkkkkkkkWk
+  ..kWWWWWWWWWWWk
+  ...kkkkkkkkkkk.
+  ...............`,
+);
+
+icon(
+  'icon_heirloom_moothorn',
+  15,
+  15,
+  `
+  ...............
+  ............kk.
+  ...........kok.
+  ..........ktok.
+  .........kutok.
+  ........kgggk..
+  .......kutook..
+  ......kuttok...
+  .kkk.kgggok....
+  kYyykutttok....
+  kyGgutttok.....
+  kyGguttok......
+  kYyykkkk.......
+  .kkk...........
+  ...............`,
+);
+
+icon(
+  'icon_heirloom_linden',
+  15,
+  15,
+  `
+  ...............
+  .....kkkkk.....
+  ...kkcbkbbkk...
+  ..kcbbbkbbbBk..
+  .kcbbbbkbbbbBk.
+  .kbbbbkkkbbbBk.
+  .kbbbkYygkbbBk.
+  .kbbbkyggkbbBk.
+  .kbbbkgggkbbBk.
+  .kbbbbkkkbbbBk.
+  .kbbbbbkbbbbBk.
+  ..kbbbbkbbbBk..
+  ...kkBBkBBkk...
+  .....kkkkk.....
+  ...............`,
+);
+
+icon(
+  'icon_heirloom_harp',
+  15,
+  15,
+  `
+  ...............
+  ...kkkkkkkkk...
+  ..kuttttttttk..
+  ..ktkkkkkkkok..
+  ..kt.O.O.O.ok..
+  ..kt.O.O.O.ok..
+  ..kt.O.O.O.ok..
+  ..kt.O.O.O.ok..
+  ..ktkkkkkkkok..
+  ..kutttttttok..
+  ..kuttygyttok..
+  ..kuttttttook..
+  ...ktooooook...
+  ....kkkkkkk....
+  ...............`,
+);
+
+icon(
+  'icon_heirloom_crown',
+  15,
+  15,
+  `
+  ...............
+  ...............
+  ...............
+  ..k....k....k..
+  .kYk..kYk..kYk.
+  .kygkkyygkkygk.
+  .kYyyyyyyyyggk.
+  .kyyryybyyrygk.
+  .kYyyyyyyyyggk.
+  .kkkkkkkkkkkkk.
+  .kGggggggggGGk.
+  .kkkkkkkkkkkkk.
+  ...............
+  ...............
+  ...............`,
+);
+
 // --- Buildings (13×13): one per buildable kind, for the drawer -----------------------------
 
 icon(
