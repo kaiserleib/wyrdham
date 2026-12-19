@@ -48,3 +48,20 @@ Wave 5 (T23–T28) is merged. Read `tickets/WAVE5-NOTES.md` first; this file is 
 - `docs/tech-stack.md`: T29 adds the `?wyrd=` flag row; T30 does not edit it.
 - `tests/ids.test.ts`: one-line edits only.
 - `tickets/README.md`: leave the status table to the coordinator.
+
+## Wave 7 (coordinator): what shipped and what is open
+
+Waves 5 and 6 are merged. Checked on the merged tree: build, test, lint, test:sim and e2e pass; `REIGN=1` bot-played browser reigns of Meadowham and Kingsburh reach the judgement with a clean console. Fixed in wave 7: `e2e/reign.spec.ts` and `tools/autopilot.mjs` answer the spring moot, `startReign` turns to the shire's page, and the terror moments for six-year reigns moved from `t=276` to `t=336` in the README, the haptics smoke test, `e2e/perf.spec.ts`, `tools/release/screenshots.mjs` and `tools/ads/clips.mjs`.
+
+Not run: `PERF=1` e2e (and `MAX_FOES` rose from 32 to 48), the store screenshot and ad capture tools at their new moments, anything on a real phone.
+
+For a person to judge (bots can't):
+
+- Meadowham's tutorial. The typical bot that follows the errands scores less renown there than one that ignores them (2,087 against 2,430). Play the thirteen steps and see whether the pacing and the two held errands feel right.
+- Whether favor reads as mattering. The numbers say it does (pinned at 50, the same reeve scores 300 to 1,700 less), but ceorl favor sits near 95 in any sound town; `FAVOR.drift` 3 → 4 is the lever.
+- Oath prices. Kept oaths are 10–20% of a held reign's renown; the typical bot keeps 56% in Twyford, under the 60% target.
+- The Wyrdmark curve: steep from depth 1 to 3, flat after. At depth 5 one land in ten (271828) lets a raid burn an idle hall 5 s before the terror.
+- Late-shire difficulty is good to about two seeds: one step of a terror multiplier moves the typical hall by about four. Saltmere is kind (10 of 10); Fenwick's hall is 6 against a floor of 7.
+- `goldRenown` roughly doubled everywhere (Meadowham 1250 → 2500). Torcs already earned are kept by the save; new gold is harder.
+- The Wyrdmark screen lists four recent seeds (the save keeps eight). The petition sheet still says only "an oath", not its +60 renown. Loadout rows are 27 px tall, under 44 CSS px on narrow phones before the hit test grows them.
+- Two silent assists were added: a burh with no woodcutter and too little wood to raise one gleans 1 wood a day, and a want a shire never offers pays 1 favor a season.

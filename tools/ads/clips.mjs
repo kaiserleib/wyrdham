@@ -14,9 +14,9 @@ export const CLIPS = {
   // A summer raid landing.
   raid: { shire: 'saltmere', t: 140, pre: 0, len: 12 },
   // Skarde Redsail ashore.
-  skarde: { shire: 'saltmere', t: 276, pre: 0, len: 14 },
+  skarde: { shire: 'saltmere', t: 336, pre: 0, len: 14 },
   // Hrimfang over the burh.
-  wyrm: { shire: 'wyrmfell', t: 276, pre: 0, len: 14 },
+  wyrm: { shire: 'wyrmfell', t: 336, pre: 0, len: 14 },
   // The title screen from its first frame, for the end card (frames only).
   title: { scene: 'TitleScene', len: 6 },
   // Music bed: one song from its first beat, no game sounds (`audio.wav` only).

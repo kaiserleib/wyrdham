@@ -26,8 +26,8 @@ const SIZES = {
 const SHOTS = [
   ['1-street', 'shire=meadowham&t=200&god&save=all', 3],
   ['2-raid', 'shire=saltmere&t=140&god&save=all', 5],
-  ['3-skarde', 'shire=saltmere&t=276&god&save=all', 4],
-  ['4-wyrm', 'shire=wyrmfell&t=276&god&save=all', 6],
+  ['3-skarde', 'shire=saltmere&t=336&god&save=all', 4],
+  ['4-wyrm', 'shire=wyrmfell&t=336&god&save=all', 6],
   ['5-winter', 'shire=meadowham&t=44&god&save=all', 4],
   ['6-title', 'save=all', null],
 ];

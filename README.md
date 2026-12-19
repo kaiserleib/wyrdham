@@ -2,7 +2,7 @@
 
 Wyrdham is a pocket city builder. You are the reeve of a new burh in a fantasy England that never met the Normans: thatch and timber, mead halls, round shields, rune stones, and things in the barrows that should have stayed there. You tap a plot of land and pick what to raise on it. Your folk do everything else: they move in, farm, fish, brew, pay their tithe, grumble at the moot, and improve their own houses when the neighbourhood is good enough.
 
-Heroes drink in your lodges and go out to fight what comes over the ridge, but only when they feel like it or when you nail silver to a bounty post. A reign lasts five years of four short seasons, about five minutes, and ends when the shire's named terror arrives in the last autumn and has to be outlasted until Yule. What stands next to what decides whether the burh is still standing afterwards.
+Heroes drink in your lodges and go out to fight what comes over the ridge, but only when they feel like it or when you nail silver to a bounty post. A reign lasts five to eight years of four short seasons, a minute a year, and ends when the shire's named terror arrives in the last autumn and has to be outlasted until Yule. What stands next to what decides whether the burh is still standing afterwards.
 
 It is played with one thumb, in portrait, in a browser or installed to a phone's home screen. All of the art and all of the sound are generated in code: sprites are pixel maps written in the source, and the music and effects are synthesised while the game runs. The repository holds no image or audio files.
 
@@ -34,9 +34,9 @@ The reign is lost early if the mead hall falls or the last of the folk leave. Ke
 
 Also on keys: D opens Dooms, C the Charter, F toggles speed.
 
-## The five shires
+## The ten shires and the Wyrdmark
 
-A bronze torc in one shire opens the next.
+A bronze torc in one shire opens the next. The first five teach the game: each has a chain of errands from Wuffa, the old reeve, that brings its new buildings into the drawer as their troubles arrive. The next five turn those troubles against each other over longer reigns.
 
 | Shire | The land | The trouble | The terror |
 |---|---|---|---|
@@ -45,8 +45,19 @@ A bronze torc in one shire opens the next.
 | Saltmere | The coast and a river mouth | Raiders in summer | Skarde Redsail |
 | Ettinmoor | Rock, a cave, little wood | Ettins in autumn, wights | Grum-and-Grim |
 | Wyrmfell | A bit of everything | All of it | Hrimfang, the frost-wyrm |
+| Fenwick | Fen and channels, a barrow on an isle | Wights, then raiders | The Fen-King |
+| Holloway | One clearing in deep wood | Two wolf dens, an ettin | Greyback's Dam |
+| Twyford | A river with two fords | A landing at each end, wolves | Skarde Redsail |
+| Grimsdyke | An old wall with one gate | Two ettin caves, wights | Grum-and-Grim |
+| Kingsburh | The king's own, held eight years | Every trouble at once | Hrimfang, the frost-wyrm |
 
-Torcs unlock five heirlooms, small standing gifts for every later reign, and the hall of records keeps the name of every hero who reached the third level.
+A bronze torc in Kingsburh opens **the Wyrdmark**: lands generated from a six-digit seed, the same land for the same seed on every device. Type a seed or roll one, pick a depth (each depth won with silver opens the next, harder one), and the judgement shows the seed so a good land can be passed on.
+
+**Factions.** The Ceorls, the Thegns and the Monks each want three things, judged every season and shown on the Charter. Their favor drifts down unless it is earned; in favor they work, fight and tithe better, out of favor they do the opposite, and favor above the middle counts as renown at the end.
+
+**Oaths.** Each spring the moot offers one oath per faction, priced in renown. A kept oath pays its price at the judgement; a broken one costs half.
+
+Torcs unlock ten heirlooms, small standing gifts for later reigns. A reign carries three of them (four and then five as the torcs mount), chosen on the Heirlooms screen. The reeve earns a title as the torcs mount, and the hall of records keeps the name of every hero who reached the third level.
 
 ## Run it
 
@@ -82,7 +93,8 @@ Query-string flags, in dev builds only (except `?seed`):
 | Flag | Effect |
 |---|---|
 | `?seed=XXXX` | Seed for the reign's random numbers (also works in the production build) |
-| `?shire=<id>` | Start in `meadowham`, `barrowdown`, `saltmere`, `ettinmoor` or `wyrmfell` |
+| `?shire=<id>` | Start in a shire by id: `meadowham`, `barrowdown`, `saltmere`, `ettinmoor`, `wyrmfell`, `fenwick`, `holloway`, `twyford`, `grimsdyke` or `kingsburh` |
+| `?wyrd=<seed>&depth=<n>` | Start in the Wyrdmark land of that seed at that depth |
 | `?t=N` | Jump `N` seconds into a reign that a bot has played up to there |
 | `?save=fresh` / `?save=all` | A throwaway save: a new player, or one with everything unlocked |
 | `?god` | The hall can't be hurt and the folk never leave |
@@ -90,15 +102,17 @@ Query-string flags, in dev builds only (except `?seed`):
 | `?debug` / `?perf` | Hitboxes and the frame-time readout / the readout's numbers only |
 | `?h=480` | Force the logical screen height (400 to 520) |
 
-Five moments the store screenshots and ad clips are taken from:
+Moments the store screenshots and ad clips are taken from:
 
 | URL | Moment |
 |---|---|
 | `?shire=meadowham&t=44` | The first winter falling |
 | `?shire=meadowham&t=200` | A grown street of crofts in summer |
 | `?shire=saltmere&t=140` | A summer raid landing |
-| `?shire=saltmere&t=276` | Skarde Redsail ashore |
-| `?shire=wyrmfell&t=276` | Hrimfang over the burh |
+| `?shire=saltmere&t=336` | Skarde Redsail ashore |
+| `?shire=wyrmfell&t=336` | Hrimfang over the burh |
+| `?shire=grimsdyke&t=396` | Grum-and-Grim at the dyke |
+| `?wyrd=271828&depth=3&t=200` | A Wyrdmark burh in its fourth summer |
 
 ## Project layout
 

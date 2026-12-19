@@ -56,11 +56,11 @@ Wave 7  integration, e2e, docs, ship                            (coordinator)
 | T23 | Factions that matter | T00b | done |
 | T24 | Oaths | T00b | done |
 | T25 | Errands and the tutorial | T00b | done |
-| T26 | Five new shires | T00b | done |
+| T26 | Five new shires (and T26b: their errand chains meet T25's rules) | T00b | done |
 | T27 | The Wyrdmark generator | T00b | done |
 | T28 | Meta: save v3, heirlooms, slots, titles, ladder | T00b | done |
-| T29 | Menus for 1.1 | T24, T27, T28 | todo |
-| T30 | Bots and balance for 1.1 | wave 5 | todo |
+| T29 | Menus for 1.1 | T24, T27, T28 | done |
+| T30 | Bots and balance for 1.1 | wave 5 | done |
 
 ## Rules for every ticket
 

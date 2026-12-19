@@ -18,12 +18,12 @@ import {
 // at: one loop update (two sim steps at 2x) plus one render pass.
 //
 // `?god` keeps the hall standing, so the terror fights on for the whole stretch instead of
-// ending the reign halfway through it (Hrimfang usually wins by 296 s).
-const MOMENTS = ['?shire=wyrmfell&t=276', '?shire=saltmere&t=276'];
+// ending the reign halfway through it (Hrimfang usually wins by 356 s).
+const MOMENTS = ['?shire=wyrmfell&t=336', '?shire=saltmere&t=336'];
 const THROTTLE = 4;
 const SECONDS = 20;
-/** The reign ends at 300 s; stop short of the Yule so the judgement is not what is measured. */
-const STOP_AT = 299;
+/** These six-year reigns end at 360 s; stop short of the Yule so the judgement is not what is measured. */
+const STOP_AT = 359;
 
 const BUDGET = {
   /** Mean JavaScript per 60 Hz frame, ms. */

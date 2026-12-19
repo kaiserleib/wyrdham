@@ -247,7 +247,7 @@ test('a jump into a fight before any tap logs nothing: no haptics until the firs
   // Hrimfang lands blows within seconds. Nothing here may touch the page, and that includes
   // `page.evaluate`, which counts as a user gesture: Chromium logs an error for a
   // `navigator.vibrate` before the first one.
-  await page.goto('/?mute&shire=wyrmfell&t=276');
+  await page.goto('/?mute&shire=wyrmfell&t=336');
   await page.waitForTimeout(8000);
   expect(errors).toEqual([]);
   expect(await sceneName(page)).toBe('GameScene');
