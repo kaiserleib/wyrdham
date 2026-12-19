@@ -8,6 +8,7 @@ import { BUILDING_KINDS, type Building, type BuildingKind } from '../../sim/type
 import { issue, placeBuilding, type World } from '../../sim/world';
 import { calendarModule } from '../calendar';
 import { commandsModule } from '../commands';
+import { skipErrands } from '../errands';
 import { createGame, createHeadlessGame, type Game } from '../game';
 import { dailyOutput, STATUS_MAX, statusLine, worksModule } from './index';
 
@@ -30,6 +31,8 @@ function setup(startT = 0) {
     modules: [commandsModule, calendarModule, worksModule],
   });
   const w = game.world;
+  // Every kind in the drawer from the start, whatever the shire's errands stage.
+  skipErrands(w);
   w.run.time = startT;
   const log: string[] = [];
   w.events.on('commandRejected', (e) => log.push(`rejected ${e.reason} ${e.tx},${e.ty}`));

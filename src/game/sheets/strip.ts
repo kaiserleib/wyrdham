@@ -1,6 +1,6 @@
 // The chronicle strip: one line of text under the map. It shows the latest line; lines
-// that come in a rush wait their turn. Pure state plus a draw, on whatever clock the
-// owner feeds `tick`.
+// that come in a rush wait their turn. With nothing to say it shows the errand in hand.
+// Pure state plus a draw, on whatever clock the owner feeds `tick`.
 import { measure } from '../../gfx/font';
 import { GOLDLEAF, INK, MADDER, mix, VELLUM } from '../../gfx/palette';
 import type { Renderer } from '../../gfx/renderer';
@@ -82,6 +82,20 @@ export function hintShowing(s: Strip): boolean {
   return s.cur !== null && s.cur.hint;
 }
 
+/** Wuffa stops talking (his errand is done): what he was saying and had yet to say goes. */
+export function dropHints(s: Strip): void {
+  let n = 0;
+  for (let i = 0; i < s.queue.length; i++) {
+    const line = s.queue[i] as StripLine;
+    if (!line.hint) s.queue[n++] = line;
+  }
+  s.queue.length = n;
+  if (!s.cur || !s.cur.hint) return;
+  const next = s.queue.shift();
+  if (next) show(s, next);
+  else s.cur = null;
+}
+
 // Fading is a walk from the colour to the vellum: made once, so a frame builds no strings.
 function ramp(color: string): readonly string[] {
   const out: string[] = [];
@@ -112,10 +126,23 @@ function diamond(r: Renderer, x: number, y: number, color: string, ink: string):
   r.rect(x + 1, y + 2, 3, 1, color);
 }
 
-/** Draws the strip's line in playfield coordinates (the band itself is the play UI's vellum). */
-export function drawStrip(r: Renderer, s: Strip): void {
+/** The errand in hand: ink, behind a gold lozenge. It does not fade: it is there until done. */
+function drawErrand(r: Renderer, text: string): void {
+  diamond(r, 6, TEXT_Y + 1, GOLDLEAF.base, INK);
+  const font = measure(text) > STRIP_TEXT_W ? 'small' : 'ui';
+  kit.text(r, text, TEXT_X, TEXT_Y + (font === 'small' ? 1 : 0), INK, 'left', font);
+}
+
+/**
+ * Draws the strip's line in playfield coordinates (the band itself is the play UI's vellum).
+ * With no line showing, `errand` (the active errand's text) has the strip.
+ */
+export function drawStrip(r: Renderer, s: Strip, errand: string | null = null): void {
   const line = s.cur;
-  if (!line) return;
+  if (!line) {
+    if (errand) drawErrand(r, errand);
+    return;
+  }
   const f = fadeStep(s);
   const ink = INK_RAMP[f] as string;
   if (line.hint) {

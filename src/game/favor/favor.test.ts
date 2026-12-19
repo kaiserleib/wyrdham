@@ -11,6 +11,7 @@ import { FACTIONS, type BuildingKind, type FactionId, type Foe, type Hero } from
 import { issue, placeBuilding, type World } from '../../sim/world';
 import { calendarModule } from '../calendar';
 import { commandsModule } from '../commands';
+import { skipErrands } from '../errands';
 import { warded } from '../foes/targets';
 import { titheNow } from '../folk';
 import { createGame, type Game } from '../game';
@@ -67,6 +68,8 @@ function setup(more: readonly GameModule[] = [], opts: { god?: boolean } = {}): 
   w.town.mood = 40;
   w.town.food = 0;
   w.town.folk = 10;
+  // Favor is judged on a plain town: no errand holds the calendar or a building back.
+  skipErrands(w);
   // The spring moot would hold the clock: swear nothing at once.
   const step = (): void => {
     if (w.moot.oathOffer !== null) w.commands.push({ type: 'oath', choice: -1 });
@@ -301,6 +304,7 @@ describe('the season turn', () => {
     expect(wantsNow(w, 'thegns')[1]).toEqual({ label: 'Arms', met: false, offered: false });
     // Meadowham has no mason and no smith: those wants wait for a later shire.
     const meadow = createGame({ seed: 'm', modules: [calendarModule, favorModule] }).world;
+    skipErrands(meadow);
     expect(wantsNow(meadow, 'ceorls').map((x) => x.offered)).toEqual([true, true, true]);
     expect(wantsNow(meadow, 'thegns').map((x) => x.offered)).toEqual([true, false, true]);
     expect(wantsNow(meadow, 'monks').map((x) => x.offered)).toEqual([false, true, true]);

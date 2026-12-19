@@ -15,6 +15,7 @@ import type {
 } from '../../sim/types';
 import { placeBuilding, removeBuilding, type World } from '../../sim/world';
 import { calendarModule } from '../calendar';
+import { skipErrands } from '../errands';
 import { createGame, createHeadlessGame, type Game } from '../game';
 import { startRun } from '../rules';
 import {
@@ -676,6 +677,8 @@ describe('fighting heroes', () => {
 describe('the whole game', () => {
   function reign(shire: ShireId, seed: string, startT: number) {
     const game = createHeadlessGame({ seed, shire });
+    // No errand holds the calendar or keeps a building back.
+    skipErrands(game.world);
     // The clock alone: a skip through `startRun` would have a bot build a town on the way.
     game.world.run.time = startT;
     startRun(game.world);

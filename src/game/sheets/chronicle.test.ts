@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../../art';
-import { HINT_IDS, HINTS, type HintId } from '../../content/lines';
+import { ERRANDS } from '../../content/errands';
+import { HINT_IDS, HINTS } from '../../content/lines';
+import { SHIRES } from '../../content/shires';
 import { measure } from '../../gfx/font';
 import type { Renderer, TextOpts } from '../../gfx/renderer';
 import { getSave, hintSeen, markHint, useMemorySave } from '../../meta';
 import type { Hero, ShireId } from '../../sim/types';
 import { placeBuilding, type World } from '../../sim/world';
+import { errandsModule } from '../errands';
 import { createGame, type Game } from '../game';
 import { playUi, playuiModule } from '../playui';
 import {
+  COUNSEL_W,
+  counselLines,
   createStrip,
+  dropHints,
   drawStrip,
   FYRD_NAME,
   HINT_PREFIX,
@@ -300,86 +306,143 @@ describe('the chronicle', () => {
   });
 });
 
-describe('counsel', () => {
-  /** Runs `seconds` of the reign and returns the hints given in that time. */
-  function run(game: Game, seconds: number): string[] {
-    const strip = stripOf(game.world)!;
-    const said: string[] = [];
-    for (let i = 0; i < seconds * 60; i++) {
-      game.step(DT);
-      const cur = strip.cur;
-      if (cur?.hint && said[said.length - 1] !== cur.text) said.push(cur.text);
-    }
-    return said;
+describe('counsel and the errand in hand', () => {
+  const SAY = ERRANDS.meadowham[0]!.say as string;
+  const TEXT = ERRANDS.meadowham[0]!.text;
+
+  /** A reign with the errands running (no calendar: the tutorial's first step waits). */
+  function errandReign(shire: ShireId = 'meadowham'): { game: Game; w: World } {
+    const game = createGame({
+      seed: 'counsel',
+      shire,
+      modules: [errandsModule, playuiModule, sheetsModule],
+    });
+    return { game, w: game.world };
   }
-  const line = (id: HintId): string => HINT_PREFIX + HINTS[id];
-  const seen = (): readonly string[] => getSave().progress.hints;
 
-  it('opens with "tap a patch", then "raise a cot" once Wuffa has finished', () => {
-    const { game } = reign();
-    expect(run(game, 1)).toEqual([line('hint_tap')]);
-    expect(seen()).toEqual(['hint_tap']);
-    expect(run(game, 4)).toEqual([line('hint_tap')]);
-    expect(run(game, 3)).toEqual([line('hint_tap'), line('hint_cot')]);
-    // Each once: nothing more comes of the same conditions.
-    expect(run(game, 20)).toEqual([line('hint_cot')]);
-    expect(seen()).toEqual(['hint_tap', 'hint_cot']);
+  function run(game: Game, seconds: number): void {
+    for (let i = 0; i < Math.round(seconds * 60); i++) game.step(DT);
+  }
+
+  /** What the strip writes when the game is drawn. */
+  function drawn(game: Game): { str: string; x: number }[] {
+    const calls: { str: string; x: number; y: number }[] = [];
+    const r = {
+      ctx: null as unknown as CanvasRenderingContext2D,
+      width: 240,
+      height: 400,
+      offsetY: 0,
+      shakeX: 0,
+      shakeY: 0,
+      rect: () => {},
+      sprite: () => {},
+      circle: () => {},
+      text: (str: string, x: number, y: number) => void calls.push({ str, x, y }),
+    } satisfies Renderer;
+    const layer = sheetsModule.layers!.find((l) => l.name === 'chronicle')!;
+    layer.draw(game.world, r, 0);
+    return calls.map(({ str, x }) => ({ str, x }));
+  }
+
+  it('a short word is one showing; a long one is two, each fitting the main font', () => {
+    expect(counselLines('Folk need beds.')).toEqual([`${HINT_PREFIX}Folk need beds.`]);
+    let split = 0;
+    for (const chain of Object.values(ERRANDS)) {
+      for (const e of chain) {
+        const lines = counselLines(e.say as string);
+        expect(lines.length).toBeLessThanOrEqual(2);
+        expect(lines.join(' ')).toBe(HINT_PREFIX + e.say);
+        for (const l of lines) expect(measure(l), l).toBeLessThanOrEqual(COUNSEL_W);
+        if (lines.length === 2) split++;
+      }
+    }
+    expect(split).toBeGreaterThan(0);
+    // Nowhere to break: said whole (the strip drops to the small font).
+    const word = 'W'.repeat(60);
+    expect(counselLines(word)).toEqual([HINT_PREFIX + word]);
   });
 
-  it('each later hint waits for its condition and is given once', () => {
-    markHint('hint_tap');
-    markHint('hint_cot');
-    const { game, w } = reign();
-    expect(run(game, 2)).toEqual([]);
+  it('Wuffa says the errand’s word as it starts, then the strip shows the errand', () => {
+    const { game, w } = errandReign();
+    const strip = stripOf(w)!;
+    const lines = counselLines(SAY);
+    expect(lines).toHaveLength(2);
+    game.step(DT);
+    expect(strip.cur).toMatchObject({ text: lines[0], hint: true, tone: 'plain' });
+    expect(drawn(game)).toEqual([{ str: lines[0], x: 6 }]);
+    run(game, HINT_SECONDS + 0.1);
+    expect(strip.cur).toMatchObject({ text: lines[1], hint: true });
+    run(game, HINT_SECONDS + 0.1);
+    expect(strip.cur).toBeNull();
+    // Nothing to say: the errand, in ink, where a chronicle line would be.
+    expect(drawn(game)).toEqual([{ str: TEXT, x: 15 }]);
+    // A chronicle line takes the strip over and gives it back.
+    w.events.emit('chronicle', { text: 'Tithe: 4 silver.', tone: 'good' });
+    expect(drawn(game)).toEqual([{ str: 'Tithe: 4 silver.', x: 15 }]);
+    run(game, SHOW_SECONDS + 0.1);
+    expect(drawn(game)).toEqual([{ str: TEXT, x: 15 }]);
+  });
 
+  it('an errand done cuts Wuffa short: "Done" has the strip, then nothing until the next', () => {
+    const { game, w } = errandReign();
+    const strip = stripOf(w)!;
+    game.step(DT);
+    expect(strip.cur?.hint).toBe(true);
+    expect(strip.queue).toHaveLength(1);
     placeBuilding(w, 'cot', 1, 6);
-    expect(run(game, 7)).toEqual([line('hint_river')]);
-    placeBuilding(w, 'farm', 5, 4);
-
-    w.cal.season = 2;
-    expect(run(game, 7)).toEqual([line('hint_winter')]);
-    w.cal.season = 3;
-
-    placeBuilding(w, 'cot', 1, 7);
-    expect(run(game, 2)).toEqual([]);
-    placeBuilding(w, 'cot', 1, 8);
-    expect(run(game, 7)).toEqual([line('hint_well')]);
-
-    w.events.emit('heroArrived', { id: 1, kind: 'fyrd', name: 'Fyrdman' });
-    expect(run(game, 2)).toEqual([]);
-    w.events.emit('heroArrived', { id: 2, kind: 'hunter', name: 'Eadgyth' });
-    expect(run(game, 7)).toEqual([line('hint_bounty')]);
-
-    expect(seen()).toEqual([...HINT_IDS]);
-    expect(run(game, 10)).toEqual([]);
-    // Seen is for ever: a new reign says nothing.
-    const again = reign();
-    expect(run(again.game, 10)).toEqual([]);
+    run(game, 0.5);
+    expect(strip.cur).toMatchObject({ text: `Done: ${TEXT}`, tone: 'good', hint: false });
+    expect(strip.queue).toEqual([]);
+    run(game, SHOW_SECONDS + 0.1);
+    // No calendar in this game, so no day passes and no errand follows.
+    expect(w.errand.index).toBe(-1);
+    expect(drawn(game)).toEqual([]);
   });
 
-  it('a well already standing, or a cleared den, leaves those hints unsaid', () => {
-    for (const id of ['hint_tap', 'hint_cot', 'hint_river', 'hint_winter'] as const) markHint(id);
-    const { game, w } = reign();
-    for (const ty of [6, 7, 8]) placeBuilding(w, 'cot', 1, ty);
-    placeBuilding(w, 'well', 2, 7);
-    w.lairs[0]!.cleared = true;
-    w.events.emit('heroArrived', { id: 2, kind: 'hunter', name: 'Eadgyth' });
-    expect(run(game, 8)).toEqual([]);
-    expect(hintSeen('hint_well')).toBe(false);
-    expect(hintSeen('hint_bounty')).toBe(false);
+  it('dropHints keeps the chronicle lines that were waiting', () => {
+    const s = createStrip();
+    pushLine(s, 'WUFFA: one', 'plain', true);
+    pushLine(s, 'WUFFA: two', 'plain', true);
+    pushLine(s, 'Wolves at the forest edge!', 'bad');
+    pushLine(s, 'Tithe: 4 silver.', 'good');
+    dropHints(s);
+    expect(s.cur).toMatchObject({ text: 'Wolves at the forest edge!', hint: false });
+    expect(s.age).toBe(0);
+    expect(s.queue.map((l) => l.text)).toEqual(['Tithe: 4 silver.']);
+    dropHints(s);
+    expect(s.cur?.text).toBe('Wolves at the forest edge!');
   });
 
-  it('only in Meadowham, and never while a sheet is open', () => {
-    const other = reign('barrowdown');
-    expect(run(other.game, 8)).toEqual([]);
-    expect(seen()).toEqual([]);
+  it('a land without errands has no counsel and a bare strip', () => {
+    const game = createGame({
+      seed: 'counsel',
+      shireDef: { ...SHIRES.meadowham, errands: undefined },
+      modules: [errandsModule, playuiModule, sheetsModule],
+    });
+    run(game, 2);
+    expect(stripOf(game.world)?.cur).toBeNull();
+    expect(drawn(game)).toEqual([]);
+  });
 
-    const { game, w } = reign();
+  it('the errand is hidden with the strip while a sheet covers it, and when the reign is over', () => {
+    const { game, w } = errandReign();
+    run(game, 2 * HINT_SECONDS + 0.5);
+    expect(drawn(game)).toEqual([{ str: TEXT, x: 15 }]);
     const set = sheetsOf(w)!;
     set.charter.refresh(true);
     playUi.openSheet(w, set.charter.sheet);
-    expect(run(game, 3)).toEqual([]);
+    for (let i = 0; i < 40; i++) playUi.update(w, DT);
+    expect(drawn(game)).toEqual([]);
     playUi.closeSheet(w);
-    expect(run(game, 1)).toEqual([line('hint_tap')]);
+    for (let i = 0; i < 40; i++) playUi.update(w, DT);
+    expect(drawn(game)).toEqual([{ str: TEXT, x: 15 }]);
+    w.phase = 'over';
+    expect(drawn(game)).toEqual([]);
+  });
+
+  it('the save still keeps the 1.0 hints it has seen', () => {
+    markHint('hint_tap');
+    expect(hintSeen('hint_tap')).toBe(true);
+    expect(getSave().progress.hints).toEqual(['hint_tap']);
   });
 });

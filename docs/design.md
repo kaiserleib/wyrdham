@@ -246,7 +246,7 @@ Boot → **Title** (logo, PLAY, HEIRLOOMS, RECORDS, SETTINGS) → **Shire map** 
 
 In a reign, the sheets (all flat, one at a time): build drawer, building card, hero card (name, level, kills, hp bar, state), bounty card (target name, hp, silver posted, **POST 20 SILVER**), Dooms (four 216 × 40 rows: name, cost, cooldown, two lines; tap = proclaim), Charter (goals with ticks, renown so far, the three favor bars with boon/bane marks, promises outstanding), Petition (speaker, faction badge, text, two 100 × 40 buttons; can't be dismissed).
 
-**Counsel (hints).** Old Wuffa, the steward, speaks through the chronicle strip in Meadowham until each hint has been seen once (saved): "Tap a patch of meadow." → "Folk need beds. Raise a cot." → "Farms beside the river grow more." → "Winter eats wood and food. Stock up." (first autumn) → "A well turns cots into crofts." (first time 3 cots stand) → "Tap the den to put silver on it." (first hero arrives). A hint shows when its condition first holds and no sheet is open.
+**Counsel (hints).** Retired in 1.1: Old Wuffa's six one-off hints became the errands (→ "Errands" below). Wuffa now speaks each errand's `say` line on the chronicle strip as it starts ("WUFFA: …", in two showings if it is long), and the strip shows the errand in hand whenever it has nothing else to say. The save still keeps its list of hints seen.
 
 **Chronicle.** One-line events on the strip: season changes ("Winter, year 2."), arrivals of threats ("Wolves at the forest edge!"), house changes, heroes' deeds ("Hild slew an ettin."), tithes ("Tithe: 14 silver."), promises, alms. Tone picks the colour: good gold, bad madder red, plain ink.
 
@@ -398,6 +398,8 @@ Each scripted shire has an ordered chain of errands: small, concrete tasks that 
 **Staged buildings.** `w.offered` starts as the shire's `buildings` minus every kind some errand `unlocks`, and grows as errands start (`buildingUnlocked`, a chronicle line "A mason has come: you may raise a minster."). The drawer and `canBuild` read `w.offered`. A shire without errands offers everything at once.
 
 **Shown.** When no chronicle line is showing, the strip shows the errand in ink with a gold ◆. The Charter sheet shows it at the top. Done: a gold chronicle line "Done: <text>", the reward, sfx `goal`.
+
+**Let lie.** An errand still undone `ERRAND_RULES.passDays` (60, a year) after it started is passed over with no reward ("Wuffa lets that errand lie.") and the next one starts, so neither the chain nor the buildings staged behind it can wait for ever.
 
 **Needs.** `Need` gains `wood`, `heroLevel` (a living hero at ≥ level), `kills` (foes slain this reign), `bounties` (bounties posted this reign), `oaths` (oaths sworn this reign) and `dooms` (dooms proclaimed this reign), counted in `run.stats`.
 

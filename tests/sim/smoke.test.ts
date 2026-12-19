@@ -33,8 +33,8 @@ describe('headless runs', () => {
 
   it('an idle reign lasts until its terror comes, and is lost to it before Yule', () => {
     // Four unanswered petitions and three spring moots each hold the clock for 20 s before the
-    // moot answers itself.
-    const run = runSim('smoke', idleBot(), REIGN_SECONDS + 180);
+    // moot answers itself, and the tutorial's two held errands for 30 s each.
+    const run = runSim('smoke', idleBot(), REIGN_SECONDS + 240);
     // The terror comes in the last year; nobody fights it, so it takes the hall or the last of the folk.
     const lastYear = REIGN_SECONDS - YEAR_SECONDS;
     const arrival =

@@ -1,10 +1,11 @@
 // The rest of the in-reign interface: the Dooms, Charter and petition sheets, the bounty
-// and hero cards, the chronicle strip and old Wuffa's counsel. Presentation only: it
+// and hero cards, the chronicle strip with the errand in hand and old Wuffa's counsel. Presentation only: it
 // reads the world and changes it by `issue()`.
 import type { Renderer } from '../../gfx/renderer';
 import { findFoe, findHero } from '../../sim/combat';
 import type { DrawLayer, System, World } from '../../sim/world';
 import type { Sheet } from '../../ui';
+import { currentErrand } from '../errands';
 import type { GameModule } from '../module';
 import { playUi } from '../playui';
 import { pickAt } from '../townview';
@@ -12,14 +13,14 @@ import { viewOf } from '../view';
 import { createBountyCard, createHeroCard, type BountyCard, type HeroCard } from './cards';
 import { createCharterSheet, type CharterSheet } from './charter';
 import { createChronicler, flushChronicle, type Chronicler } from './chronicle';
-import { createCounsel, nextHint, type Counsel } from './counsel';
+import { counselLines } from './counsel';
 import { createDoomsSheet, type DoomsSheet } from './dooms';
 import { createOathSheet, type OathSheet } from './oath';
 import { createPetitionSheet, petitionById, type PetitionSheet } from './petition';
 import {
   createStrip,
+  dropHints,
   drawStrip,
-  hintShowing,
   pushLine,
   STRIP_H,
   STRIP_Y,
@@ -30,7 +31,7 @@ import {
 export { BOUNTY_ID, HERO_ID, POST_ID, CLEARED_LINE, FULL_LINE, NO_HERO_LINE } from './cards';
 export { BEGIN_ID, CHARTER_ID, MOOD_SHOWN, PROMISES_SHOWN } from './charter';
 export { FYRD_NAME, PARTY_GAP, plainName, REPEAT } from './chronicle';
-export { HINT_PREFIX } from './counsel';
+export { COUNSEL_W, counselLines, HINT_PREFIX } from './counsel';
 export { DOOMS_ID } from './dooms';
 export { effectLines, effectParts, effectSummary } from './effects';
 export { CARD_H, OATH_BTN, OATH_ID, OATH_NONE_ID, oathCard, type OathCard } from './oath';
@@ -42,16 +43,15 @@ export {
   SHOW_SECONDS,
   STRIP_TEXT_W,
   createStrip,
+  dropHints,
   drawStrip,
+  hintShowing,
   pushLine,
   tickStrip,
   type Strip,
   type StripLine,
   type Tone,
 } from './strip';
-
-/** Seconds between looks at whether Wuffa has something to say. */
-const HINT_EVERY = 0.5;
 
 export interface SheetSet {
   dooms: DoomsSheet;
@@ -65,8 +65,6 @@ export interface SheetSet {
 interface SheetsState extends SheetSet {
   strip: Strip;
   chronicler: Chronicler;
-  counsel: Counsel;
-  hintT: number;
 }
 
 const states = new WeakMap<World, SheetsState>();
@@ -152,12 +150,18 @@ function init(w: World): void {
     hero: createHeroCard(),
     strip: createStrip(),
     chronicler: createChronicler(w),
-    counsel: createCounsel(w),
-    hintT: 0,
   };
   states.set(w, st);
 
   w.events.on('chronicle', (e) => pushLine(st.strip, e.text, e.tone));
+  // Old Wuffa says a word as each errand starts, and stops when it is done.
+  w.events.on('errandStarted', () => {
+    const say = currentErrand(w)?.say;
+    if (!say) return;
+    const lines = counselLines(say);
+    for (let i = 0; i < lines.length; i++) pushLine(st.strip, lines[i] as string, 'plain', true);
+  });
+  w.events.on('errandDone', () => dropHints(st.strip));
   // The charter is read before the reign begins. A reign entered part-way (`?t=`, the
   // store shots and the ad capture) is already running: nothing opens over it.
   w.events.on('runStarted', (e) => {
@@ -203,14 +207,7 @@ const sheetsSystem: System = {
     const st = stateOf(w);
     if (!st) return;
     flushChronicle(w, st.chronicler);
-    const real = dt / playUi.speed(w);
-    tickStrip(st.strip, real);
-    st.hintT -= real;
-    if (st.hintT > 0) return;
-    st.hintT = HINT_EVERY;
-    if (hintShowing(st.strip) || playUi.host(w).current) return;
-    const hint = nextHint(w, st.counsel);
-    if (hint) pushLine(st.strip, hint, 'plain', true);
+    tickStrip(st.strip, dt / playUi.speed(w));
   },
 };
 
@@ -220,13 +217,15 @@ const chronicleLayer: DrawLayer = {
   z: 105,
   draw(w: World, r: Renderer) {
     const st = stateOf(w);
-    if (!st || !st.strip.cur) return;
+    if (!st) return;
+    const errand = st.strip.cur || w.phase !== 'play' ? null : currentErrand(w);
+    if (!st.strip.cur && !errand) return;
     if (playUi.host(w).top < r.offsetY + STRIP_Y + STRIP_H) return;
     const sx = r.shakeX;
     const sy = r.shakeY;
     r.shakeX = 0;
     r.shakeY = 0;
-    drawStrip(r, st.strip);
+    drawStrip(r, st.strip, errand ? errand.text : null);
     r.shakeX = sx;
     r.shakeY = sy;
   },

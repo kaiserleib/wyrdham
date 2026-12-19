@@ -11,6 +11,7 @@ import {
   setStore,
   sheetButtons,
   shireBanners,
+  skipTutorial,
   startReign,
   tapItem,
   tapPlot,
@@ -75,7 +76,10 @@ test('title → shires → Meadowham: the charter holds the clock until BEGIN', 
 
   await begin(page);
   await expect.poll(async () => (await world(page)).tick, { timeout: 5000 }).toBeGreaterThan(30);
-  expect((await world(page)).time).toBeGreaterThan(0);
+  // The town is live, and the tutorial's first errand holds the calendar until a cot stands.
+  expect((await world(page)).time).toBe(0);
+  await skipTutorial(page);
+  await expect.poll(async () => (await world(page)).time, { timeout: 5000 }).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 
@@ -115,6 +119,8 @@ test('DOOMS: Feast follows the food store; SPEED doubles the clock', async ({ pa
   // `?perf` counts the loop's updates for the speed check; it draws nothing.
   await page.goto(`${URL}&perf`);
   await startReign(page, 'meadowham');
+  // The clock is measured below: no errand may hold it.
+  await skipTutorial(page);
   await begin(page);
   const feast = async (): Promise<boolean | undefined> =>
     (await sheetButtons(page)).buttons.find((b) => b.id === 'feast')?.off;

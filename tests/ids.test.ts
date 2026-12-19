@@ -18,21 +18,15 @@ const UNDRAWN_PREFIXES: string[] = [];
 // Sfx ids emitted before their presets existed. Empty now that the audio ticket has merged.
 const UNMADE_SFX: string[] = [];
 // Events nothing emits / nothing listens to, on purpose. Keep both short and say why.
-// 1.1 events whose emitters land in wave 1 (T24 oaths, T25 errands); each ticket
-// takes its own off these lists.
-const NO_EMITTER: string[] = ['errandStarted', 'errandDone', 'buildingUnlocked'];
+const NO_EMITTER: string[] = [];
 const NO_LISTENER: string[] = [
-  // Nothing hears a judged oath until the 1.1 menus ticket (T29) wants it.
-  'oathJudged',
-  'errandStarted',
-  'errandDone',
-  'buildingUnlocked',
   // Renown is read from `run.score` when a sheet draws it.
   'scoreChanged',
   // Folk, heroes, the moot and the rules emit the chronicle line and the sound beside these; the
   // events themselves are for the harness log, tests and tools.
   'almsArrived',
   'bountyPaid',
+  'heroArrived',
   'promiseJudged',
   'oathJudged',
   'reignEnded',
