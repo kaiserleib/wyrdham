@@ -163,6 +163,17 @@ describe('the chronicle', () => {
     expect(lines).toHaveLength(3);
   });
 
+  it('a shire’s own form of its terror is announced and mourned by its own name', () => {
+    const { game, w, lines } = reign('holloway');
+    w.events.emit('terrorArrived', { id: 9, kind: 'greyback' });
+    game.step(DT);
+    expect(lines).toEqual(["Greyback's Dam is out of the wood!"]);
+    const h = hero(w, 'Hild the Bold');
+    w.events.emit('terrorSlain', { kind: 'greyback', byHero: h.id });
+    game.step(DT);
+    expect(lines[1]).toBe('Hild slew the old she-wolf.');
+  });
+
   it('a terror is announced by name, and its pack is not also plain wolves', () => {
     const { game, w, lines } = reign();
     for (let i = 0; i < 6; i++)

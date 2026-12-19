@@ -14,6 +14,8 @@ interface DirectorState {
   season: number[];
   /** Per rule: parties already sent, or passed over, this season. */
   sent: number[];
+  /** Per rule: index in `w.lairs` of the lair its last party came from (-1: none yet). */
+  from: number[];
 }
 
 const states = new WeakMap<World, DirectorState>();
@@ -22,7 +24,11 @@ function stateOf(w: World): DirectorState {
   let st = states.get(w);
   if (!st) {
     const n = w.shire.threats.length;
-    st = { season: new Array<number>(n).fill(-1), sent: new Array<number>(n).fill(0) };
+    st = {
+      season: new Array<number>(n).fill(-1),
+      sent: new Array<number>(n).fill(0),
+      from: new Array<number>(n).fill(-1),
+    };
     states.set(w, st);
   }
   return st;
@@ -70,7 +76,7 @@ function edgePlot(w: World, forest: boolean): number {
   return tileIndex(0, 0);
 }
 
-function sendParty(w: World, rule: ThreatRule): void {
+function sendParty(w: World, rule: ThreatRule, st: DirectorState, ri: number): void {
   const size = partySize(rule, w.cal.year);
   let x: number;
   let y: number;
@@ -86,11 +92,18 @@ function sendParty(w: World, rule: ThreatRule): void {
     const lairKind = lairKindOf(rule.kind);
     let lair: Lair | null = null;
     let onMap = false;
-    for (let i = 0; i < w.lairs.length; i++) {
+    // The next uncleared lair of its kind after the one the last party came from, so two
+    // dens send their packs turn about. With one lair that is always the same one.
+    const n = w.lairs.length;
+    const last = st.from[ri] as number;
+    for (let k = 1; k <= n; k++) {
+      const i = (last + k + n) % n;
       const l = w.lairs[i] as Lair;
       if (l.kind !== lairKind) continue;
       onMap = true;
-      if (!l.cleared && !lair) lair = l;
+      if (l.cleared || lair) continue;
+      lair = l;
+      st.from[ri] = i;
     }
     if (lair) {
       x = tileCx(lair.tx);
@@ -140,7 +153,7 @@ const directorSystem: System = {
       if (w.cal.year < rule.fromYear || !rule.seasons.includes(w.cal.season)) continue;
       if (into + 1e-9 < first + (st.sent[i] as number) * rule.every) continue;
       st.sent[i] = (st.sent[i] as number) + 1;
-      if (!w.terror.arrived) sendParty(w, rule);
+      if (!w.terror.arrived) sendParty(w, rule, st, i);
     }
   },
 };

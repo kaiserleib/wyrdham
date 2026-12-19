@@ -333,6 +333,15 @@ describe('caps', () => {
 });
 
 describe('banners and toasts', () => {
+  it('terrorArrived: a shire with its own form of the terror names it on the banner', () => {
+    const w = createWorld({ seed: 'reactions', shire: 'fenwick' });
+    const fx = new Fx({ haptic: () => {}, hitstop: () => {} });
+    fx.attach(w);
+    w.events.emit('terrorArrived', { id: 50, kind: 'barrowking' });
+    expect(fx.banner.title).toBe('THE FEN-KING');
+    expect(fx.banner.subtitle).not.toBe(TERROR_LINES.barrowking.subtitle);
+  });
+
   it('terrorArrived: a 2 s banner with the terror’s title and subtitle, and one horn', () => {
     const { w, fx, sfx } = rig();
     w.events.emit('terrorArrived', { id: 50, kind: 'barrowking' });

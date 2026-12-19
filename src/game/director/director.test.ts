@@ -123,6 +123,72 @@ describe('director', () => {
     expect(spawned).toHaveLength(0);
   });
 
+  /** Which of `lairs` each party of `kind` came from (one entry per party of `size`). */
+  const cameFrom = (
+    spawned: { kind: FoeKind; x: number; y: number }[],
+    kind: FoeKind,
+    size: number,
+    lairs: { tx: number; ty: number }[],
+  ): number[] =>
+    spawned
+      .filter((s) => s.kind === kind)
+      .filter((_, i) => i % size === 0)
+      .map((s) =>
+        lairs.findIndex((d) => tileAtPx(s.x, s.y) === tileAtPx(tileCx(d.tx), tileCy(d.ty))),
+      );
+
+  it('two dens send their packs turn about, and the one left sends them all', () => {
+    // Year 1: autumn and winter, two packs of two in each.
+    const { game, w, spawned } = setup('holloway', SEASON_SECONDS * 2);
+    const dens = w.lairs.filter((l) => l.kind === 'den');
+    expect(dens).toHaveLength(2);
+    const wolves = rule('holloway', 'wolf');
+    expect(wolves.seasons).toEqual([2, 3]);
+    expect(partySize(wolves, 1)).toBe(2);
+    run(game, SEASON_SECONDS * 2 - 0.1);
+    expect(cameFrom(spawned, 'wolf', 2, dens)).toEqual([0, 1, 0, 1]);
+    for (const f of foes(game)) expect(dens.map((d) => d.id)).toContain(f.lairId);
+    // One den cleared: every pack of the next year from the other.
+    dens[0]!.cleared = true;
+    spawned.length = 0;
+    w.foes.clear();
+    w.run.time = YEAR_SECONDS + SEASON_SECONDS * 2;
+    run(game, SEASON_SECONDS * 2 - 0.1);
+    expect(cameFrom(spawned, 'wolf', 3, dens)).toEqual([1, 1, 1, 1]);
+    // Both cleared: nothing.
+    dens[1]!.cleared = true;
+    spawned.length = 0;
+    w.foes.clear();
+    w.run.time = YEAR_SECONDS * 2 + SEASON_SECONDS * 2;
+    run(game, SEASON_SECONDS * 2 - 0.1);
+    expect(spawned.filter((s) => s.kind === 'wolf')).toHaveLength(0);
+  });
+
+  it('an ettin comes from each of two caves in turn', () => {
+    const { game, w, spawned } = setup('grimsdyke', YEAR_SECONDS + SEASON_SECONDS * 2);
+    const caves = w.lairs.filter((l) => l.kind === 'cave');
+    expect(caves).toHaveLength(2);
+    run(game, SEASON_SECONDS - 0.1);
+    expect(cameFrom(spawned, 'ettin', 1, caves)).toEqual([0, 1]);
+    // The next autumn starts where the last left off, and a cleared cave is passed over.
+    caves[0]!.cleared = true;
+    spawned.length = 0;
+    w.foes.clear();
+    w.run.time = YEAR_SECONDS * 2 + SEASON_SECONDS * 2;
+    run(game, SEASON_SECONDS - 0.1);
+    expect(cameFrom(spawned, 'ettin', 1, caves)).toEqual([1, 1]);
+  });
+
+  it('where the shire has no cave, the ettin walks in over the edge', () => {
+    const { game, w, spawned } = setup('holloway', YEAR_SECONDS * 2 + SEASON_SECONDS * 2);
+    expect(w.lairs.some((l) => l.kind === 'cave')).toBe(false);
+    run(game, SEASON_SECONDS - 0.1);
+    const ettins = spawned.filter((s) => s.kind === 'ettin');
+    expect(ettins).toHaveLength(1);
+    const plot = tileAtPx(ettins[0]!.x, ettins[0]!.y);
+    expect(plot % 10 === 0 || plot % 10 === 9 || plot < 10 || plot >= 110).toBe(true);
+  });
+
   it('sends nothing once the terror has arrived, and does not save parties up', () => {
     const { game, w, spawned } = setup('meadowham', WINTER);
     w.terror.arrived = true;

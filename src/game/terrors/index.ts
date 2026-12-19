@@ -124,6 +124,12 @@ function arrive(w: World): boolean {
   entry(w, kind);
   const f = spawnFoe(w, kind, entryX, entryY, entryLair);
   if (!f) return false;
+  // A shire's stronger form of its terror. Its following keeps its own stats.
+  const hpMul = w.shire.terrorMul?.hp ?? 1;
+  if (hpMul !== 1) {
+    f.maxHp = Math.round(f.maxHp * hpMul);
+    f.hp = f.maxHp;
+  }
   const ex = extraOf(stateOf(w), f, true);
   w.terror.foeId = f.id;
   w.terror.arrived = true;

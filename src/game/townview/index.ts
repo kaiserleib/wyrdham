@@ -3,6 +3,7 @@
 // lives in its own per-world state.
 import { CAL } from '../../content/economy';
 import { FOES } from '../../content/foes';
+import { terrorTitle } from '../../content/shires2';
 import { lerp } from '../../engine/math';
 import { FLAME, GOLDLEAF, INK, MADDER, MEADOW, WHITE } from '../../gfx/palette';
 import type { Renderer, SpriteOpts, TextOpts } from '../../gfx/renderer';
@@ -650,7 +651,8 @@ const townLayer: DrawLayer = {
   },
 };
 
-function terrorName(kind: FoeKind): string {
+function terrorName(w: World, kind: FoeKind): string {
+  if (w.shire.terror === kind && w.shire.terrorName) return terrorTitle(w.shire) as string;
   let s = TERROR_NAMES.get(kind);
   if (s === undefined) {
     s = FOES[kind].name.toUpperCase();
@@ -679,7 +681,7 @@ const skyLayer: DrawLayer = {
       // One terror to a reign, one bar to the map.
       if (!named && FOES[f.kind].terror) {
         const cx = WORLD_W / 2;
-        r.text(terrorName(f.kind), cx, MAP_Y + 3, TERROR_TEXT);
+        r.text(terrorName(w, f.kind), cx, MAP_Y + 3, TERROR_TEXT);
         const x = cx - TERROR_BAR / 2;
         const share = f.maxHp > 0 ? Math.max(0, Math.min(1, f.hp / f.maxHp)) : 0;
         r.rect(x - 1, MAP_Y + 13, TERROR_BAR + 2, 5, INK);

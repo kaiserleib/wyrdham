@@ -14,11 +14,13 @@ import {
   type LairKind,
 } from '../sim/types';
 import { BUILDABLE, BUILDINGS } from './buildings';
+import { SEASON_SECONDS } from './economy';
 import { FOES } from './foes';
 import * as L from './lines';
 import { PETITIONS, type PetitionOption } from './moot';
 import { BYNAMES, HERO_NAMES } from './names';
 import { SHIRES, type ThreatRule } from './shires';
+import { NEW_SHIRES, terrorLines, terrorTitle, VARIANT_TERROR_LINES } from './shires2';
 
 const cheb = (ax: number, ay: number, bx: number, by: number): number =>
   Math.max(Math.abs(ax - bx), Math.abs(ay - by));
@@ -106,6 +108,8 @@ describe('shires', () => {
         expect(def.threats.length).toBeGreaterThan(0);
         for (const t of def.threats) {
           const lair = THREAT_LAIR[t.kind];
+          // Holloway's ettin has no cave: it walks in over the edge of the map.
+          if (id === 'holloway' && t.kind === 'ettin') continue;
           expect(plots(map, lair ? LAIR_CHAR[lair] : 'L').length).toBeGreaterThan(0);
         }
         const from = TERROR_LAIR[def.terror];
@@ -207,6 +211,269 @@ describe('shires', () => {
       const gold = SHIRES[id].goldRenown;
       expect(Number.isInteger(gold), id).toBe(true);
       expect(gold, id).toBeGreaterThanOrEqual(500);
+    }
+  });
+});
+
+describe('the five new shires (shires2.ts)', () => {
+  const NEW = ['fenwick', 'holloway', 'twyford', 'grimsdyke', 'kingsburh'] as const;
+  const count = (id: (typeof NEW)[number], chars: string): number =>
+    plots(SHIRES[id].map, chars).length;
+
+  it('are shires 6 to 10, with the reigns the design gives them', () => {
+    expect(SHIRE_IDS.slice(5)).toEqual([...NEW]);
+    expect(NEW.map((id) => SHIRES[id].years)).toEqual([6, 7, 7, 7, 8]);
+    expect(NEW.map((id) => SHIRES[id].name)).toEqual([
+      'Fenwick',
+      'Holloway',
+      'Twyford',
+      'Grimsdyke',
+      'Kingsburh',
+    ]);
+    for (const id of NEW) {
+      expect(SHIRES[id]).toBe(NEW_SHIRES[id]);
+      expect([...SHIRES[id].buildings].sort(), id).toEqual([...BUILDABLE].sort());
+      expect(SHIRES[id].charter, id).toHaveLength(3);
+      expect(new Set(SHIRES[id].map.join('')).size, id).toBeGreaterThanOrEqual(5);
+    }
+    // No two shires share a map.
+    expect(new Set(SHIRE_IDS.map((id) => SHIRES[id].map.join('|'))).size).toBe(SHIRE_IDS.length);
+  });
+
+  it('have the lairs and landings the design gives each', () => {
+    const lairs = (id: (typeof NEW)[number]): number[] =>
+      ['D', 'B', 'C', 'L'].map((c) => count(id, c));
+    expect(lairs('fenwick')).toEqual([0, 1, 0, 2]);
+    expect(lairs('holloway')).toEqual([2, 0, 0, 0]);
+    expect(lairs('twyford')).toEqual([1, 0, 0, 2]);
+    expect(lairs('grimsdyke')).toEqual([0, 1, 2, 0]);
+    expect(lairs('kingsburh')).toEqual([1, 1, 1, 1]);
+    // Twyford's landings are at the two ends of its river; Grimsdyke's caves at the ends of its dyke.
+    expect(plots(SHIRES.twyford.map, 'L').map((p) => p.tx)).toEqual([0, MAP_COLS - 1]);
+    expect(plots(SHIRES.grimsdyke.map, 'C').map((p) => p.tx)).toEqual([0, MAP_COLS - 1]);
+    // The dyke crosses the map but for one gate.
+    const dyke = SHIRES.grimsdyke.map[plots(SHIRES.grimsdyke.map, 'C')[0]!.ty] as string;
+    expect(dyke.replace(/[C^]/g, '')).toBe('.');
+    // Deep wood, and fen.
+    expect(count('holloway', FOREST)).toBeGreaterThanOrEqual(40);
+    expect(count('fenwick', WATER)).toBeGreaterThanOrEqual(30);
+    expect(count('fenwick', FOREST)).toBeLessThanOrEqual(12);
+  });
+
+  it('every lair stands on its own kind of land', () => {
+    // A den in the forest, a cave in the rock, a barrow on open ground.
+    const around = (map: readonly string[], p: { tx: number; ty: number }, chars: string): number =>
+      [-1, 0, 1]
+        .flatMap((dy) => [-1, 0, 1].map((dx) => at(map, p.tx + dx, p.ty + dy)))
+        .filter((ch) => ch !== '' && chars.includes(ch)).length;
+    for (const id of NEW) {
+      const map = SHIRES[id].map;
+      for (const p of plots(map, 'D')) expect(around(map, p, 'f'), id).toBeGreaterThanOrEqual(2);
+      for (const p of plots(map, 'C')) expect(around(map, p, '^'), id).toBeGreaterThanOrEqual(1);
+      for (const p of plots(map, 'B')) expect(around(map, p, '.'), id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('boats can reach every landing: its water runs to the edge of the map', () => {
+    for (const id of NEW) {
+      const map = SHIRES[id].map;
+      for (const start of plots(map, 'L')) {
+        const seen = new Set<string>([`${start.tx},${start.ty}`]);
+        const todo = [start];
+        let edge = false;
+        while (todo.length > 0 && !edge) {
+          const p = todo.pop() as { tx: number; ty: number };
+          edge = p.tx === 0 || p.ty === 0 || p.tx === MAP_COLS - 1 || p.ty === MAP_ROWS - 1;
+          for (const [dx, dy] of ORTHO) {
+            const q = { tx: p.tx + dx, ty: p.ty + dy };
+            const ch = at(map, q.tx, q.ty);
+            if (ch === '' || !WATER.includes(ch) || seen.has(`${q.tx},${q.ty}`)) continue;
+            seen.add(`${q.tx},${q.ty}`);
+            todo.push(q);
+          }
+        }
+        expect(edge, `${id} landing ${start.tx},${start.ty}`).toBe(true);
+      }
+    }
+  });
+
+  it('have room for a town of fifty by the hall, with wood and water touching meadow', () => {
+    for (const id of NEW) {
+      const map = SHIRES[id].map;
+      const hall = plots(map, 'H');
+      const meadow = plots(map, '.');
+      const near = meadow.filter((p) => hall.some((h) => cheb(p.tx, p.ty, h.tx, h.ty) <= 3));
+      expect(near.length, id).toBeGreaterThanOrEqual(30);
+      const touches = (chars: string): number =>
+        meadow.filter((p) =>
+          ORTHO.some(([dx, dy]) => chars.includes(at(map, p.tx + dx, p.ty + dy) || ' ')),
+        ).length;
+      expect(touches(FOREST), id).toBeGreaterThanOrEqual(1);
+      expect(touches(WATER), id).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('have threats built to the design, with something sent in every season they list', () => {
+    const kinds = (id: (typeof NEW)[number]): string[] =>
+      SHIRES[id].threats.map((t) => t.kind).sort();
+    expect(kinds('fenwick')).toEqual(['raider', 'wight']);
+    expect(kinds('holloway')).toEqual(['ettin', 'wolf']);
+    expect(kinds('twyford')).toEqual(['raider', 'wolf']);
+    expect(kinds('grimsdyke')).toEqual(['ettin', 'wight']);
+    expect(kinds('kingsburh')).toEqual(['ettin', 'raider', 'wight', 'wolf']);
+    for (const t of SHIRES.kingsburh.threats) expect(t.fromYear).toBe(1);
+    const of = (id: (typeof NEW)[number], kind: ThreatRule['kind']): ThreatRule =>
+      SHIRES[id].threats.find((t) => t.kind === kind) as ThreatRule;
+    expect(of('fenwick', 'wight').fromYear).toBe(1);
+    expect(of('holloway', 'wolf').seasons).toEqual([2, 3]);
+    expect(of('holloway', 'ettin').fromYear).toBe(3);
+    // The first party of a season comes `every / 2` in: later than the season is long, never.
+    for (const id of NEW)
+      for (const t of SHIRES[id].threats) {
+        expect(t.every / 2, `${id} ${t.kind}`).toBeLessThan(SEASON_SECONDS);
+        expect(t.fromYear, `${id} ${t.kind}`).toBeLessThan(SHIRES[id].years as number);
+      }
+    // Two caves, two ettins an autumn.
+    expect(of('grimsdyke', 'ettin').every * 1.5).toBeLessThan(SEASON_SECONDS);
+  });
+
+  it('have a stronger form of an earlier terror, named where the design names it', () => {
+    expect(NEW.map((id) => SHIRES[id].terror)).toEqual([
+      'barrowking',
+      'greyback',
+      'skarde',
+      'grumgrim',
+      'hrimfang',
+    ]);
+    expect(NEW.map((id) => SHIRES[id].terrorMul)).toEqual([
+      { hp: 1.3 },
+      { hp: 1.4, dmg: 1.2 },
+      { boats: 1 },
+      { hp: 1.3, dmg: 1.15 },
+      { hp: 1.35 },
+    ]);
+    expect(SHIRES.fenwick.terrorName).toBe('The Fen-King');
+    expect(SHIRES.holloway.terrorName).toBe("Greyback's Dam");
+    expect(terrorTitle(SHIRES.fenwick)).toBe('THE FEN-KING');
+    expect(terrorTitle(SHIRES.holloway)).toBe("GREYBACK'S DAM");
+    expect(terrorLines(SHIRES.fenwick)?.arrived).toContain('Fen-King');
+    expect(terrorLines(SHIRES.holloway)?.arrived).toContain("Greyback's Dam");
+    // The first five keep the usual lines; Twyford's Skarde keeps his name.
+    expect(terrorLines(SHIRES.meadowham)).toBe(L.TERROR_LINES.greyback);
+    expect(terrorLines(SHIRES.saltmere)).toBe(L.TERROR_LINES.skarde);
+    expect(terrorTitle(SHIRES.twyford)).toBe(L.TERROR_LINES.skarde.title);
+    expect(terrorLines(SHIRES.twyford)?.subtitle).not.toBe(L.TERROR_LINES.skarde.subtitle);
+    // A generated shire with only a name gets lines made from it, the same object each time.
+    const made = { ...SHIRES.wyrmfell, terrorName: 'Old Rime' };
+    expect(terrorLines(made)).toMatchObject({ title: 'OLD RIME', arrived: 'Old Rime is come!' });
+    expect(terrorLines(made)).toBe(terrorLines(made));
+    expect(L.fill(terrorLines(made)!.slain, { name: 'Wulf' })).toBe('Wulf has slain Old Rime.');
+  });
+
+  it('terror lines fit the banner and the strip', () => {
+    const widest = [...HERO_NAMES.huscarl, ...HERO_NAMES.hunter, L.WATCH_NAME].reduce((a, b) =>
+      b.length > a.length ? b : a,
+    );
+    for (const id of NEW) {
+      const lines = VARIANT_TERROR_LINES[id];
+      expect(terrorLines(SHIRES[id])).toBe(lines);
+      expect(lines.title.length, id).toBeLessThanOrEqual(L.TERROR_TITLE_MAX);
+      expect(lines.subtitle.length, id).toBeLessThanOrEqual(L.TERROR_SUBTITLE_MAX);
+      const slain = L.fill(lines.slain, { name: widest });
+      expect(slain, id).not.toMatch(/[{}]/);
+      for (const s of [lines.title, lines.subtitle, lines.arrived, slain]) {
+        expect(s.length, `${id}: "${s}"`).toBeLessThanOrEqual(L.LINE_MAX);
+        expect(drawable(s), `${id}: "${s}"`).toBe(true);
+      }
+    }
+  });
+
+  it('have errand chains of four to seven steps that fit, and can be done in order', () => {
+    for (const id of NEW) {
+      const def = SHIRES[id];
+      const errands = def.errands ?? [];
+      expect(errands.length, id).toBeGreaterThanOrEqual(4);
+      expect(errands.length, id).toBeLessThanOrEqual(7);
+      expect(new Set(errands.map((e) => e.text)).size, id).toBe(errands.length);
+      const offered = new Set(def.buildings);
+      for (const e of errands) for (const k of e.unlocks ?? []) offered.delete(k);
+      // Nothing a new town can't do without is held back.
+      for (const k of ['cot', 'farm', 'fisher', 'woodcutter', 'well'] as const)
+        expect(offered.has(k), `${id} ${k}`).toBe(true);
+      const lairs = plots(def.map, 'DBC').length;
+      let renown = 0;
+      for (const e of errands) {
+        const where = `${id}: "${e.text}"`;
+        expect(e.text.length, where).toBeLessThanOrEqual(34);
+        expect(drawable(e.text), where).toBe(true);
+        if (e.say !== undefined) {
+          expect(e.say.length, where).toBeLessThanOrEqual(60);
+          expect(drawable(e.say), where).toBe(true);
+        }
+        expect(Object.keys(e.need).length, where).toBe(1);
+        expect(e.renown, where).toBeGreaterThanOrEqual(10);
+        expect(e.renown, where).toBeLessThanOrEqual(30);
+        renown += e.renown ?? 0;
+        // What it unlocks is on offer here, was held back, and is not unlocked twice.
+        for (const k of e.unlocks ?? []) {
+          expect(def.buildings, where).toContain(k);
+          expect(offered.has(k), where).toBe(false);
+          offered.add(k);
+        }
+        // What it asks for can be raised by then.
+        if (e.need.building) expect(offered.has(e.need.building.kind), where).toBe(true);
+        if (e.need.lairsCleared !== undefined)
+          expect(e.need.lairsCleared, where).toBeLessThanOrEqual(lairs);
+        if (e.need.heroLevel !== undefined) expect(e.need.heroLevel, where).toBeLessThanOrEqual(3);
+        for (const [tx, ty] of e.plots ?? []) {
+          expect(at(def.map, tx, ty), `${where} plot ${tx},${ty}`).toMatch(/^[.DBC]$/);
+        }
+        // A plot it points at for a building is one that building can stand on.
+        if (e.need.building)
+          for (const [tx, ty] of e.plots ?? []) expect(at(def.map, tx, ty), where).toBe('.');
+        if (e.reward) expect(Object.keys(e.reward).length, where).toBe(1);
+        expect(e.hold, where).toBeUndefined();
+      }
+      // Everything is on offer once the chain has run.
+      expect([...offered].sort(), id).toEqual([...def.buildings].sort());
+      expect(renown, id).toBeLessThanOrEqual(200);
+    }
+  });
+
+  it('point their errands at the land they mean', () => {
+    const beside = (id: (typeof NEW)[number], tx: number, ty: number, chars: string): boolean =>
+      [-1, 0, 1].some((dy) =>
+        [-1, 0, 1].some((dx) => chars.includes(at(SHIRES[id].map, tx + dx, ty + dy) || ' ')),
+      );
+    const errand = (id: (typeof NEW)[number], text: string) =>
+      (SHIRES[id].errands ?? []).find((e) => e.text === text)!;
+    for (const [tx, ty] of errand('fenwick', 'Raise a woodcutter by the reeds').plots!)
+      expect(beside('fenwick', tx, ty, FOREST)).toBe(true);
+    for (const [tx, ty] of errand('twyford', 'Raise a woodcutter over the ford').plots!)
+      expect(beside('twyford', tx, ty, FOREST)).toBe(true);
+    for (const [tx, ty] of errand('holloway', 'Raise 2 farms along the brook').plots!)
+      expect(beside('holloway', tx, ty, WATER)).toBe(true);
+    for (const [tx, ty] of errand('grimsdyke', 'Raise 2 farms by the river').plots!)
+      expect(beside('grimsdyke', tx, ty, WATER)).toBe(true);
+    expect(errand('holloway', 'Post silver on a den').plots).toEqual(
+      plots(SHIRES.holloway.map, 'D').map((p) => [p.tx, p.ty]),
+    );
+    expect(errand('grimsdyke', 'Post silver on a cave').plots).toEqual(
+      plots(SHIRES.grimsdyke.map, 'C').map((p) => [p.tx, p.ty]),
+    );
+    expect(errand('fenwick', 'Clear the barrow on its isle').plots).toEqual(
+      plots(SHIRES.fenwick.map, 'B').map((p) => [p.tx, p.ty]),
+    );
+  });
+
+  it('start with stores like Wyrmfell’s', () => {
+    for (const id of NEW) {
+      const s = SHIRES[id].start;
+      expect(s.folk).toBe(SHIRES.wyrmfell.start.folk);
+      expect(s.food).toBe(SHIRES.wyrmfell.start.food);
+      expect(s.silver).toBe(SHIRES.wyrmfell.start.silver);
+      expect(s.wood).toBeGreaterThanOrEqual(SHIRES.wyrmfell.start.wood);
+      expect(s.wood).toBeLessThanOrEqual(SHIRES.wyrmfell.start.wood + 10);
     }
   });
 });
