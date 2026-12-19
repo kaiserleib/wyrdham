@@ -204,7 +204,7 @@ export interface WorldOptions {
   shire?: RealmId;
   /** The rules to play by. Required for the Wyrdmark; defaults to `SHIRES[shire]`. */
   shireDef?: ShireDef;
-  /** Heirlooms the player has unlocked. */
+  /** Heirlooms the player has taken into this reign (the loadout, not all that are owned). */
   heirlooms?: readonly HeirloomId[];
 }
 

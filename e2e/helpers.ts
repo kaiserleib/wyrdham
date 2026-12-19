@@ -295,6 +295,9 @@ export function readClock(page: Page, ms: number): Promise<ClockReading> {
 /** Starts a reign in `shire` from the title, by touch, and leaves the charter sheet open. */
 export async function startReign(page: Page, shire: string): Promise<void> {
   await tapItem(page, 'TitleScene', 'play');
+  await waitForScene(page, 'ShireScene');
+  // The map opens on the page of the newest open shire: turn back to an earlier one.
+  if (!(await itemIds(page)).includes(shire)) await tapItem(page, 'ShireScene', 'prev');
   await tapItem(page, 'ShireScene', shire);
   await waitForScene(page, 'GameScene');
   await waitForItem(page, 'begin');

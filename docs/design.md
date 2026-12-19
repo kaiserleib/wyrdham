@@ -457,7 +457,7 @@ A generated shire, opened by a bronze torc in Kingsburh. The same **seed** (a si
 
 **Depth.** Ordinary party sizes +1 per two depths above 1 (to each rule's cap + 2), party intervals × 0.95 per depth (not below 0.6), terror hp × (1 + 0.15 × (depth − 1)) and damage × (1 + 0.08 × (depth − 1)), charter numbers × (1 + 0.1 × (depth − 1)), `goldRenown` from the formula `WYRD.goldBase + WYRD.goldPerDepth × (depth − 1)`. A **silver** torc at depth *d* opens depth *d + 1*. Torcs earned in the Wyrdmark don't count as torc points (the ladder is its own reward).
 
-**The Wyrdmark screen** (from the shire map's WYRDMARK button): the seed in large digits, a 10-key pad (0–9, ⌫) and a die button (a fresh random seed), depth ◀ Wyrd 3 ▶ (up to the deepest opened), a thumbnail of the land with its name, terror and charter, and RULE. The judgement screen shows the seed, so a good land can be passed on. The last eight seeds played are listed on the screen with their best renown; tap one to load it.
+**The Wyrdmark screen** (from the shire map's WYRDMARK button): the seed in large digits, a 10-key pad (0–9, ⌫) and a die button (a fresh random seed), depth ◀ Wyrd 3 ▶ (up to the deepest opened), a thumbnail of the land with its name, terror and charter, and RULE. The judgement screen shows the seed, so a good land can be passed on. The four newest seeds played are listed on the screen with their depth, best renown and torc (the save keeps eight); tap one to load it.
 
 ### Meta progression, 1.1
 
@@ -478,7 +478,7 @@ A generated shire, opened by a bronze torc in Kingsburh. The same **seed** (a si
 
 ### Save v3
 
-`SAVE_VERSION` 3. New: `progress.shires` gains the five new shires; `progress.heirloomsTaken` (ids, at most the slots); `progress.wyrd = { depth (deepest opened, ≥ 1), best: { [depth]: renown }, recent: { seed, depth, renown, torc }[] (newest first, ≤ 8) }`. Migration from v2: shires carry over, the new ones start empty; `heirloomsTaken` is the first three owned heirlooms; the Wyrdmark starts at depth 1. A test covers it.
+`SAVE_VERSION` 3. New: `progress.shires` gains the five new shires; `progress.heirloomsTaken` (ids, at most the slots); `progress.wyrd = { depth (deepest opened, ≥ 1), best: { [depth]: renown }, recent: { seed, depth, renown, torc }[] (newest first, ≤ 8) }`. Migration from v2: shires carry over, the new ones start empty; `heirloomsTaken` is the first owned heirlooms, as many as the slots the torc points give; the Wyrdmark starts at depth 1. A test covers it.
 
 ## Out of scope for the first release
 

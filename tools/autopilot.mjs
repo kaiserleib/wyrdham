@@ -33,6 +33,8 @@ export async function installBot({ skill = 'expert', events = [] } = {}) {
   };
   // A petition stops the clock (and the tick that calls the bot): answer it from the event.
   world().events.on('petitionRaised', () => queueMicrotask(() => bot.decide(world())));
+  // The spring moot stops it the same way: the bot swears or declines from the event.
+  world().events.on('oathsOffered', () => queueMicrotask(() => bot.decide(world())));
   for (const ev of events) {
     world().events.on(ev, () =>
       ad.log.push({ ev, t: +world().run.time.toFixed(2), frame: window.__shots?.() ?? 0 }),

@@ -11,8 +11,8 @@ import {
   type WorldProbe,
 } from './helpers';
 
-// A whole reign in the browser with the expert bot giving the orders, at 2x: five years,
-// every season, raids, petitions, the terror and the judgement, with no console error or
+// A whole reign in the browser with the expert bot giving the orders, at 2x: every year,
+// every season, raids, petitions, spring moots, the terror and the judgement, with no console error or
 // warning on the way. Three to four minutes a reign, so it is skipped unless `REIGN=1`:
 // `REIGN=1 E2E_PORT=5172 npm run e2e -- reign --trace off`.
 const SHIRES = (process.env.REIGN_SHIRES ?? 'meadowham,saltmere').split(',');
@@ -48,6 +48,7 @@ test.describe('a bot-played reign', () => {
       await tapSheet(page, 'speed');
 
       let petitions = 0;
+      let oaths = 0;
       let most = 0;
       const t0 = Date.now();
       while ((await sceneName(page)) !== 'ResultsOverlay') {
@@ -57,6 +58,12 @@ test.describe('a bot-played reign', () => {
           await tapSheet(page, 'yes');
           petitions++;
         }
+        // So does the spring moot: swear the first oath offered, or none if none is.
+        const ids = await itemIds(page);
+        if (ids.includes('oathnone')) {
+          await tapSheet(page, ids.includes('oath0') ? 'oath0' : 'oathnone');
+          oaths++;
+        }
         most = Math.max(most, (await town(page)).buildings.length);
         await page.waitForTimeout(500);
       }
@@ -65,7 +72,7 @@ test.describe('a bot-played reign', () => {
       const t = await town(page);
       const line =
         `${shire}: ${t.victory ? 'the hall stands' : `fell (${t.cause})`} in year ${end.year}, ` +
-        `renown ${t.renown}, ${most} buildings at most, ${petitions} petitions answered, ` +
+        `renown ${t.renown}, ${most} buildings at most, ${petitions} petitions answered, ${oaths} spring moots, ` +
         `${((Date.now() - t0) / 1000).toFixed(0)} s wall`;
       console.log(`REIGN ${line}`);
       info.annotations.push({ type: 'reign', description: line });
