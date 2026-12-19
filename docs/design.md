@@ -240,9 +240,15 @@ RESET PROGRESS erases torcs, renown, the loadout, the ladder, records and hints;
 
 ## Menus and flow
 
-Boot → **Title** (logo, PLAY, HEIRLOOMS, RECORDS, SETTINGS) → **Shire map** (five banners in a column, each 216 × 56: name, blurb, best torc, best renown; locked ones greyed with "Earn a torc in <previous>") → **Reign** (GameScene) → Pause / Settings overlays → **Judgement** (ResultsOverlay: shire, "THE HALL STANDS" or how it fell, each charter goal ticked or crossed, renown counting up, the torc, a line from the king, any heirloom just unlocked; buttons RULE AGAIN, SHIRES).
+Boot → **Title** (logo, the reeve's title under it, PLAY, HEIRLOOMS, RECORDS, SETTINGS) → **Shire map** → **Reign** (GameScene) → Pause / Settings overlays → **Judgement**. From the shire map's WYRDMARK banner: → **Wyrdmark** (WyrdScene) → Reign.
 
-**Heirlooms** and **Records** are simple list screens with a BACK button.
+**Shire map.** Ten banners on two pages of five, each 216 × 56: thumbnail, name, blurb, best torc, best renown; locked ones greyed with "Earn a torc in <previous>". The heading reads SHIRES I or SHIRES II with ← → page buttons either side of it (left and right keys turn the page too). It opens on the page of the newest open shire, with that shire in focus. Under the list, one row: BACK, and the slim WYRDMARK banner (a thumbnail of the last land ruled with its name and seed, or a "?" before any; the deepest depth opened), greyed with "Earn a torc in Kingsburh" until then.
+
+**Wyrdmark screen.** The seed in six large digits beside a thumbnail of the land it makes, with the land's name, its terror, its years and its three charter goals; all of it follows the digits as they change. Depth ← WYRD N → (1 to the deepest opened) with the best renown at that depth. A 3 × 4 pad (1–9, backspace, 0, a die for a random seed): a digit shifts in from the right and the oldest falls off the left, backspace does the reverse, so the seed is always six digits behind leading zeros. Beside the pad, the four newest seeds ruled (seed, depth, torc, best renown): a tap loads one. BACK and RULE. Keys: digits, Backspace, R for the die, Enter for RULE. RULE AGAIN and RESTART replay the same seed and depth.
+
+**Heirlooms** is the loadout: torc points, "TAKEN 3/4", and ten rows (icon, name, gift; TAKEN, OWNED or AT n TORCS). Tap an owned one to take it or leave it; a tap the loadout refuses (not owned, or no slot free) flashes the counter red. **Records** is a simple list screen. Both have a BACK button.
+
+**Judgement** (ResultsOverlay): the shire (in the Wyrdmark the land's name, and under the headline "SEED 004217, WYRD 3" so a good land can be passed on), "THE HALL STANDS" or how it fell, each charter goal ticked or crossed, where the renown came from in two columns (Folk … Oaths, Errands; renown lost to broken oaths in red), the total counting up, the torc, a line from the king, and what was unlocked (heirlooms, a new shire, "WYRD 4 OPENED"); buttons RULE AGAIN, SHIRES.
 
 In a reign, the sheets (all flat, one at a time): build drawer, building card, hero card (name, level, kills, hp bar, state), bounty card (target name, hp, silver posted, **POST 20 SILVER**), Dooms (four 216 × 40 rows: name, cost, cooldown, two lines; tap = proclaim), Charter (goals with ticks, renown so far, the three favor bars with boon/bane marks, promises outstanding), Petition (speaker, faction badge, text, two 100 × 40 buttons; can't be dismissed).
 

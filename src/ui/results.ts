@@ -3,6 +3,7 @@ import { JUDGEMENT_LINES, judgementId, variant } from '../content/lines';
 import { SHIRES } from '../content/shires';
 import type { ReignResult, Torc } from '../meta';
 import type { EndCause, RealmId } from '../sim/types';
+import { seedText } from '../wyrd';
 import { wrapText } from './kit';
 
 /** The value a counter shows `t` seconds into a `dur`-second count-up (ease-out). */
@@ -34,13 +35,27 @@ export interface JudgedReign {
   cause: EndCause | null;
   renown: number;
   goals: readonly { text: string; met: boolean }[];
+  /** Where the renown came from (`summary().parts`: the terms that are not zero). */
+  parts?: readonly { label: string; amount: number }[];
+  /** A Wyrdmark reign's six-digit seed and its depth. */
+  seed?: number;
+  depth?: number;
 }
 
 /** What it needs from `recordReign`'s result. */
 export type JudgedResult = Pick<
   ReignResult,
   'torc' | 'prevTorc' | 'newBest' | 'bestRenown' | 'newHeirlooms' | 'unlockedShire'
->;
+> &
+  Partial<Pick<ReignResult, 'unlockedDepth'>>;
+
+export interface JudgementPart {
+  label: string;
+  /** "1,240", or "-45" for oaths broken. */
+  amount: string;
+  /** Renown lost, not earned. */
+  bad: boolean;
+}
 
 export interface JudgementUnlock {
   /** Sprite id. */
@@ -56,6 +71,10 @@ export interface Judgement {
   headline: string;
   won: boolean;
   goals: readonly { text: string; met: boolean }[];
+  /** The renown's terms, in the rules' order. */
+  parts: JudgementPart[];
+  /** "SEED 004217, WYRD 3" for a Wyrdmark reign, so a good land can be passed on; else ''. */
+  seedLine: string;
   renown: number;
   bestRenown: number;
   torc: Torc;
@@ -102,11 +121,23 @@ export function judgement(reign: JudgedReign, result: JudgedResult, pick = 0): J
       name: SHIRES[result.unlockedShire].name,
     });
   }
+  if (result.unlockedDepth) {
+    unlocks.push({ icon: 'icon_tick', label: `WYRD ${result.unlockedDepth} OPENED`, name: '' });
+  }
   return {
     shire: reign.shireName ?? (reign.shire === 'wyrdmark' ? 'Wyrdmark' : SHIRES[reign.shire].name),
     headline: HEADLINES[cause],
     won: cause === 'yule',
     goals: reign.goals,
+    parts: (reign.parts ?? []).map((p) => ({
+      label: p.label,
+      amount: p.amount < 0 ? `-${formatScore(-p.amount)}` : formatScore(p.amount),
+      bad: p.amount < 0,
+    })),
+    seedLine:
+      reign.shire === 'wyrdmark' && reign.seed !== undefined
+        ? `SEED ${seedText(reign.seed)}, WYRD ${Math.max(1, reign.depth ?? 1)}`
+        : '',
     renown: reign.renown,
     bestRenown: result.bestRenown,
     torc,

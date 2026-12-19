@@ -8,7 +8,7 @@ import { flow } from './flow';
 
 /**
  * Loads the save, then hands over to the title screen, or straight into a run with
- * `?sandbox` or `?t=` (which the feature tickets' test keys, store screenshots and
+ * `?sandbox`, `?t=` or `?wyrd=` (which the feature tickets' test keys, store screenshots and
  * ad capture rely on).
  */
 export class BootScene implements Scene {
@@ -36,8 +36,9 @@ export class BootScene implements Scene {
   // Switch on an update rather than inside the promise, so replace() isn't re-entered.
   update(): void {
     if (!this.ready) return;
-    if (flags.sandbox || flags.t !== null)
-      flow.launch({ startT: flags.t ?? 0, shire: flags.shire ?? undefined });
+    if (flags.sandbox || flags.t !== null || flags.wyrd !== null)
+      // GameScene reads `?shire=`, `?wyrd=` and `?depth=` itself.
+      flow.launch({ startT: flags.t ?? 0 });
     else flow.title();
   }
 

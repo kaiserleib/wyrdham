@@ -7,30 +7,14 @@ import { reignRecords } from '../game/heroes';
 import { fastForward, startRun, summary, type ReignSummary } from '../game/rules';
 import type { Renderer } from '../gfx/renderer';
 import type { UiEvent } from '../input';
-import {
-  getSave,
-  heirloomsTaken,
-  recordReign,
-  type HeroRecord,
-  type ReignReport,
-  type ReignResult,
-} from '../meta';
-import type { Foe, Hero, ShireId } from '../sim/types';
+import { getSave, heirloomsTaken, recordReign, type ReignResult } from '../meta';
+import type { Foe, Hero } from '../sim/types';
 import type { World } from '../sim/world';
-import { freshSeed } from './common';
+import { generateWyrdmark } from '../wyrd';
+import { reignReport, resolveLaunch, type GameSceneData } from './launch';
 import { flow } from './flow';
 
-export interface GameSceneData {
-  /** Default: `?seed=`, else a new one. */
-  seed?: string;
-  /** Default: `?shire=`, else the first shire. */
-  shire?: ShireId;
-  /** Start this many seconds into the run ("jump to moment", `?t=`). */
-  startT?: number;
-}
-
-/** The seed of a `?t=` jump with no `?seed=`: the Dev moments in docs/design.md are tuned to it. */
-export const MOMENT_SEED = 'moment';
+export { MOMENT_SEED, reignReport, resolveLaunch, type GameSceneData } from './launch';
 
 /** Seconds between the run ending and the results overlay. */
 export const OVER_DELAY = 1.0;
@@ -59,27 +43,29 @@ export class GameScene implements Scene {
 
   /** What RESTART relaunches: the same seed and shire, from the start. */
   get relaunch(): GameSceneData {
-    return { seed: this.data.seed, shire: this.data.shire };
+    const { seed, shire, wyrdSeed, depth } = this.data;
+    return { seed, shire, wyrdSeed, depth };
   }
 
-  /** What RULE AGAIN launches: the same shire under a new seed, unless `?seed=` pins it. */
+  /**
+   * What RULE AGAIN launches: the same shire under a new seed, unless `?seed=` pins it.
+   * In the Wyrdmark the land's seed and the depth are the reign, so they stay.
+   */
   get again(): GameSceneData {
-    return { seed: flags.seed ?? undefined, shire: this.data.shire };
+    const { shire, wyrdSeed, depth } = this.data;
+    return { seed: flags.seed ?? undefined, shire, wyrdSeed, depth };
   }
 
   enter(data?: unknown): void {
     const d = (data ?? {}) as GameSceneData;
     // Resolved here, so RESTART replays exactly this reign.
-    this.data = {
-      // A jump to a moment is the same moment every time unless a seed says otherwise.
-      seed: d.seed ?? flags.seed ?? (d.startT ? MOMENT_SEED : freshSeed()),
-      shire: d.shire ?? flags.shire ?? undefined,
-      startT: d.startT,
-    };
+    this.data = resolveLaunch(d);
+    const wyrd = this.data.wyrdSeed;
     this.game = createGame({
       seed: this.data.seed,
       god: flags.god,
       shire: this.data.shire,
+      shireDef: wyrd === undefined ? undefined : generateWyrdmark(wyrd, this.data.depth ?? 1),
       heirlooms: heirloomsTaken(getSave()),
     });
     const w = this.game.world;
@@ -98,7 +84,9 @@ export class GameScene implements Scene {
       // Saved right away: a closed tab mustn't lose the reign.
       const s = summary(w);
       this.summary = s;
-      this.result = recordReign(reignReport(s, reignRecords(w)));
+      this.result = recordReign(
+        reignReport(s, reignRecords(w), this.data.wyrdSeed, this.data.depth),
+      );
       this.overT = OVER_DELAY;
     });
     startRun(w, this.data.startT ?? 0);
@@ -168,27 +156,6 @@ export class GameScene implements Scene {
     game.render(r, alpha);
     if (flags.debug) drawHitboxes(game.world, r);
   }
-}
-
-/** What the save wants to know about a finished reign. The fyrd earns no place in the records. */
-export function reignReport(
-  s: ReignSummary,
-  heroes: readonly { name: string; kind: string; kills: number; year: number }[],
-): ReignReport {
-  const records: HeroRecord[] = [];
-  for (const h of heroes) {
-    if (h.kind !== 'huscarl' && h.kind !== 'hunter') continue;
-    records.push({ name: h.name, kind: h.kind, shire: s.shire, kills: h.kills, year: h.year });
-  }
-  return {
-    shire: s.shire,
-    victory: s.victory === true,
-    renown: s.renown,
-    goalsMet: s.goalsMet,
-    goals: s.goals.length,
-    goldRenown: s.goldRenown,
-    heroes: records,
-  };
 }
 
 /** `?debug`: reach circles straight from the sim, so a module can be seen before its art exists. */

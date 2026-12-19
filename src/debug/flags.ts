@@ -25,6 +25,10 @@ export interface DebugFlags {
   readonly save: DebugSaveId | null;
   /** Start with audio muted, for automated/browser checks. */
   readonly mute: boolean;
+  /** Boot straight into a Wyrdmark reign on this six-digit seed (`?wyrd=004217`). */
+  readonly wyrd: number | null;
+  /** The Wyrdmark depth `?wyrd=` plays (`&depth=3`; default 1). */
+  readonly depth: number | null;
 }
 
 function num(v: string | null): number | null {
@@ -39,6 +43,8 @@ export function parseFlags(search: string, dev: boolean): DebugFlags {
   const seed = q.get('seed');
   const save = q.get('save');
   const shire = SHIRE_IDS.find((id) => id === q.get('shire'));
+  const wyrd = /^[0-9]{1,6}$/.test(q.get('wyrd') ?? '') ? Number(q.get('wyrd')) : null;
+  const depth = num(q.get('depth'));
   return Object.freeze({
     debug: dev && q.has('debug'),
     perf: dev && (q.has('perf') || q.has('debug')),
@@ -50,6 +56,8 @@ export function parseFlags(search: string, dev: boolean): DebugFlags {
     h: dev ? num(q.get('h')) : null,
     save: dev && (save === 'fresh' || save === 'all') ? save : null,
     mute: dev && q.has('mute'),
+    wyrd: dev ? wyrd : null,
+    depth: dev && depth !== null && depth >= 1 ? Math.floor(depth) : null,
   });
 }
 

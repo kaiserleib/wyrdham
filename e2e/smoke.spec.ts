@@ -4,9 +4,11 @@ import {
   collectErrors,
   heirloomRows,
   itemIds,
+  lastWyrdSeed,
   pausePoint,
   probe,
   readClock,
+  reignLand,
   sceneName,
   setStore,
   sheetButtons,
@@ -20,6 +22,7 @@ import {
   waitForBars,
   waitForItem,
   waitForScene,
+  wyrdName,
   type WorldProbe,
 } from './helpers';
 
@@ -27,7 +30,11 @@ import {
 // dooms, speed, pause → the judgement. `?mute` keeps it silent, `?save=fresh` keeps it
 // off the stored save, `?seed=` makes every run the same reign.
 const URL = '/?mute&save=fresh&seed=e2e';
-const SHIRES = ['meadowham', 'barrowdown', 'saltmere', 'ettinmoor', 'wyrmfell'];
+const PAGE_ONE = ['meadowham', 'barrowdown', 'saltmere', 'ettinmoor', 'wyrmfell'];
+const PAGE_TWO = ['fenwick', 'holloway', 'twyford', 'grimsdyke', 'kingsburh'];
+const SHIRES = [...PAGE_ONE, ...PAGE_TWO];
+/** What the shire map lays out besides a page's five banners. */
+const MAP_REST = ['wyrdmark', 'prev', 'next', 'back'];
 /** An empty meadow plot of Meadowham, clear of the hall (3..4, 5..6). */
 const PLOT = { tx: 2, ty: 3 };
 const COT_WOOD = 10;
@@ -48,14 +55,25 @@ test('title → shires → Meadowham: the charter holds the clock until BEGIN', 
   await tapItem(page, 'TitleScene', 'play');
   await waitForScene(page, 'ShireScene');
 
-  // A new player: Meadowham open, the other four locked.
+  // A new player: Meadowham open, the other nine locked.
   const banners = await shireBanners(page);
   expect(banners.map((b) => b.id)).toEqual(SHIRES);
-  expect(banners.map((b) => b.locked)).toEqual([false, true, true, true, true]);
+  expect(banners.map((b) => b.locked)).toEqual([false, ...SHIRES.slice(1).map(() => true)]);
+  // The map opens on the page of the newest open shire: the first.
+  expect(await itemIds(page)).toEqual([...PAGE_ONE, ...MAP_REST]);
   // A locked banner says no and stays on the map.
   await tapItem(page, 'ShireScene', 'barrowdown');
   await page.waitForTimeout(400);
   await waitForScene(page, 'ShireScene');
+  // The second page, where everything is locked too, the Wyrdmark with it; and back.
+  await tapItem(page, 'ShireScene', 'next');
+  await expect.poll(() => itemIds(page)).toEqual([...PAGE_TWO, ...MAP_REST]);
+  await tapItem(page, 'ShireScene', 'kingsburh');
+  await tapItem(page, 'ShireScene', 'wyrdmark');
+  await page.waitForTimeout(400);
+  await waitForScene(page, 'ShireScene');
+  await tapItem(page, 'ShireScene', 'prev');
+  await expect.poll(() => itemIds(page)).toEqual([...PAGE_ONE, ...MAP_REST]);
 
   await tapItem(page, 'ShireScene', 'meadowham');
   await waitForScene(page, 'GameScene');
@@ -235,14 +253,26 @@ test('a jump into a fight before any tap logs nothing: no haptics until the firs
   expect(await sceneName(page)).toBe('GameScene');
 });
 
-test('?save=all: five shires open, five heirlooms owned', async ({ page }) => {
+test('?save=all: ten shires open, ten heirlooms owned, five carried', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/?mute&save=all&seed=e2e');
   await tapItem(page, 'TitleScene', 'heirlooms');
   await waitForScene(page, 'HeirloomsScene');
+  const taken = async (): Promise<string[]> =>
+    (await heirloomRows(page)).filter((r) => r.taken).map((r) => r.id);
   const rows = await heirloomRows(page);
-  expect(rows).toHaveLength(5);
+  expect(rows).toHaveLength(10);
   expect(rows.every((r) => r.owned)).toBe(true);
+  expect(await taken()).toEqual(['oldsword', 'writ', 'moothorn', 'linden', 'crown']);
+  // Every slot is spoken for: a sixth is refused.
+  await tapItem(page, 'HeirloomsScene', 'seedcorn');
+  await page.waitForTimeout(300);
+  expect(await taken()).toHaveLength(5);
+  // Leave the crown behind and there is room for the seed-corn.
+  await tapItem(page, 'HeirloomsScene', 'crown');
+  await expect.poll(taken).toEqual(['oldsword', 'writ', 'moothorn', 'linden']);
+  await tapItem(page, 'HeirloomsScene', 'seedcorn');
+  await expect.poll(taken).toEqual(['seedcorn', 'oldsword', 'writ', 'moothorn', 'linden']);
   await tapItem(page, 'HeirloomsScene', 'back');
 
   await tapItem(page, 'TitleScene', 'play');
@@ -250,11 +280,101 @@ test('?save=all: five shires open, five heirlooms owned', async ({ page }) => {
   const banners = await shireBanners(page);
   expect(banners.map((b) => b.id)).toEqual(SHIRES);
   expect(banners.every((b) => !b.locked)).toBe(true);
+  // The newest shire is on the second page, so the map opens there.
+  await expect.poll(() => itemIds(page)).toEqual([...PAGE_TWO, ...MAP_REST]);
   // The last one really opens.
-  await tapItem(page, 'ShireScene', 'wyrmfell');
+  await tapItem(page, 'ShireScene', 'kingsburh');
   await waitForScene(page, 'GameScene');
   await waitForItem(page, 'begin');
-  expect((await town(page)).shire).toBe('wyrmfell');
+  expect((await town(page)).shire).toBe('kingsburh');
+  expect(errors).toEqual([]);
+});
+
+test('the Wyrdmark by touch: type a seed, pick a depth, RULE; RESTART replays the land', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto('/?mute&save=all');
+  await tapItem(page, 'TitleScene', 'play');
+  await tapItem(page, 'ShireScene', 'wyrdmark');
+  await waitForScene(page, 'WyrdScene');
+  // The pad's twelve keys are all there, each a full tap target.
+  const ids = await itemIds(page);
+  for (const key of ['k0', 'k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9', 'del', 'roll']) {
+    expect(ids).toContain(key);
+  }
+  // The die, a slip and its backspace, then six digits: whatever was there shifts out.
+  for (const key of ['roll', 'k0', 'k0', 'k4', 'k2', 'k1', 'k9', 'del', 'k7']) {
+    await tapItem(page, 'WyrdScene', key);
+  }
+  // save=all has opened Wyrd 4 and opens on it; one step shallower is Wyrd 3.
+  await tapItem(page, 'WyrdScene', 'shallower');
+  await tapItem(page, 'WyrdScene', 'rule');
+  await waitForScene(page, 'GameScene');
+  await waitForItem(page, 'begin');
+  const land = await reignLand(page);
+  expect(land).toEqual({ seed: 'wyrd-004217-3', name: await wyrdName(page, 4217, 3), depth: 3 });
+  expect((await town(page)).shire).toBe('wyrdmark');
+  const before = (await town(page)).buildings;
+
+  // RESTART from the pause menu is the same land at the same depth.
+  await begin(page);
+  const pause = await pausePoint(page);
+  await page.touchscreen.tap(pause.x, pause.y);
+  await tapItem(page, 'PauseOverlay', 'restart');
+  await waitForScene(page, 'GameScene');
+  await waitForItem(page, 'begin');
+  expect(await reignLand(page)).toEqual(land);
+  expect((await town(page)).buildings).toEqual(before);
+  expect(errors).toEqual([]);
+});
+
+test('the Wyrdmark by keys: digits, Backspace and Enter; a recent seed loads by a tap', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto('/?mute&save=all');
+  await tapItem(page, 'TitleScene', 'play');
+  await tapItem(page, 'ShireScene', 'wyrdmark');
+  await waitForScene(page, 'WyrdScene');
+  await page.waitForTimeout(300);
+  // A recent row first (seed 004217 at Wyrd 2), then typed over.
+  await tapItem(page, 'WyrdScene', 'r3');
+  for (const key of ['r', '9', 'Backspace', '6', '6', '0', '0', '6', '6']) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(40);
+  }
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'GameScene');
+  await waitForItem(page, 'begin');
+  expect(await reignLand(page)).toEqual({
+    seed: 'wyrd-660066-2',
+    name: await wyrdName(page, 660066, 2),
+    depth: 2,
+  });
+  expect(errors).toEqual([]);
+});
+
+test('?wyrd=4217&depth=2&t=416: the judgement records the seed; RULE AGAIN replays it', async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors = collectErrors(page);
+  await page.goto('/?mute&save=all&wyrd=4217&depth=2&t=416');
+  await waitForScene(page, 'GameScene', 60_000);
+  const land = await reignLand(page);
+  expect(land).toEqual({ seed: 'wyrd-004217-2', name: await wyrdName(page, 4217, 2), depth: 2 });
+  await waitForScene(page, 'ResultsOverlay', 30_000);
+  expect((await town(page)).shire).toBe('wyrdmark');
+  // The ladder has the reign under its six digits and its depth, not as seed 0 at depth 1.
+  expect(await lastWyrdSeed(page)).toMatchObject({ seed: 4217, depth: 2 });
+  expect(await itemIds(page)).toEqual(['retry', 'menu']);
+
+  await tapItem(page, 'ResultsOverlay', 'retry');
+  await waitForScene(page, 'GameScene');
+  await expect.poll(async () => (await world(page)).phase).toBe('play');
+  expect((await world(page)).time).toBeLessThan(10);
+  expect(await reignLand(page)).toEqual(land);
   expect(errors).toEqual([]);
 });
 

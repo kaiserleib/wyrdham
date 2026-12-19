@@ -4,7 +4,7 @@ import { parseFlags } from './flags';
 describe('parseFlags', () => {
   it('reads every flag in a dev build', () => {
     const f = parseFlags(
-      '?debug&god&sandbox&seed=abc&t=90&shire=saltmere&h=480&save=all&mute',
+      '?debug&god&sandbox&seed=abc&t=90&shire=saltmere&h=480&save=all&mute&wyrd=004217&depth=3',
       true,
     );
     expect(f).toEqual({
@@ -18,6 +18,8 @@ describe('parseFlags', () => {
       h: 480,
       save: 'all',
       mute: true,
+      wyrd: 4217,
+      depth: 3,
     });
   });
 
@@ -35,7 +37,7 @@ describe('parseFlags', () => {
 
   it('ignores cheats in production but keeps the seed', () => {
     const f = parseFlags(
-      '?debug&god&sandbox&seed=abc&t=90&shire=saltmere&save=all&mute&perf',
+      '?debug&god&sandbox&seed=abc&t=90&shire=saltmere&save=all&mute&perf&wyrd=4217&depth=2',
       false,
     );
     expect(f).toEqual({
@@ -49,12 +51,23 @@ describe('parseFlags', () => {
       h: null,
       save: null,
       mute: false,
+      wyrd: null,
+      depth: null,
     });
   });
 
   it('rejects malformed numbers and unknown save presets', () => {
     const f = parseFlags('?t=soon&h=&save=everything&shire=mordor', true);
     expect([f.t, f.h, f.save, f.shire]).toEqual([null, null, null, null]);
+  });
+
+  it('?wyrd takes one to six digits and ?depth a whole number from 1', () => {
+    expect(parseFlags('?wyrd=7', true).wyrd).toBe(7);
+    expect(parseFlags('?wyrd=1234567', true).wyrd).toBeNull();
+    expect(parseFlags('?wyrd=12a', true).wyrd).toBeNull();
+    expect(parseFlags('?wyrd=5&depth=0', true).depth).toBeNull();
+    expect(parseFlags('?wyrd=5&depth=2.7', true).depth).toBe(2);
+    expect(parseFlags('?wyrd=5', true).depth).toBeNull();
   });
 
   it('is frozen', () => {

@@ -18,10 +18,7 @@ export function drawHeader(r: Renderer, title: string, top: number): void {
   drawBigText(r, title, r.width / 2, top + 16, 2, BANDS_CYAN);
 }
 
-/** A new seed for a reign nobody asked a seed for. Menus are outside the sim, so this may be random. */
-export function freshSeed(): string {
-  return `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
-}
+export { freshSeed } from './launch';
 
 /** A plain labelled menu button. */
 export function plainButton(

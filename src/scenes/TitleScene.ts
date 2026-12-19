@@ -1,7 +1,7 @@
 import { playSong } from '../audio';
 import { VELLUM } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { bestRenown, getSave, torcPoints, type SaveData } from '../meta';
+import { bestRenown, getSave, reeveTitle, torcPoints, type SaveData } from '../meta';
 import { drawLogo, formatScore, GAME_VERSION, kit, MenuScene, sfx, type MenuItem } from '../ui';
 import { BTN_H, MARGIN, pageTop, plainButton } from './common';
 import { flow } from './flow';
@@ -13,6 +13,8 @@ const LABELS: Readonly<Record<string, string>> = {
   settings: 'SETTINGS',
 };
 const STEP = BTN_H + 6;
+/** The reeve's title sits between the logo and the buttons. */
+const TITLE_Y = 142;
 
 export class TitleScene extends MenuScene {
   private top = 0;
@@ -30,7 +32,7 @@ export class TitleScene extends MenuScene {
 
   protected layout(w: number, h: number): void {
     this.top = pageTop(h);
-    const y0 = this.top + 150;
+    const y0 = this.top + 156;
     this.menu.setItems(
       Object.keys(LABELS).map((id, i) =>
         this.button(id, MARGIN * 2, y0 + i * STEP, w - MARGIN * 4, BTN_H),
@@ -59,6 +61,17 @@ export class TitleScene extends MenuScene {
       plainButton(r, it, LABELS[it.id] ?? it.id, this.focused(it.id), this.pressed(it.id));
     }
     const save = this.save ?? getSave();
+    // Who the player is by now, once the logo has landed.
+    if (drop === 0) {
+      kit.text(
+        r,
+        reeveTitle(save).toUpperCase(),
+        r.width / 2,
+        this.top + TITLE_Y,
+        kit.GOLD_TEXT,
+        'center',
+      );
+    }
     const best = bestRenown(save);
     const last = this.menu.items[this.menu.items.length - 1];
     if (best > 0 && last) {

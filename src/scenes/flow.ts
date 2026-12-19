@@ -12,6 +12,7 @@ import { ResultsOverlay } from './ResultsOverlay';
 import { SettingsOverlay } from './SettingsOverlay';
 import { ShireScene } from './ShireScene';
 import { TitleScene } from './TitleScene';
+import { WyrdScene } from './WyrdScene';
 
 export interface ResultsData {
   /** What RULE AGAIN launches. */
@@ -38,6 +39,8 @@ export const flow = {
   title: (): void => scenes().replace(new TitleScene()),
   shires: (): void => scenes().replace(new ShireScene()),
   heirlooms: (): void => scenes().replace(new HeirloomsScene()),
+  /** The Wyrdmark's seed screen (from the shire map). */
+  wyrd: (): void => scenes().replace(new WyrdScene()),
   records: (): void => scenes().replace(new RecordsScene()),
   /** A fresh run. `data.startT` is the "jump to moment" hook. */
   launch: (data: GameSceneData = {}): void => scenes().replace(new GameScene(), data),

@@ -325,10 +325,40 @@ export function shireBanners(page: Page): Promise<{ id: string; locked: boolean 
     .then(([m, meta]) => m.shireRows(meta.getSave()).map((r) => ({ id: r.id, locked: r.locked })))`);
 }
 
-/** The heirlooms screen's rows: which are owned. */
-export function heirloomRows(page: Page): Promise<{ id: string; owned: boolean }[]> {
+/** The heirlooms screen's rows: which are owned, and which the next reign carries. */
+export function heirloomRows(
+  page: Page,
+): Promise<{ id: string; owned: boolean; taken: boolean }[]> {
   return page.evaluate(`Promise.all([import('/src/scenes/models.ts'), import('/src/meta/index.ts')])
-    .then(([m, meta]) => m.heirloomList(meta.getSave()).rows.map((r) => ({ id: r.id, owned: r.owned })))`);
+    .then(([m, meta]) => m.heirloomList(meta.getSave()).rows
+      .map((r) => ({ id: r.id, owned: r.owned, taken: r.taken })))`);
+}
+
+/** The reign in play: the world's seed string, the land's name and its Wyrdmark depth (0 if scripted). */
+export function reignLand(page: Page): Promise<{ seed: string; name: string; depth: number }> {
+  return page.evaluate(() => {
+    const w = (window as unknown as Hooks).__game?.world as {
+      run: { seed: string };
+      shire: { name: string; depth?: number };
+    };
+    return { seed: w.run.seed, name: w.shire.name, depth: w.shire.depth ?? 0 };
+  });
+}
+
+/** What the generator makes of a seed: the land's name. */
+export function wyrdName(page: Page, seed: number, depth: number): Promise<string> {
+  return page.evaluate(
+    `import('/src/wyrd/index.ts').then((m) => m.generateWyrdmark(${seed}, ${depth}).name)`,
+  );
+}
+
+/** The newest seed on the Wyrdmark ladder, or null. */
+export function lastWyrdSeed(
+  page: Page,
+): Promise<{ seed: number; depth: number; renown: number } | null> {
+  return page.evaluate(
+    `import('/src/meta/index.ts').then((m) => m.wyrdRecent(m.getSave())[0] ?? null)`,
+  );
 }
 
 /** The open sheet's buttons as drawn: `dim` is the greyed-out look of a choice that can't be made. */
