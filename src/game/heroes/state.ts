@@ -1,10 +1,10 @@
-import { FAVOR } from '../../content/economy';
 import { MAX_FOES } from '../../content/foes';
 import { HEROES, HERO_RULES } from '../../content/heroes';
 import { BYNAMES } from '../../content/names';
 import { smithyMul } from '../../sim/queries';
 import type { EntityId, Hero, HeroKind } from '../../sim/types';
 import type { World } from '../../sim/world';
+import { thegnsDamage } from '../favor';
 
 /** A hero who reached level 3 this reign, living or dead: what the hall of records keeps. */
 export interface ReignRecord {
@@ -57,8 +57,7 @@ export function levelMul(level: number): number {
 
 /** What one blow or arrow of this hero does right now. */
 export function heroDamage(w: World, h: Hero): number {
-  const thegns = w.town.favor.thegns >= FAVOR.boon ? FAVOR.thegnsBoon : 1;
-  return HEROES[h.kind].dmg * levelMul(h.level) * smithyMul(w) * thegns;
+  return HEROES[h.kind].dmg * levelMul(h.level) * smithyMul(w) * thegnsDamage(w);
 }
 
 /** A hero's name without its byname, as the chronicle lines want it. */

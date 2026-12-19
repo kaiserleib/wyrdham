@@ -107,6 +107,10 @@ registerGallerySection('Sheets', (root, g) => {
     w.moot.cooldown.tithe = 2;
     playUi.onKey(w, 'KeyD');
   });
+  add('charter: wants not yet on offer are greyed', ({ world: w }) => {
+    w.town.favor.thegns = 50;
+    playUi.onKey(w, 'KeyC');
+  });
   add('charter, as the reign opens', ({ world: w }) => {
     sheets(w).charter.refresh(true);
     playUi.openSheet(w, sheets(w).charter.sheet);
@@ -118,8 +122,14 @@ registerGallerySection('Sheets', (root, g) => {
       w.town.silver = 180;
       w.town.folk = 31;
       w.charterMet[0] = true;
+      // Every tier at once: devoted, boon and bane (the ceorls' bar would be woad in between).
+      w.town.favor.ceorls = 94;
       w.town.favor.monks = 82;
       w.town.favor.thegns = 18;
+      w.shire = { ...w.shire, errands: [{ text: 'Raise a minster by the landing', need: {} }] };
+      w.errand.index = 0;
+      placeBuilding(w, 'alehouse', 2, 6).staff = 1;
+      placeBuilding(w, 'minster', 2, 7).staff = 1;
       w.town.mood = 48;
       w.town.moodTarget = 61;
       w.town.cold = true;

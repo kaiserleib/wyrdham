@@ -7,6 +7,7 @@ import { tileCx } from '../../sim/grid';
 import { covered } from '../../sim/queries';
 import type { Building } from '../../sim/types';
 import type { System, World } from '../../sim/world';
+import { monksTithe } from '../favor';
 import type { GameModule } from '../module';
 
 const WINTER = 3;
@@ -228,7 +229,7 @@ export function titheNow(w: World): number {
     const base = ECON.tithe[b.level - 1] as number;
     sum += covered(w, 'market', b.tx, b.ty) ? base * ECON.marketTitheMul : base;
   }
-  if (w.town.favor.monks >= FAVOR.boon) sum *= FAVOR.monksBoon;
+  sum *= monksTithe(w);
   if (w.perks.writ) sum *= HEIRLOOM_RULES.writMul;
   return Math.floor(sum + EPS);
 }

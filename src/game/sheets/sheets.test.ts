@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../../art';
 import { HERO_RULES } from '../../content/heroes';
+import { WANTS } from '../../content/factions';
 import { DOOMS, PETITIONS } from '../../content/moot';
 import { SHIRES } from '../../content/shires';
 import type { ScenePointer } from '../../engine/scene';
@@ -9,7 +10,7 @@ import type { Renderer, TextOpts } from '../../gfx/renderer';
 import { useMemorySave } from '../../meta';
 import { onCommand } from '../../sim/commands';
 import { tileIndex } from '../../sim/grid';
-import { SHIRE_IDS, type Command, type Hero, type ShireId } from '../../sim/types';
+import { FACTIONS, SHIRE_IDS, type Command, type Hero, type ShireId } from '../../sim/types';
 import type { World } from '../../sim/world';
 import { SHEET_MAX_H } from '../../ui';
 import { calendarModule } from '../calendar';
@@ -253,12 +254,13 @@ describe('charter sheet', () => {
     expect(openId(w)).toBeNull();
   });
 
-  it('shows goals, renown, boon and bane, mood and promises', () => {
+  it('shows goals, renown, the tiers, the wants, mood and promises', () => {
     const game = reign('barrowdown');
     const w = game.world;
     game.step(DT);
     w.town.favor.monks = 90;
     w.town.favor.thegns = 10;
+    w.town.favor.ceorls = 75;
     const sworn = PETITIONS.find((p) => p.id === 'monks_minster')!.options[0].promise!;
     w.moot.promises.push({
       petitionId: 'monks_minster',
@@ -277,6 +279,8 @@ describe('charter sheet', () => {
     expect(strs).toContain('BRONZE NOW');
     expect(strs).toContain('BOON');
     expect(strs).toContain('BANE');
+    expect(strs).toContain('DEVOTED');
+    for (const f of FACTIONS) for (const want of WANTS[f]) expect(strs).toContain(want.label);
     expect(strs).toContain('The burh');
     expect(strs).toContain('Monks: a minster. 3 seasons left.');
   });
@@ -309,13 +313,19 @@ describe('charter sheet', () => {
             broken: sworn.broken,
           });
         }
+        // The longest errand a shire may hand out, at the top.
+        const errand = 'Raise a minster by the barrow road';
+        w.shire = { ...w.shire, errands: [{ text: errand, need: { folk: 99 } }] };
+        w.errand.index = 0;
         const set = sheetsOf(w)!;
         set.charter.refresh(begin);
         playUi.openSheet(w, set.charter.sheet);
         expectFits(w);
         const strs = drawn(w).texts.map((t) => t.str);
-        expect(strs).toContain(`+${w.moot.promises.length - (begin ? 1 : 2)} more`);
+        expect(strs).toContain(errand);
+        // Mood and promises share what room the goals and factions leave: both overflow.
         expect(strs.filter((s) => /^\+\d+ more$/.test(s))).toHaveLength(2);
+        if (!begin) expect(strs.some((s) => s.endsWith('seasons left.'))).toBe(true);
       }
     }
   });

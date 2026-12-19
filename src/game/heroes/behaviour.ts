@@ -17,6 +17,7 @@ import {
   type Lair,
 } from '../../sim/types';
 import type { World } from '../../sim/world';
+import { thegnsHeal } from '../favor';
 import { bestBounty, bountyOn } from './bounties';
 import { hallOf, hallX, hallY, homeX, homeY } from './roster';
 import { heroDamage, stateOf } from './state';
@@ -265,13 +266,13 @@ export function updateHero(w: World, h: Hero, dt: number): void {
 
   if (h.state === 'rest') {
     const d = walk(h, homeX(h), homeY(h), def.speed, 0, dt);
-    if (d < 1) heal(h, HERO_RULES.healHome, dt);
+    if (d < 1) heal(h, HERO_RULES.healHome * thegnsHeal(w), dt);
   } else if (foe) {
     fightFoe(w, h, def, foe, dt);
   } else if (lair && !lair.cleared) {
     fightLair(w, h, def, lair, dt);
   } else {
     amble(w, h, def, dt);
-    heal(h, HERO_RULES.healIdle, dt);
+    heal(h, HERO_RULES.healIdle * thegnsHeal(w), dt);
   }
 }

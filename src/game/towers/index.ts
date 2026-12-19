@@ -4,6 +4,7 @@ import { plotDist, tileCx, tileCy } from '../../sim/grid';
 import { isWorking, rangeOf, smithyMul } from '../../sim/queries';
 import { MAP_X, MAP_Y, TILE, type Building, type Foe } from '../../sim/types';
 import type { System, World } from '../../sim/world';
+import { thegnsDamage } from '../favor';
 import type { GameModule } from '../module';
 
 /** Sixty steps of 1/60 don't sum to exactly 1: a reload this close to done is done. */
@@ -57,7 +58,7 @@ const towersSystem: System = {
       const y = tileCy(b.ty) - TOP_PX;
       w.events.emit('shot', { x0: x, y0: y, x1: f.x, y1: f.y - 6, kind: 'arrow' });
       w.events.emit('sfx', { id: 'arrow', x });
-      damageFoe(w, f, TOWER.dmg * smithyMul(w), 0);
+      damageFoe(w, f, TOWER.dmg * smithyMul(w) * thegnsDamage(w), 0);
     }
   },
 };

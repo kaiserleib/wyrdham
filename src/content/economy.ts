@@ -96,14 +96,20 @@ export const FAVOR = {
   start: 50,
   boon: 70,
   bane: 25,
-  /** ceorls: farm and fisher output multiplier. */
+  /** ceorls: farm and fisher output multiplier at each tier. */
   ceorlsBoon: 1.2,
-  ceorlsBane: 0.8,
-  /** thegns: hero damage multiplier at boon; bounty price multiplier at bane. */
+  ceorlsDevoted: 1.4,
+  ceorlsBane: 0.75,
+  /** thegns: hero, fyrd and tower damage multiplier; devoted heroes also heal this much faster. */
   thegnsBoon: 1.2,
+  thegnsDevoted: 1.4,
+  thegnsDevotedHeal: 2,
+  /** thegns at bane: bounty price multiplier (and no fyrd will answer the call). */
   thegnsBanePrice: 2,
-  /** monks: tithe multiplier at boon; at bane the minster no longer turns wights. */
+  /** monks: tithe multiplier at each tier; at bane the minster also no longer turns wights. */
   monksBoon: 1.25,
+  monksDevoted: 1.5,
+  monksBane: 0.75,
 } as const;
 
 /** Renown (the score) and torcs. Rules: design.md → "Renown and torcs". */
@@ -116,6 +122,7 @@ export const RENOWN = {
   terrorSlain: 200,
   heroLevel: 20,
   lairCleared: 50,
-  favorBoon: 50,
+  /** Per point of a faction's favor above `FAVOR.start`. */
+  perFavor: 3,
   runestone: 40,
 } as const;
