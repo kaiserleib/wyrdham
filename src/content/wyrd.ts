@@ -4,8 +4,8 @@ export const WYRD = {
   /** Seeds are 0..seedMax, shown with six digits. */
   seedMax: 999999,
   years: 7,
-  goldBase: 1800,
-  goldPerDepth: 150,
+  goldBase: 4200,
+  goldPerDepth: 100,
   /** Terror hp and damage rise per depth above 1. */
   terrorHpPerDepth: 0.15,
   terrorDmgPerDepth: 0.08,

@@ -31,7 +31,7 @@ const FENWICK_ERRANDS: readonly Errand[] = [
     need: { building: { kind: 'fisher', count: 2 } },
     unlocks: ['tower'],
     say: 'Thin for timber, the fen, and fat with eels.',
-    reward: { food: 15 },
+    reward: { wood: 25 },
     renown: 15,
   },
   {
@@ -45,6 +45,7 @@ const FENWICK_ERRANDS: readonly Errand[] = [
       [3, 9],
     ],
     say: 'Punts come up both channels in summer.',
+    reward: { silver: 25 },
     renown: 20,
   },
   {
@@ -58,6 +59,7 @@ const FENWICK_ERRANDS: readonly Errand[] = [
     text: 'Have a hero in the burh',
     need: { heroes: 1 },
     say: 'The barrow can be emptied. It takes a hero and silver.',
+    reward: { silver: 15 },
     renown: 20,
   },
   {
@@ -97,6 +99,7 @@ const HOLLOWAY_ERRANDS: readonly Errand[] = [
     need: { building: { kind: 'hide', count: 1 } },
     unlocks: ['hide'],
     say: 'Two dens, one at each end of the wood.',
+    reward: { silver: 15 },
     renown: 15,
   },
   {
@@ -104,6 +107,7 @@ const HOLLOWAY_ERRANDS: readonly Errand[] = [
     need: { building: { kind: 'lodge', count: 1 } },
     unlocks: ['lodge'],
     say: 'Wolves in autumn here, not only in winter.',
+    reward: { silver: 15 },
     renown: 15,
   },
   {
@@ -157,7 +161,7 @@ const TWYFORD_ERRANDS: readonly Errand[] = [
     need: { building: { kind: 'fisher', count: 2 } },
     unlocks: ['tower'],
     say: 'Fish do not mind winter, and the river runs by the door.',
-    reward: { food: 15 },
+    reward: { wood: 25 },
     renown: 15,
   },
   {
@@ -170,6 +174,7 @@ const TWYFORD_ERRANDS: readonly Errand[] = [
       [3, 6],
     ],
     say: 'Sails come to both ends of the river in summer.',
+    reward: { silver: 25 },
     renown: 20,
   },
   {
@@ -181,12 +186,14 @@ const TWYFORD_ERRANDS: readonly Errand[] = [
       [7, 9],
     ],
     say: 'One tower watches one landing. The east wants its own.',
+    reward: { silver: 25 },
     renown: 20,
   },
   {
     text: 'Raise a smithy',
     need: { building: { kind: 'smithy', count: 1 } },
     say: 'Sharpen the arrows. Skarde brings three ships.',
+    reward: { silver: 15 },
     renown: 20,
   },
   {
@@ -223,6 +230,7 @@ const GRIMSDYKE_ERRANDS: readonly Errand[] = [
     need: { building: { kind: 'lodge', count: 1 } },
     unlocks: ['lodge'],
     say: 'Ettins come along the dyke from both ends.',
+    reward: { silver: 15 },
     renown: 15,
   },
   {
@@ -254,6 +262,7 @@ const GRIMSDYKE_ERRANDS: readonly Errand[] = [
     text: 'Raise a rune stone',
     need: { building: { kind: 'runestone', count: 1 } },
     say: 'Carve it: who held the dyke, and against what.',
+    reward: { silver: 30 },
     renown: 20,
   },
   {
@@ -272,7 +281,7 @@ const KINGSBURH_ERRANDS: readonly Errand[] = [
     need: { building: { kind: 'cot', count: 4 } },
     unlocks: ['hide'],
     say: "The king's own burh. Every trouble knows the way.",
-    reward: { wood: 10 },
+    reward: { wood: 25 },
     renown: 10,
   },
   {
@@ -280,6 +289,7 @@ const KINGSBURH_ERRANDS: readonly Errand[] = [
     need: { building: { kind: 'hide', count: 1 } },
     unlocks: ['tower', 'minster'],
     say: 'Wolves this first winter. Wights before that.',
+    reward: { silver: 15 },
     renown: 15,
   },
   {
@@ -291,6 +301,7 @@ const KINGSBURH_ERRANDS: readonly Errand[] = [
       [7, 11],
     ],
     say: 'Sails find the south landing each summer. Watch it.',
+    reward: { silver: 25 },
     renown: 20,
   },
   {
@@ -360,7 +371,7 @@ export const NEW_SHIRES: {
       { text: 'A minster', need: { building: { kind: 'minster', count: 1 } } },
       { text: '120 silver in the hoard', need: { silver: 120 } },
     ],
-    goldRenown: 1800,
+    goldRenown: 2700,
     threats: [
       // Two wights a season, not one; the punts a little sooner into the summer.
       { ...WIGHTS, fromYear: 1, every: 9 },
@@ -368,7 +379,7 @@ export const NEW_SHIRES: {
     ],
     terror: 'barrowking',
     terrorName: 'The Fen-King',
-    terrorMul: { hp: 1.3 },
+    terrorMul: { hp: 1.7, dmg: 1.25 },
     years: 6,
     errands: FENWICK_ERRANDS,
   },
@@ -394,11 +405,11 @@ export const NEW_SHIRES: {
     start: { food: 40, wood: 40, silver: 50, folk: 6 },
     buildings: ALL,
     charter: [
-      { text: '45 folk', need: { folk: 45 } },
-      { text: '10 crofts', need: { houses: { level: 2, count: 10 } } },
+      { text: '60 folk', need: { folk: 60 } },
+      { text: '14 crofts', need: { houses: { level: 2, count: 14 } } },
       { text: 'Both dens cleared', need: { lairsCleared: 2 } },
     ],
-    goldRenown: 2900,
+    goldRenown: 4980,
     threats: [
       { ...WOLVES, seasons: [2, 3], every: 7, max: 7 },
       // No cave here: the ettin walks in over the edge of the map.
@@ -406,7 +417,7 @@ export const NEW_SHIRES: {
     ],
     terror: 'greyback',
     terrorName: "Greyback's Dam",
-    terrorMul: { hp: 1.4, dmg: 1.2 },
+    terrorMul: { hp: 1.7, dmg: 2 },
     years: 7,
     errands: HOLLOWAY_ERRANDS,
   },
@@ -432,18 +443,18 @@ export const NEW_SHIRES: {
     start: { food: 40, wood: 40, silver: 50, folk: 6 },
     buildings: ALL,
     charter: [
-      { text: '50 folk', need: { folk: 50 } },
-      { text: '120 silver in the hoard', need: { silver: 120 } },
-      { text: '2 longhouses', need: { houses: { level: 3, count: 2 } } },
+      { text: '45 folk', need: { folk: 45 } },
+      { text: '100 silver in the hoard', need: { silver: 100 } },
+      { text: '10 crofts', need: { houses: { level: 2, count: 10 } } },
     ],
-    goldRenown: 1700,
+    goldRenown: 3900,
     threats: [
       // One boat a summer, at either landing (the director picks), and sooner than Saltmere's.
       { ...RAIDERS, every: 12 },
       { ...WOLVES, every: 7, max: 6 },
     ],
     terror: 'skarde',
-    terrorMul: { boats: 1 },
+    terrorMul: { hp: 2.5, dmg: 1.6, boats: 1 },
     years: 7,
     errands: TWYFORD_ERRANDS,
   },
@@ -469,18 +480,18 @@ export const NEW_SHIRES: {
     start: { food: 40, wood: 50, silver: 50, folk: 6 },
     buildings: ALL,
     charter: [
-      { text: '45 folk', need: { folk: 45 } },
+      { text: '55 folk', need: { folk: 55 } },
       { text: '2 rune stones', need: { building: { kind: 'runestone', count: 2 } } },
-      { text: 'A lair cleared', need: { lairsCleared: 1 } },
+      { text: '2 lairs cleared', need: { lairsCleared: 2 } },
     ],
-    goldRenown: 1900,
+    goldRenown: 4200,
     threats: [
       // Two ettins an autumn, one from each cave.
       { ...ETTINS, every: 9 },
       { ...WIGHTS, every: 10 },
     ],
     terror: 'grumgrim',
-    terrorMul: { hp: 1.3, dmg: 1.15 },
+    terrorMul: { hp: 1.3, dmg: 1.05 },
     years: 7,
     errands: GRIMSDYKE_ERRANDS,
   },
@@ -503,23 +514,23 @@ export const NEW_SHIRES: {
       'ff..~~L...',
       'fff.~~....',
     ],
-    start: { food: 40, wood: 40, silver: 50, folk: 6 },
+    start: { food: 60, wood: 80, silver: 80, folk: 6 },
     buildings: ALL,
     charter: [
-      { text: '55 folk', need: { folk: 55 } },
-      { text: '3 longhouses', need: { houses: { level: 3, count: 3 } } },
-      { text: '2 lairs cleared', need: { lairsCleared: 2 } },
+      { text: '65 folk', need: { folk: 65 } },
+      { text: '4 longhouses', need: { houses: { level: 3, count: 4 } } },
+      { text: '3 lairs cleared', need: { lairsCleared: 3 } },
     ],
-    goldRenown: 2000,
+    goldRenown: 4300,
     threats: [
       // Each trouble starts small and grows slowly: it is their number, and eight years, that tell.
       { ...WOLVES, perYear: 0.5 },
       { ...WIGHTS, fromYear: 1 },
       { ...RAIDERS, fromYear: 1, party: 1, perYear: 0.34, max: 3 },
-      { ...ETTINS, fromYear: 1, every: 26 },
+      { ...ETTINS, fromYear: 2, every: 26 },
     ],
     terror: 'hrimfang',
-    terrorMul: { hp: 1.35 },
+    terrorMul: { hp: 2 },
     years: 8,
     errands: KINGSBURH_ERRANDS,
   },

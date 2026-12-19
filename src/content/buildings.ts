@@ -72,7 +72,7 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingDef>> = {
     hp: 40,
     workers: 2,
     range: 0,
-    staffOrder: 1,
+    staffOrder: 2,
     desc: ['Food, spring to autumn.', 'Half again as much beside water.'],
   },
   fisher: {
@@ -84,7 +84,7 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingDef>> = {
     workers: 1,
     range: 0,
     needs: 'water',
-    staffOrder: 2,
+    staffOrder: 3,
     desc: ['Food all year, less in winter.', 'Must stand beside water.'],
   },
   woodcutter: {
@@ -96,7 +96,7 @@ export const BUILDINGS: Readonly<Record<BuildingKind, BuildingDef>> = {
     workers: 1,
     range: 0,
     needs: 'forest',
-    staffOrder: 3,
+    staffOrder: 1,
     desc: ['Wood from each forest plot', 'touching it, up to four.'],
   },
   well: {

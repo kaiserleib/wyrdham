@@ -191,17 +191,19 @@ Ten shires (the first five in `src/content/shires.ts`, shires 6 to 10 in `src/co
 | # | Shire | Land | Buildings on offer | Charter | Trouble | Terror |
 |---|---|---|---|---|---|---|
 | 1 | Meadowham | river down the middle-right, forest NW, a den | cot, farm, fisher, woodcutter, well, alehouse, market, hide | 40 folk; 8 crofts | wolves in winter | Greyback |
-| 2 | Barrowdown | chalk downs, little water (one pond), a barrow mid-map, forest belt | + minster, lodge, rune stone | 40 folk; a minster; 2 longhouses | wolves; wights from year 2, autumn and winter | The Barrow-King |
-| 3 | Saltmere | sea along the south and a river mouth, two landings | + tower, smithy | 40 folk; 100 silver | raiders in summer from year 2; wolves | Skarde Redsail |
-| 4 | Ettinmoor | much rock, a cave, only a small wood, a tarn | all | 45 folk; 10 crofts; a rune stone | ettins in autumn from year 2; wights | Grum-and-Grim |
-| 5 | Wyrmfell | a bit of everything; den, barrow and one landing | all | 35 folk; 80 silver; a lair cleared | wolves, wights, raiders | Hrimfang |
-| 6 | Fenwick | fen: channels of water, islets of meadow, reeds in the corners, a barrow on its own isle, two landings up the channels | all | 45 folk; a minster; 120 silver | wights from year 1, autumn and winter, two a season; raiders in summer from year 2 | The Fen-King (the Barrow-King, hp × 1.3) |
-| 7 | Holloway | deep wood round one clearing, a den at each end, a brook | all | 45 folk; 10 crofts; both dens cleared | wolves in autumn and winter, from each den in turn; an ettin over the map's edge each autumn from year 3 | Greyback's Dam (Greyback, hp × 1.4, damage × 1.2) |
-| 8 | Twyford | a river across the map with two fords and a landing at each end; all the wood and the den on the far bank | all | 50 folk; 120 silver; 2 longhouses | raiders in summer from year 2, at either landing; wolves | Skarde Redsail, with three boats |
-| 9 | Grimsdyke | a dyke of rock across the map with one gate and a cave at each end, a barrow south of it, a river north | all | 45 folk; 2 rune stones; a lair cleared | two ettins an autumn from year 2, one from each cave; wights | Grum-and-Grim (hp × 1.3, damage × 1.15) |
-| 10 | Kingsburh | a river, a wood, a den, a barrow, a cave and a landing | all | 55 folk; 3 longhouses; 2 lairs cleared | wolves, wights, raiders and an ettin, all from year 1 | Hrimfang (hp × 1.35) |
+| 2 | Barrowdown | chalk downs, little water (one pond), a barrow mid-map, forest belt | + minster, lodge, rune stone | 50 folk; a minster; 4 longhouses | wolves; wights from year 2, autumn and winter | The Barrow-King (hp × 1.6, damage × 1.5) |
+| 3 | Saltmere | sea along the south and a river mouth, two landings | + tower, smithy | 50 folk; 150 silver | raiders in summer from year 2; wolves | Skarde Redsail (hp × 1.5, damage × 1.3) |
+| 4 | Ettinmoor | much rock, a cave, only a small wood, a tarn | all | 55 folk; 12 crofts; a rune stone | ettins in autumn from year 2; wights | Grum-and-Grim (hp × 1.5, damage × 1.04) |
+| 5 | Wyrmfell | a bit of everything; den, barrow and one landing | all | 45 folk; 120 silver; a lair cleared | wolves, wights, raiders | Hrimfang |
+| 6 | Fenwick | fen: channels of water, islets of meadow, reeds in the corners, a barrow on its own isle, two landings up the channels | all | 45 folk; a minster; 120 silver | wights from year 1, autumn and winter, two a season; raiders in summer from year 2 | The Fen-King (the Barrow-King, hp × 1.7, damage × 1.25) |
+| 7 | Holloway | deep wood round one clearing, a den at each end, a brook | all | 60 folk; 14 crofts; both dens cleared | wolves in autumn and winter, from each den in turn; an ettin over the map's edge each autumn from year 3 | Greyback's Dam (Greyback, hp × 1.7, damage × 2) |
+| 8 | Twyford | a river across the map with two fords and a landing at each end; all the wood and the den on the far bank | all | 45 folk; 100 silver; 10 crofts | raiders in summer from year 2, at either landing; wolves | Skarde Redsail, with three boats (hp × 2.5, damage × 1.6) |
+| 9 | Grimsdyke | a dyke of rock across the map with one gate and a cave at each end, a barrow south of it, a river north | all | 55 folk; 2 rune stones; 2 lairs cleared | two ettins an autumn from year 2, one from each cave; wights | Grum-and-Grim (hp × 1.3, damage × 1.05) |
+| 10 | Kingsburh | a river, a wood, a den, a barrow, a cave and a landing | all | 65 folk; 4 longhouses; 3 lairs cleared | wolves, wights and raiders from year 1, an ettin from year 2 | Hrimfang (hp × 2) |
 
-**Difficulty targets** (checked by the integration ticket's bots): the typical bot finishes Meadowham with the hall standing in ≥ 9 of 10 seeds and meets its charter in ≥ 6; each later shire loses about one seed in ten more (Wyrmfell: hall standing ≥ 5 of 10, charter ≥ 2). The expert bot earns gold on Meadowham in ≥ 7 of 10. An idle player always loses folk but never the hall before the terror, and always loses the reign to it. `tests/sim/playthrough.test.ts` checks all of this with a tolerance of one seed, and `tickets/T20-BALANCE.md` holds the table. The charter is judged at Yule, 26 seconds into the terror's attack, so goals are things a fight doesn't usually take away (folk, houses, the hoard, a lair cleared), not living heroes. `goldRenown` is set per shire from what the expert bot earns there; it does not rise from shire to shire (Barrowdown's longhouses are worth the most).
+**Difficulty targets** (1.1; set and checked by T30's bots over ten seeds a shire). The typical bot keeps the hall standing in ≥ 9 of 10 seeds on Meadowham and Barrowdown, ≥ 8 on Saltmere and Ettinmoor, ≥ 7 on Wyrmfell and Fenwick, ≥ 6 on Holloway and Twyford, ≥ 5 on Grimsdyke and Kingsburh; it meets the charter in ≥ 6, 6, 5, 5, 4, 4, 3, 3, 2, 2. The expert bot earns gold in ≥ 7 of 10 on Meadowham, fewer shire by shire, and 2 to 4 on Kingsburh; the novice never does. An idle player always loses folk but never the hall before the terror, and always loses the reign to it. In the Wyrdmark the typical bot holds the hall in ≥ 6 of 10 lands at depth 1 and ≤ 4 at depth 5 (at depth 5 an idle hall may fall to the last autumn's raid a few seconds before the terror). Favor: a typical reign ends with at least one faction at boon in ≥ 5 of 10 seeds and with one at bane in ≤ 3. Oaths: the typical bot keeps ≥ 60% of those it swears over the ten shires (≥ 50% in each), and oaths kept are about a tenth or more of an expert reign's renown. `tests/sim/playthrough.test.ts` checks all of this with a tolerance of one seed, and `tickets/T30-BALANCE-TABLE.md` holds the table and the experiments (favor pinned, no oaths, errands ignored); `tickets/T20-BALANCE.md` is 1.0's. The charter is judged at Yule, 26 seconds into the terror's attack, so goals are things a fight doesn't usually take away (folk, houses, the hoard, a lair cleared), not living heroes. `goldRenown` is set per shire from what the expert bot earns there with oaths sworn; it does not rise evenly from shire to shire (2500, 3750, 2700, 2450, 3150, 2700, 4980, 3900, 4200, 4300), and the Wyrdmark's is 4200 + 100 per depth below the first.
+
+**Silent helps** (no words on screen): a burh with no woodcutter and less wood than one costs gleans `ECON.gleanWood` (1) a day, so losing the last axe is never the end of building; and woodcutters are staffed before farms and fishers (`staffOrder`), so a small burh always has wood coming.
 
 ## Scoring
 
@@ -291,19 +293,23 @@ The music follows `seasonChanged`, `foeSpawned`, `foeDied`/`foeFled` and `terror
 
 ## Dev moments
 
-`?shire=<id>` picks the shire and `?t=<seconds>` jumps into a reign with the expert bot having played up to that second (`startRun(w, startT)` → `fastForward`: the bot plays the same world, simulation only, before the first frame; about a third of a second). Without `?seed=` the seed is `moment`, so each URL shows the same town every time. The moment named happens within 10 seconds of loading (`tests/sim/jump.test.ts`).
+`?shire=<id>` picks the shire and `?t=<seconds>` jumps into a reign with the expert bot having played up to that second (`startRun(w, startT)` → `fastForward`: the bot plays the same world, simulation only, before the first frame; about a third of a second). Without `?seed=` the seed is `moment`, so each URL shows the same town every time. The moment named happens within 10 seconds of loading (`tests/sim/jump.test.ts`). `?wyrd=<seed>&depth=<n>` picks a Wyrdmark land instead of a shire and takes `&t=` the same way.
 
 | URL | Moment |
 |---|---|
 | `?shire=meadowham&t=44` | the first winter falling |
 | `?shire=meadowham&t=200` | a grown street of crofts in summer (Meadowham has no minster, so no longhouses) |
 | `?shire=saltmere&t=140` | a summer raid landing |
-| `?shire=saltmere&t=276` | Skarde Redsail ashore |
-| `?shire=wyrmfell&t=276` | Hrimfang over the burh |
+| `?shire=saltmere&t=336` | Skarde Redsail ashore (six-year reign: the terror comes at 334 s) |
+| `?shire=wyrmfell&t=336` | Hrimfang over the burh |
+| `?shire=grimsdyke&t=396` | Grum-and-Grim at the dyke (seven-year reign: 394 s) |
+| `?wyrd=271828&depth=3&t=200` | a Wyrdmark burh in its fourth summer, three rungs down |
+
+The terror arrives at (years − 1) × 60 + 34 seconds: 274, 334, 394, 454 for reigns of five to eight years.
 
 ## Version 1.1: the long reign
 
-Five complaints from play, and the answer to each. Every number here is a starting value in a content table; the balance pass (T30) may move it and records the move in `tickets/T30-BALANCE.md`.
+Five complaints from play, and the answer to each. Every number here is a starting value in a content table; the balance pass (T30) may move it and records the move in `tickets/T30-BALANCE-TABLE.md`.
 
 | Complaint | Answer |
 |---|---|
@@ -328,7 +334,7 @@ Five complaints from play, and the answer to each. Every number here is a starti
 
 ### Factions that matter (`favor` module; `FACTIONS_WANTS`, `FAVOR` in `content/factions.ts` and `economy.ts`)
 
-**Wants.** Each faction has three wants, judged at every season turn on the season just ended. Each want met adds its `gain` to that faction's favor; then every faction loses `FAVOR.drift` (3). A want whose building is not offered in this shire (`w.offered` at that moment) counts as unmet but is shown greyed, so the reeve knows it will come.
+**Wants.** Each faction has three wants, judged at every season turn on the season just ended. Each want met adds its `gain` to that faction's favor; then every faction loses `FAVOR.drift` (3). A want whose building is not offered in this shire (`w.offered` at that moment) counts as unmet but is shown greyed, so the reeve knows it will come. A want whose buildings are in no part of the shire's list at all (Meadowham has no minster, tower or smithy) can never come: it pays `FAVOR_RULES.waivedGain` (1) at each season turn instead, so those factions still climb for a well-kept town.
 
 | Faction | Want | Gain | Met when, over the season just ended |
 |---|---|---|---|
@@ -429,11 +435,11 @@ The first five keep their maps and roles. Five new ones follow, each with its ow
 
 | # | Shire | Land | Trouble | Terror | Years |
 |---|---|---|---|---|---|
-| 6 | Fenwick | fen: water in channels, islets of meadow, reeds (forest) on the margins, a barrow on an island, two landings inside the fen | wights from year 1 in autumn and winter; raiders in punts each summer from year 2 | the Fen-King (Barrow-King, hp × 1.3) | 6 |
-| 7 | Holloway | deep wood with two dens, a clearing in the middle, a brook | wolves in autumn and winter from both dens; an ettin each autumn from year 3 (edge) | Greyback's Dam (Greyback, hp × 1.4, dmg × 1.2) | 7 |
-| 8 | Twyford | a river splitting the map with two fords, landings at both ends | raiders every summer from both ends; wolves | Skarde Redsail (three boats, `TERROR_RULES.skarde.boats` + 1 via `terrorMul.boats`) | 7 |
-| 9 | Grimsdyke | an old earthwork ridge of rock across the map, a cave on each side, a barrow | ettins from both caves; wights | Grum-and-Grim (hp × 1.3, dmg × 1.15) | 7 |
-| 10 | Kingsburh | the king's own burh: a river, a wood, a den, a barrow, a cave, a landing | everything, from year 1 | Hrimfang (hp × 1.35) | 8 |
+| 6 | Fenwick | fen: water in channels, islets of meadow, reeds (forest) on the margins, a barrow on an island, two landings inside the fen | wights from year 1 in autumn and winter; raiders in punts each summer from year 2 | the Fen-King (Barrow-King, hp × 1.7, dmg × 1.25) | 6 |
+| 7 | Holloway | deep wood with two dens, a clearing in the middle, a brook | wolves in autumn and winter from both dens; an ettin each autumn from year 3 (edge) | Greyback's Dam (Greyback, hp × 1.7, dmg × 2) | 7 |
+| 8 | Twyford | a river splitting the map with two fords, landings at both ends | raiders every summer from both ends; wolves | Skarde Redsail (three boats, `TERROR_RULES.skarde.boats` + 1 via `terrorMul.boats`; hp × 2.5, dmg × 1.6) | 7 |
+| 9 | Grimsdyke | an old earthwork ridge of rock across the map, a cave on each side, a barrow | ettins from both caves; wights | Grum-and-Grim (hp × 1.3, dmg × 1.05) | 7 |
+| 10 | Kingsburh | the king's own burh: a river, a wood, a den, a barrow, a cave, a landing | everything from year 1 but the ettins (year 2); fuller starting stores (60 food, 80 wood, 80 silver) | Hrimfang (hp × 2) | 8 |
 
 Every new shire offers every building (staged by its errands). Charters have three goals; goals stay of the kind a fight doesn't take away. The shire map holds ten banners on two pages.
 

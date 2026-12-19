@@ -15,6 +15,16 @@ export interface BotSkill {
   clearsLairs: boolean;
   /** Knows the late tricks: a double tithe in the last winter, a lair cleared before it pays. */
   tricks: boolean;
+  /**
+   * The spring moot. `none`: never swears (balance experiments only). `whim`: none, or any
+   * one of them. `safe`: the offer it is likeliest to keep, judged from how the town has
+   * been growing. `best`: the dearest it can keep.
+   */
+  oaths: 'none' | 'whim' | 'safe' | 'best';
+  /** Reads Wuffa's errand and works toward it when that costs little. */
+  errands: boolean;
+  /** Reads the factions' wants on the Charter sheet and sees to the cheap ones. */
+  factions: boolean;
 }
 
 export const SKILLS = {
@@ -27,6 +37,9 @@ export const SKILLS = {
     defenceFrom: 150,
     clearsLairs: false,
     tricks: false,
+    oaths: 'whim',
+    errands: false,
+    factions: false,
   },
   typical: {
     name: 'typical',
@@ -37,6 +50,9 @@ export const SKILLS = {
     defenceFrom: 70,
     clearsLairs: true,
     tricks: false,
+    oaths: 'safe',
+    errands: true,
+    factions: true,
   },
   expert: {
     name: 'expert',
@@ -47,6 +63,9 @@ export const SKILLS = {
     defenceFrom: 40,
     clearsLairs: true,
     tricks: true,
+    oaths: 'best',
+    errands: true,
+    factions: true,
   },
 } as const satisfies Record<string, BotSkill>;
 

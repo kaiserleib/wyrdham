@@ -156,6 +156,15 @@ export function workDay(w: World): void {
     else if (out.wood > 0) town.wood += takeWhole(b, out.wood);
     else if (out.silver > 0) town.silver += takeWhole(b, out.silver);
   }
+  // Silent help: with no woodcutter standing and too little wood to raise one, the folk
+  // glean a little, so losing the last axe is a setback and never the end of building.
+  if (town.wood < BUILDINGS.woodcutter.wood) {
+    let axe = false;
+    for (let i = 0; i < w.buildings.length && !axe; i++) {
+      axe = (w.buildings[i] as Building).kind === 'woodcutter';
+    }
+    if (!axe) town.wood += ECON.gleanWood;
+  }
   // The brewers come last, so a harvest brought in today is there to brew.
   benchDryAlehouses(w);
   for (let i = 0; i < w.buildings.length; i++) {
