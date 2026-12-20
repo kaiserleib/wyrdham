@@ -229,3 +229,112 @@ describe('service worker precache', () => {
     expect(files.some((p) => p.startsWith('tools/'))).toBe(false);
   });
 });
+
+/** Every tracked-source `.ts` file under `dir` that is not a test. */
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const path = `${dir}/${e.name}`;
+    if (e.isDirectory()) return sources(path);
+    return e.name.endsWith('.ts') && !e.name.endsWith('.test.ts') ? [path] : [];
+  });
+}
+
+describe('what the stores are told', () => {
+  const md = readFileSync('store/listing.md', 'utf8');
+  const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
+  /** The body of the `##` section whose title starts with `title`, as asc-listing.mjs reads it. */
+  const section = (title: string): string => {
+    const at = md.indexOf(`## ${title}`);
+    expect(at, title).toBeGreaterThanOrEqual(0);
+    const body = md.slice(md.indexOf('\n', at) + 1);
+    const end = body.search(/^## /m);
+    return (end < 0 ? body : body.slice(0, end)).trim();
+  };
+
+  // "Data Not Collected" and Play's "no data collected" rest on this.
+  it('nothing in the game talks to a network', () => {
+    const files = sources('src');
+    expect(files.length).toBeGreaterThan(50);
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      expect(text, file).not.toMatch(
+        /\bfetch\(|XMLHttpRequest|sendBeacon|new WebSocket|EventSource|importScripts/,
+      );
+    }
+  });
+
+  it('the listing fits the store limits', () => {
+    expect(md).toContain(`${game.site}privacy.html`);
+    for (const [title, limit] of [
+      ['Name', 30],
+      ['Subtitle (App Store)', 30],
+      ['Short description (Play)', 80],
+      ['Promotional text (App Store)', 170],
+      ['Keywords (App Store)', 100],
+    ] as const) {
+      const text = section(`${title} [${limit}]`);
+      expect(text.length, title).toBeGreaterThan(0);
+      expect(text, title).not.toContain('\n');
+      expect(text.length, `${title}: ${text}`).toBeLessThanOrEqual(limit);
+    }
+    expect(section('Name')).toBe(game.name);
+    expect(section('Description [4000]').length).toBeLessThanOrEqual(4000);
+    expect(section('Review notes').length).toBeLessThanOrEqual(4000);
+    const notes = /^### Release notes[^\n]*\[500\]\n([^#]*)/m.exec(md)?.[1]?.trim() ?? '';
+    expect(notes.length).toBeGreaterThan(0);
+    expect(notes.length).toBeLessThanOrEqual(500);
+    // Keywords: comma-separated with no spaces after the commas, and not the name itself.
+    const keywords = section('Keywords').split(',');
+    expect(keywords.length).toBeGreaterThan(5);
+    for (const k of keywords) {
+      expect(k, k).toMatch(/^[a-z]+( [a-z]+)*$/);
+      expect(k).not.toContain(game.name.toLowerCase());
+    }
+  });
+
+  it('the release tool and the iOS project file the game under Strategy, version and all', () => {
+    const tool = readFileSync('tools/release/asc-listing.mjs', 'utf8');
+    expect(tool).toContain("primaryCategory: cat('GAMES')");
+    expect(tool).toContain("primarySubcategoryOne: cat('GAMES_STRATEGY')");
+    expect(tool).toContain("primarySubcategoryTwo: cat('GAMES_SIMULATION')");
+    const plist = readFileSync('ios/App/App/Info.plist', 'utf8').replace(/\s+/g, ' ');
+    expect(plist).toContain('<string>public.app-category.strategy-games</string>');
+    expect(plist).toMatch(/<key>ITSAppUsesNonExemptEncryption<\/key> <false\/>/);
+    expect(plist).toMatch(/<key>UIStatusBarHidden<\/key> <true\/>/);
+    // Portrait only on iPhone; iPad keeps all four and is never forced full screen.
+    expect(plist).toMatch(
+      /<key>UISupportedInterfaceOrientations<\/key> <array> <string>UIInterfaceOrientationPortrait<\/string> <\/array>/,
+    );
+    expect(plist).not.toMatch(/UsageDescription|UIRequiresFullScreen/);
+    const project = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
+    expect(project).toContain(`MARKETING_VERSION = ${version};`);
+    expect(project).toContain(`PRODUCT_BUNDLE_IDENTIFIER = ${game.bundleId};`);
+    expect(project).toContain('PrivacyInfo.xcprivacy in Resources');
+    // The repo is public: the team id comes from .env.local at export time.
+    expect(project).not.toMatch(/DEVELOPMENT_TEAM/);
+  });
+
+  it('the Android project carries the same identity, and nothing it does not need', () => {
+    const gradle = readFileSync('android/app/build.gradle', 'utf8');
+    expect(gradle).toContain(`applicationId "${game.bundleId}"`);
+    expect(gradle).toContain(`versionName "${version}"`);
+    // Secrets come from local.properties or the environment, never from this file.
+    expect(gradle).not.toMatch(/(storePassword|keyPassword)\s+['"]/);
+    expect(readFileSync('android/app/src/main/res/values/strings.xml', 'utf8')).toContain(
+      `<string name="app_name">${game.name}</string>`,
+    );
+    expect(readFileSync('android/app/src/main/res/values/colors.xml', 'utf8')).toContain(
+      game.themeColor,
+    );
+    const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
+    expect(manifest).toContain('android:screenOrientation="portrait"');
+    // Progress stays out of Google's cloud backup (public/privacy.html).
+    expect(manifest).toContain('android:allowBackup="false"');
+    expect(manifest.match(/<uses-permission[^>]*>/g)).toEqual([
+      '<uses-permission android:name="android.permission.INTERNET" />',
+    ]);
+    // Nothing is sold: no StoreKit or Play Billing in either build.
+    expect(readFileSync('android/app/capacitor.build.gradle', 'utf8')).not.toMatch(/purchases/);
+    expect(readFileSync('ios/App/CapApp-SPM/Package.swift', 'utf8')).not.toMatch(/purchases/i);
+  });
+});

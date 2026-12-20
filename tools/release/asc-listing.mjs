@@ -49,15 +49,15 @@ await step('subtitle and privacy policy URL', () =>
 
 const cat = (id) => ({ data: { type: 'appCategories', id } });
 // Categories and the age rating answers below are per game: edit them with store/listing.md.
-await step('category: Games (Action, Casual)', () =>
+await step('category: Games (Strategy, Simulation)', () =>
   asc('PATCH', `/v1/appInfos/${info.id}`, {
     data: {
       type: 'appInfos',
       id: info.id,
       relationships: {
         primaryCategory: cat('GAMES'),
-        primarySubcategoryOne: cat('GAMES_ACTION'),
-        primarySubcategoryTwo: cat('GAMES_CASUAL'),
+        primarySubcategoryOne: cat('GAMES_STRATEGY'),
+        primarySubcategoryTwo: cat('GAMES_SIMULATION'),
       },
     },
   }),
@@ -85,6 +85,7 @@ await step('description, keywords, promotional text, URLs', () =>
         description: section('Description'),
         keywords: section('Keywords'),
         promotionalText: section('Promotional text'),
+        // The policy page's Contact section is the support address (store/listing.md).
         supportUrl: PRIVACY,
         marketingUrl: SITE,
       },
@@ -102,16 +103,17 @@ await step('content rights: no third-party content', () =>
   }),
 );
 
-await step('age rating: nothing to declare', () =>
+// store/listing.md → "Age rating answers" has the reasoning, and the answers that are arguable.
+await step('age rating: mild fantasy violence, fear and alcohol references', () =>
   asc('PATCH', `/v1/ageRatingDeclarations/${info.id}`, {
     data: {
       type: 'ageRatingDeclarations',
       id: info.id,
       attributes: {
-        violenceCartoonOrFantasy: 'NONE',
+        violenceCartoonOrFantasy: 'INFREQUENT_OR_MILD',
         violenceRealistic: 'NONE',
         violenceRealisticProlongedGraphicOrSadistic: 'NONE',
-        alcoholTobaccoOrDrugUseOrReferences: 'NONE',
+        alcoholTobaccoOrDrugUseOrReferences: 'INFREQUENT_OR_MILD',
         contests: 'NONE',
         gamblingSimulated: 'NONE',
         gunsOrOtherWeapons: 'NONE',
@@ -119,7 +121,7 @@ await step('age rating: nothing to declare', () =>
         profanityOrCrudeHumor: 'NONE',
         sexualContentGraphicAndNudity: 'NONE',
         sexualContentOrNudity: 'NONE',
-        horrorOrFearThemes: 'NONE',
+        horrorOrFearThemes: 'INFREQUENT_OR_MILD',
         matureOrSuggestiveThemes: 'NONE',
         advertising: false,
         gambling: false,
