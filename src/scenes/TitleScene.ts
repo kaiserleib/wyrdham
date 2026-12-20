@@ -1,6 +1,7 @@
 import { playSong } from '../audio';
 import { VELLUM } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
+import { platform } from '../platform';
 import { bestRenown, getSave, reeveTitle, torcPoints, type SaveData } from '../meta';
 import { drawLogo, formatScore, GAME_VERSION, kit, MenuScene, sfx, type MenuItem } from '../ui';
 import { BTN_H, MARGIN, pageTop, plainButton } from './common';
@@ -51,6 +52,11 @@ export class TitleScene extends MenuScene {
     if (it.id === 'heirlooms') this.later(() => flow.heirlooms());
     else if (it.id === 'records') this.later(() => flow.records());
     else this.later(() => flow.shires());
+  }
+
+  /** Android's Back button on the first screen leaves the app; Esc elsewhere does nothing. */
+  protected override back(): void {
+    if (!this.leaving) platform.leaveApp?.();
   }
 
   protected draw(r: Renderer): void {

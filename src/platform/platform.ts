@@ -54,4 +54,9 @@ export interface Platform {
   readonly orientation: Orientation;
   /** Null where nothing is sold (the web build): every content pack is simply there. */
   readonly store: Store | null;
+  /**
+   * Android only: sends the app to the background, as the system Back button does from an
+   * app's first screen. Absent on iOS and the web, where nothing should leave the game.
+   */
+  readonly leaveApp?: () => void;
 }

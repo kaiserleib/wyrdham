@@ -53,6 +53,24 @@ export class NativeLifecycle implements Lifecycle {
   }
 }
 
+export interface MinimizeApi {
+  minimizeApp(): Promise<void>;
+}
+
+/**
+ * Android's Back button on the game's first screen: the app goes to the background
+ * (Home's behaviour), still running, and comes back where it was. Null on iOS, which has
+ * no Back button and no way for an app to leave itself.
+ */
+export function leaveAppFor(os: 'ios' | 'android' | 'web', app: MinimizeApi): (() => void) | null {
+  if (os !== 'android') return null;
+  return () => {
+    app.minimizeApp().catch(() => {
+      // Nothing to fall back to: the player can still use Home.
+    });
+  };
+}
+
 export interface ScreenOrientationApi {
   lock(o: { orientation: 'portrait' }): Promise<void>;
 }

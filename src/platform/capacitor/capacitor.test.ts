@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { isNativeRuntime } from '../select';
 import {
+  leaveAppFor,
   NativeHaptics,
   NativeLifecycle,
   isTabletSized,
@@ -116,6 +117,16 @@ describe('native services', () => {
   it('orientation lock resolves even when refused', async () => {
     const o = new NativeOrientation({ lock: async () => Promise.reject(new Error('no')) });
     await expect(o.lockPortrait()).resolves.toBeUndefined();
+  });
+
+  it('Back on the first screen sends the Android app to the background, and only there', async () => {
+    const minimizeApp = vi.fn(() => Promise.reject(new Error('refused')));
+    expect(leaveAppFor('ios', { minimizeApp })).toBeNull();
+    expect(leaveAppFor('web', { minimizeApp })).toBeNull();
+    const leave = leaveAppFor('android', { minimizeApp });
+    expect(() => leave?.()).not.toThrow();
+    expect(minimizeApp).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
   });
 
   it('leaves tablets free to rotate', async () => {

@@ -6,6 +6,14 @@ const config: CapacitorConfig = {
   appName: 'Wyrdham',
   webDir: 'dist',
   backgroundColor: '#382818',
+  // Nothing is sold, so the purchases plugin (StoreKit / Play Billing) stays out of the
+  // native projects: add it back here on the day the app sells something.
+  includePlugins: [
+    '@capacitor/app',
+    '@capacitor/haptics',
+    '@capacitor/preferences',
+    '@capacitor/screen-orientation',
+  ],
   ios: {
     // The game handles safe areas itself through env(safe-area-inset-*).
     contentInset: 'never',

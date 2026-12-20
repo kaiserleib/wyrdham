@@ -5,7 +5,14 @@ import { Haptics } from '@capacitor/haptics';
 import { Preferences } from '@capacitor/preferences';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
 import type { Platform } from '../platform';
-import { NativeHaptics, NativeLifecycle, NativeOrientation, type HapticsApi } from './services';
+import { runtimeOs } from '../os';
+import {
+  leaveAppFor,
+  NativeHaptics,
+  NativeLifecycle,
+  NativeOrientation,
+  type HapticsApi,
+} from './services';
 import { NativeStore, type PurchasesApi } from './store';
 import { defaultLocalStorage, migrateFromLocalStorage, PreferencesStorage } from './storage';
 
@@ -23,13 +30,15 @@ export async function createCapacitorPlatform(): Promise<Platform> {
   const hideBars = (): void => void SystemBars.hide().catch(() => {});
   hideBars();
   void App.addListener('resume', hideBars);
-  // Android back: act like Esc (pause in a run, back in menus) instead of closing the app.
+  // Android back: act like Esc (pause in a run, back in menus). On the title screen, where
+  // there is nothing to go back to, the scene calls `leaveApp` (below).
   void App.addListener('backButton', () => {
     for (const type of ['keydown', 'keyup'] as const) {
       window.dispatchEvent(new KeyboardEvent(type, { code: 'Escape', key: 'Escape' }));
     }
   });
 
+  const leaveApp = leaveAppFor(runtimeOs(), App);
   return {
     kind: 'native',
     storage: new PreferencesStorage(Preferences),
@@ -37,5 +46,6 @@ export async function createCapacitorPlatform(): Promise<Platform> {
     lifecycle: new NativeLifecycle(App),
     orientation: new NativeOrientation(ScreenOrientation),
     store: new NativeStore(NativePurchases as unknown as PurchasesApi),
+    ...(leaveApp ? { leaveApp } : {}),
   };
 }

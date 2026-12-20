@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Wyrdham</string>
+    <string name="title_activity_main">Wyrdham</string>
+    <string name="package_name">com.comedy302.wyrdham</string>
+    <string name="custom_url_scheme">com.comedy302.wyrdham</string>
+</resources>
