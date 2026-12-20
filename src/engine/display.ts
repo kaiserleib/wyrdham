@@ -150,6 +150,24 @@ export class Display {
     window.addEventListener('resize', this.resize);
     window.addEventListener('orientationchange', this.resize);
     this.resize();
+    // In the iOS shell the bundled page can run before the web view knows its safe areas:
+    // the insets read 0, then change with no resize event, and the canvas would stay under
+    // the Dynamic Island. The probe's content box is the screen less the insets, so watching
+    // it catches that.
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(() => {
+        const now = readSafeAreaInsets(this.probe);
+        const was = this.layout.insets;
+        if (
+          now.top !== was.top ||
+          now.right !== was.right ||
+          now.bottom !== was.bottom ||
+          now.left !== was.left
+        ) {
+          this.resize();
+        }
+      }).observe(this.probe);
+    }
   }
 
   /** Called immediately with the current layout, then on every change. */
