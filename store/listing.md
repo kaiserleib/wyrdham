@@ -6,7 +6,7 @@
 |---|---|
 | Publisher | 302 Comedy LLC |
 | Bundle id / application id | `com.comedy302.wyrdham` (permanent after the first upload) |
-| Version | 1.0.0, build 1 (the README's "1.1" is the name of the content plan that added shires 6 to 10 and the Wyrdmark; all of it ships in store version 1.0.0) |
+| Version | 1.0.1, build 2 (the README's "1.1" is the name of the content plan that added shires 6 to 10 and the Wyrdmark; all of it shipped in store version 1.0.0) |
 | Price | Free. No in-app purchases: all ten shires and the Wyrdmark are in the free game. |
 | Category | **Games → Strategy** primary, **Simulation** secondary |
 | Copyright | 2026 302 Comedy LLC |
@@ -68,7 +68,7 @@ Every sprite is drawn in code, pixel by pixel, and the music and sounds are synt
 Free. No ads. No accounts. No tracking. Works offline.
 
 ## What's new
-First release.
+Fixes a bug where taps on the map could stop working on iPhone and iPad, so nothing could be built.
 
 ## Review notes (App Store)
 Purpose and audience: Wyrdham is a single-player city-building strategy game for a general audience. The player places buildings on a small map and the town runs itself. There is no user-generated content, no chat and no multiplayer.
