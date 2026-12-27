@@ -34,7 +34,7 @@ In a fresh git worktree there is no `node_modules`: run `npm ci` there (or symli
 
 ## Mobile-port requirements (built in from day one)
 
-- **Input:** Pointer Events only (no separate mouse and touch paths). `touch-action: none` on the canvas. No hover-dependent UI. Tap targets ≥ 44 CSS px.
+- **Input:** Pointer Events only (no separate mouse and touch paths). `touch-action: none` on the canvas. No hover-dependent UI. Tap targets ≥ 44 CSS px. A `pointerId` can be any signed 32-bit number (iOS hands out negative ones), so "no pointer" is `null` or a separate flag, never `-1`.
 - **Viewport:** `viewport-fit=cover`, honor `env(safe-area-inset-*)`, no pinch-zoom, double-tap zoom or pull-to-refresh. Portrait.
 - **Lifecycle:** auto-pause on `visibilitychange` / `pagehide` (and Capacitor `App.pause`). Never simulate a catch-up burst after resume.
 - **Audio:** create or resume the `AudioContext` inside the first user gesture. Respect the mute and volume settings.

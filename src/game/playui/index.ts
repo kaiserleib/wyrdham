@@ -258,7 +258,7 @@ export const playUi = {
         sync(w, st);
         return;
       }
-      st.eatId = -1;
+      st.eatId = null;
       const bar = barAt(e.x, e.y, l.pfTop);
       if (bar) {
         st.barDown = bar;
@@ -281,7 +281,7 @@ export const playUi = {
 
     const done = e.type === 'up' || e.type === 'cancel';
     if (e.id === st.eatId) {
-      if (done) st.eatId = -1;
+      if (done) st.eatId = null;
       return;
     }
     if (st.barDown && e.id === st.barPointer) {
@@ -297,9 +297,9 @@ export const playUi = {
     }
     if (e.id === st.tapId) {
       const far = Math.abs(e.x - st.tapX) > TAP_SLOP || Math.abs(e.y - st.tapY) > TAP_SLOP;
-      if (far || e.type === 'cancel') st.tapId = -1;
-      if (e.type !== 'up' || st.tapId < 0) return;
-      st.tapId = -1;
+      if (far || e.type === 'cancel') st.tapId = null;
+      if (e.type !== 'up' || st.tapId === null) return;
+      st.tapId = null;
       // A sheet that opened by itself meanwhile (a petition) takes the tap's place.
       if (!host.current) select(w, tileAtPx(st.tapPfX, st.tapPfY), st.tapPfX, st.tapPfY, false);
       sync(w, st);

@@ -185,6 +185,38 @@ describe('play UI: plots and the build drawer', () => {
     ]);
   });
 
+  // iOS gives touches signed 32-bit ids, and a run of them can be below zero.
+  it.each([-690324876, -2, -1, 0])('any pointer id is a finger: %i', (id) => {
+    const w = openWorld();
+    const press = (type: ScenePointer['type'], x: number, y: number): void =>
+      playUi.onPointer(w, pointer(type, x, y, id));
+    const plot = playUi.plotPoint(w, tileIndex(...MEADOW));
+    press('down', plot.x, plot.y);
+    press('up', plot.x, plot.y);
+    expect(viewOf(w).selected).toBe(tileIndex(...MEADOW));
+    expect(playUi.host(w).current?.id).toBe('drawer');
+
+    // The press that closes the sheet is still swallowed whole, and the next one is not.
+    press('down', plot.x, 40);
+    press('up', plot.x, 40);
+    expect(playUi.host(w).current).toBeNull();
+    expect(viewOf(w).selected).toBe(-1);
+    settle(w);
+    const speed = playUi.items(w).find((i) => i.id === 'speed')!;
+    press('down', speed.x + 5, speed.y + 5);
+    press('up', speed.x + 5, speed.y + 5);
+    expect(playUi.speed(w)).toBe(2);
+
+    // A slip and a cancelled press still select nothing.
+    press('down', plot.x, plot.y);
+    press('move', plot.x + TAP_SLOP + 2, plot.y);
+    press('up', plot.x, plot.y);
+    press('down', plot.x, plot.y);
+    press('cancel', plot.x, plot.y);
+    press('up', plot.x, plot.y);
+    expect(playUi.host(w).current).toBeNull();
+  });
+
   it('a press that slips more than the slop selects nothing', () => {
     const w = createWorld();
     const p = playUi.plotPoint(w, tileIndex(...MEADOW));

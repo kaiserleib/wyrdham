@@ -77,8 +77,11 @@ export interface PlayState {
   lastKind: BuildingKind | null;
   /** Was a sheet open when we last looked (closing one clears the selection). */
   wasOpen: boolean;
-  /** A press on the map that may become a tap: pointer id (-1 none) and where, buffer px. */
-  tapId: number;
+  /**
+   * A press on the map that may become a tap: pointer id (null none) and where, buffer px.
+   * Any number is a real id: iOS counts touches in a signed 32-bit integer that can be negative.
+   */
+  tapId: number | null;
   tapX: number;
   tapY: number;
   /** The tapped point in playfield px with the slide undone. */
@@ -88,8 +91,8 @@ export interface PlayState {
   barDown: BarId | '';
   barPointer: number;
   barOver: boolean;
-  /** The press that closed a sheet: swallowed whole. */
-  eatId: number;
+  /** The press that closed a sheet (null none): swallowed whole. */
+  eatId: number | null;
   /** Where the keyboard's plot cursor was, to come back to (-1: start at the hall). */
   keyTile: number;
   flash: Flash;
@@ -132,7 +135,7 @@ export function stateOf(w: World): PlayState {
       speed: 1,
       lastKind: null,
       wasOpen: false,
-      tapId: -1,
+      tapId: null,
       tapX: 0,
       tapY: 0,
       tapPfX: 0,
@@ -140,7 +143,7 @@ export function stateOf(w: World): PlayState {
       barDown: '',
       barPointer: -1,
       barOver: false,
-      eatId: -1,
+      eatId: null,
       keyTile: -1,
       flash: { food: 0, wood: 0, silver: 0 },
       slideFrom: 0,
